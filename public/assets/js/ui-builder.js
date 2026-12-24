@@ -1,7 +1,10 @@
 /**
- * CentralCorp Canva-like No-Code Launcher UI Builder (v2 - True 1:1 WYSIWYG)
- * Safe DOM rendering (zero innerHTML for user/preset data or SVGs).
- * Shared 1:1 between centralpanel-v2 and centralcorp-panel-plugin.
+ * CentralCorp Canva-like No-Code Launcher UI Builder (v3)
+ * - 100% localized via CONFIG.i18n (panel & Azuriom plugin lang files)
+ * - True 1:1 WYSIWYG preview for Home, Login, Settings, and custom static pages
+ * - Canva-style smart alignment guides, SVG icon picker, dropdown menus,
+ *   optional advert banner & video blocks, splash settings, and Instances popover styling.
+ * Zero innerHTML for user/preset data or SVGs.
  */
 (function () {
     'use strict';
@@ -18,6 +21,25 @@
     const ALLOWED_ICONS = Array.isArray(CONFIG.allowedIcons) ? CONFIG.allowedIcons : ['none', 'file-text'];
     const PRESETS = Array.isArray(CONFIG.presets) ? CONFIG.presets : [];
     const URLS = CONFIG.urls || {};
+    const I18N = CONFIG.i18n && typeof CONFIG.i18n === 'object' ? CONFIG.i18n : {};
+
+    function tr(path, vars = {}) {
+        const parts = String(path).split('.');
+        let cur = I18N;
+        for (const p of parts) {
+            if (cur && typeof cur === 'object' && Object.prototype.hasOwnProperty.call(cur, p)) {
+                cur = cur[p];
+            } else {
+                cur = null;
+                break;
+            }
+        }
+        let out = typeof cur === 'string' ? cur : parts[parts.length - 1];
+        for (const [k, v] of Object.entries(vars)) {
+            out = out.replaceAll(`:${k}`, String(v));
+        }
+        return out;
+    }
 
     const VIEWPORTS = {
         compact: { w: 980, h: 552 },
@@ -44,63 +66,6 @@
         glow: '0 0 22px rgba(0, 189, 122, 0.42)',
     };
 
-    const TYPE_LABELS = {
-        system: 'Système',
-        text: 'Texte',
-        image: 'Image',
-        video: 'Vidéo',
-        button: 'Bouton',
-        dropdown: 'Menu déroulant',
-        card: 'Carte',
-        divider: 'Séparateur',
-    };
-
-    const ICON_LABELS = {
-        none: 'Aucune',
-        play: 'Play',
-        settings: 'Paramètres',
-        layers: 'Instances',
-        user: 'Profil',
-        login: 'Connexion',
-        microsoft: 'Microsoft',
-        home: 'Accueil',
-        info: 'Info',
-        book: 'Livre',
-        star: 'Étoile',
-        gift: 'Cadeau',
-        shield: 'Bouclier',
-        globe: 'Globe',
-        video: 'Vidéo',
-        image: 'Image',
-        heart: 'Cœur',
-        trophy: 'Trophée',
-        calendar: 'Calendrier',
-        megaphone: 'Annonce',
-        users: 'Joueurs',
-        compass: 'Boussole',
-        sparkles: 'Étoiles',
-        'file-text': 'Page',
-        link: 'Lien',
-        menu: 'Menu',
-        'chevron-down': 'Flèche bas',
-        discord: 'Discord',
-        'shopping-cart': 'Boutique',
-        wallet: 'Portefeuille',
-        map: 'Carte',
-        'help-circle': 'Aide',
-        download: 'Télécharger',
-        'external-link': 'Lien externe',
-        sword: 'Épée',
-        pickaxe: 'Pioche',
-        crown: 'Couronne',
-        bell: 'Cloche',
-        lock: 'Cadenas',
-        mail: 'Mail',
-        terminal: 'Console',
-        folder: 'Dossier',
-        refresh: 'Actualiser',
-    };
-
     const DEFAULT_SYSTEM_ICONS = {
         instance_selector: 'layers',
         play_button: 'play',
@@ -108,15 +73,13 @@
         login_header: 'user',
         login_button: 'login',
         login_microsoft_section: 'microsoft',
-    };
-
-    const DEFAULT_SYSTEM_TEXT = {
-        play_button: 'Jouer',
-        settings_button: 'Paramètres',
-        instance_selector: 'Instances',
-        login_header: 'Connexion',
-        login_button: 'Se connecter',
-        login_microsoft_section: 'Compte Microsoft',
+        settings_accounts_tab: 'user',
+        settings_ram_tab: 'terminal',
+        settings_launch_tab: 'play',
+        settings_mods_tab: 'layers',
+        settings_skin_tab: 'sparkles',
+        settings_save_tab: 'save',
+        settings_add_account_btn: 'user',
     };
 
     const SYSTEM_BUTTON_IDS = new Set([
@@ -126,7 +89,30 @@
         'login_header',
         'login_button',
         'login_microsoft_section',
+        'settings_accounts_tab',
+        'settings_ram_tab',
+        'settings_launch_tab',
+        'settings_mods_tab',
+        'settings_skin_tab',
+        'settings_save_tab',
+        'settings_add_account_btn',
     ]);
+
+    // System elements where a custom "Display text" input makes no sense (dynamic data or pure container)
+    const NO_TEXT_INPUT_IDS = new Set([
+        'player_avatar',
+        'player_role',
+        'player_money',
+        'login_azuriom_form',
+        'settings_sidebar',
+        'settings_accounts_panel',
+        'settings_ram_panel',
+        'settings_launch_panel',
+        'settings_mods_panel',
+        'settings_skin_panel',
+    ]);
+
+    const SYSTEM_PAGES = new Set(['home', 'login', 'settings']);
 
     // Safe vector icon specs (built via createElementNS, zero innerHTML)
     const SVG_ICONS = {
@@ -172,7 +158,19 @@
         terminal: { els: [['polyline', { points: '4 17 10 11 4 5' }], ['line', { x1: 12, y1: 19, x2: 20, y2: 19 }]] },
         folder: { els: [['path', { d: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z' }]] },
         refresh: { els: [['polyline', { points: '23 4 23 10 17 10' }], ['polyline', { points: '1 20 1 14 7 14' }], ['path', { d: 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' }]] },
+        save: { els: [['path', { d: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z' }], ['polyline', { points: '17 21 17 13 7 13 7 21' }], ['polyline', { points: '7 3 7 8 15 8' }]] },
     };
+
+    function systemLabel(item) {
+        if (item.type === 'system') {
+            return tr(`elements.${item.id}`) !== item.id ? tr(`elements.${item.id}`) : (item.label || item.id);
+        }
+        return item.label || tr(`types.${item.type}`) || item.type;
+    }
+
+    function iconLabel(ic) {
+        return tr(`icons.${ic}`) !== ic ? tr(`icons.${ic}`) : ic;
+    }
 
     function createSvgIcon(iconName, sizePx) {
         const spec = SVG_ICONS[iconName];
@@ -240,6 +238,35 @@
         return Math.round(val / step) * step;
     }
 
+    function ensurePopover(item) {
+        const c = item.content || {};
+        if (!c.popover || typeof c.popover !== 'object') {
+            c.popover = {
+                header_text: '',
+                width: 290,
+                bg: '',
+                border_color: '',
+                radius: null,
+                card_bg: '',
+                card_border: '',
+                active_bg: '',
+                active_border: '',
+                icon_bg: '',
+                pill_bg: '',
+                pill_color: '',
+                dot_color: '',
+                title_color: '',
+                show_header: true,
+                show_icon: true,
+                show_desc: true,
+                show_version: true,
+                show_loader: true,
+                show_dot: true,
+            };
+        }
+        return c.popover;
+    }
+
     function ensureContent(item) {
         if (!item.content || typeof item.content !== 'object') {
             item.content = {};
@@ -247,10 +274,30 @@
         if (item.content.icon === undefined) item.content.icon = DEFAULT_SYSTEM_ICONS[item.id] || '';
         if (item.content.icon_url === undefined) item.content.icon_url = '';
         if (item.content.icon_mode === undefined) item.content.icon_mode = 'default';
+        if (item.content.tooltip === undefined) item.content.tooltip = '';
+        if (item.content.scroll === undefined) item.content.scroll = true;
+        if (item.content.scroll_speed === undefined) item.content.scroll_speed = 18;
         if (item.content.menu_dir === undefined) item.content.menu_dir = 'auto';
         if (!Array.isArray(item.content.menu_items)) item.content.menu_items = [];
+        if (item.id === 'instance_selector') ensurePopover(item);
         return item.content;
     }
+
+    const DEFAULT_SYSTEM_MOCK_TEXT = {
+        play_button: () => tr('mocks.play'),
+        settings_button: () => tr('mocks.settings'),
+        instance_selector: () => tr('mocks.instances'),
+        login_header: () => tr('mocks.login'),
+        login_button: () => tr('mocks.connect'),
+        login_microsoft_section: () => tr('mocks.microsoft'),
+        settings_accounts_tab: () => tr('mocks.accounts'),
+        settings_ram_tab: () => tr('mocks.ram'),
+        settings_launch_tab: () => tr('mocks.launch'),
+        settings_mods_tab: () => tr('mocks.mods'),
+        settings_skin_tab: () => tr('mocks.skin'),
+        settings_save_tab: () => tr('mocks.save'),
+        settings_add_account_btn: () => tr('mocks.add_account'),
+    };
 
     const state = {
         layout: deepClone(CONFIG.layout || {}),
@@ -260,13 +307,19 @@
         rightTab: 'element',
         showGrid: true,
         snapToGrid: true,
+        showGuides: true,
         viewport: 'desktop',
         previewDropdownId: null,
+        previewPopover: true,
         history: [],
         future: [],
         dirty: false,
     };
     state.layout.explicit_nav = true;
+    if (!state.layout.elements) state.layout.elements = {};
+    if (!Array.isArray(state.layout.elements.home)) state.layout.elements.home = [];
+    if (!Array.isArray(state.layout.elements.login)) state.layout.elements.login = [];
+    if (!Array.isArray(state.layout.elements.settings)) state.layout.elements.settings = [];
 
     // DOM refs
     const presetNameInput = document.getElementById('cc-preset-name');
@@ -285,8 +338,9 @@
     const importInput = document.getElementById('cc-import-input');
     const gridToggle = document.getElementById('cc-grid-toggle');
     const snapToggle = document.getElementById('cc-snap-toggle');
+    const guidesToggle = document.getElementById('cc-guides-toggle');
 
-    // Create simulated dragbar, login card backdrop, and live coord readout inside canvas stage
+    // Simulated dragbar, login card, alignment guides layer, coord readout
     const canvasDragbar = document.createElement('div');
     canvasDragbar.className = 'cc-canvas-dragbar';
     ['─', '□', '✕'].forEach((sym) => {
@@ -300,6 +354,10 @@
     const canvasLoginCard = document.createElement('div');
     canvasLoginCard.className = 'cc-canvas-login-card';
     canvasFrame.insertBefore(canvasLoginCard, canvasSurface);
+
+    const guidesLayer = document.createElement('div');
+    guidesLayer.className = 'cc-align-guides-layer';
+    canvasFrame.appendChild(guidesLayer);
 
     const coordReadout = document.createElement('div');
     coordReadout.className = 'cc-canvas-coords';
@@ -333,16 +391,9 @@
     }
 
     if (typeof ResizeObserver !== 'undefined') {
-        const ro = new ResizeObserver(() => {
-            updateCanvasScale();
-        });
-        ro.observe(canvasFrame);
+        new ResizeObserver(() => updateCanvasScale()).observe(canvasFrame);
     }
 
-    /**
-     * Exact mathematical mirror of launcher home.css & login.css layout!
-     * Returns { x, y, w, h } in percentage of the full launcher window (0..100).
-     */
     function computeDefaultRect(itemId, theme = state.layout.theme || {}) {
         const vp = currentVp();
         const dragbar = 26;
@@ -358,7 +409,6 @@
             h: clamp((pxH / vp.h) * 100, 3.0, 100),
         });
 
-        // Login screen centered card
         if (state.activePageId === 'login') {
             const cardW = Math.min(420, vp.w - 40);
             const cardH = Math.min(540, vp.h - 56);
@@ -372,7 +422,25 @@
             if (itemId === 'login_microsoft_section') return pct(ix, cy + 406, innerW, 84);
         }
 
-        // Compute main content area depending on sidebar_position
+        if (state.activePageId === 'settings') {
+            const sbW = 160;
+            if (itemId === 'settings_sidebar') return pct(0, dragbar, sbW, vp.h - dragbar);
+            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 48, sbW - 24, 44);
+            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 104, sbW - 24, 44);
+            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 160, sbW - 24, 44);
+            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 216, sbW - 24, 44);
+            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 272, sbW - 24, 44);
+            if (itemId === 'settings_save_tab') return pct(12, vp.h - 64, sbW - 24, 44);
+            const areaX = sbW + 30;
+            const areaW = Math.min(900, vp.w - sbW - 60);
+            if (itemId === 'settings_add_account_btn') return pct(areaX + areaW / 2 - 120, dragbar + 40, 240, 44);
+            if (itemId === 'settings_accounts_panel') return pct(areaX, dragbar + 100, areaW, vp.h - dragbar - 130);
+            if (itemId === 'settings_ram_panel') return pct(areaX, dragbar + 60, areaW, 280);
+            if (itemId === 'settings_launch_panel') return pct(areaX, dragbar + 60, areaW, 260);
+            if (itemId === 'settings_mods_panel') return pct(areaX, dragbar + 60, areaW, 420);
+            if (itemId === 'settings_skin_panel') return pct(areaX, dragbar + 60, areaW, 420);
+        }
+
         let mX = 0;
         let mY = dragbar;
         let mW = vp.w;
@@ -381,34 +449,26 @@
             mX = sbThick;
             mW = vp.w - sbThick;
         } else if (pos === 'right') {
-            mX = 0;
             mW = vp.w - sbThick;
         } else if (pos === 'top') {
             mY = dragbar + sbThick;
             mH = vp.h - dragbar - sbThick;
         } else if (pos === 'bottom') {
-            mY = dragbar;
             mH = vp.h - dragbar - sbThick;
         }
 
-        // Main content widgets (exact CSS grid match: padding 12, gap 12, 70%/30%)
         const pad = 12;
         const gap = 12;
-        const bannerH = 44;
         const innerW = mW - pad * 2;
-        const colGap = gap;
-        const newsW = (innerW - colGap) * 0.7;
-        const infoW = (innerW - colGap) * 0.3;
-        const infoX = mX + pad + newsW + colGap;
-        const topRowH = mH - pad * 2 - bannerH - gap;
+        const newsW = (innerW - gap) * 0.7;
+        const infoW = (innerW - gap) * 0.3;
+        const infoX = mX + pad + newsW + gap;
+        const topRowH = mH - pad * 2;
 
         if (itemId === 'news_section') return pct(mX + pad, mY + pad, newsW, topRowH);
-        if (itemId === 'maintenance_notice') return pct(infoX, mY + pad, infoW, 52);
-        if (itemId === 'server_status') return pct(infoX, mY + pad + 64, infoW, 60);
-        if (itemId === 'video_widget') return pct(infoX, mY + pad + 136, infoW, Math.max(120, Math.min(260, topRowH - 140)));
-        if (itemId === 'advert_banner') return pct(mX + pad, mY + pad + topRowH + gap, innerW, bannerH);
+        if (itemId === 'maintenance_notice') return pct(infoX, mY + pad, infoW, 56);
+        if (itemId === 'server_status') return pct(infoX, mY + pad + 70, infoW, 64);
 
-        // Sidebar / Topbar / Bottombar system items
         if (pos === 'top' || pos === 'bottom') {
             const barY = pos === 'top' ? dragbar : vp.h - sbThick;
             const cy = barY + (sbThick - 44) / 2;
@@ -420,21 +480,17 @@
             if (itemId === 'settings_button') return pct(vp.w - 60, cy, 44, 44);
         }
 
-        // Left / Right / None fallback vertical rail
         const sbX = pos === 'right' ? vp.w - sbThick : 0;
         const railW = pos === 'none' ? 72 : sbThick;
         const centerX = sbX + railW / 2;
-        const avSize = 44;
-        const playSize = 48;
-        const setSize = 44;
         const midY = dragbar + (vp.h - dragbar) / 2;
 
-        if (itemId === 'player_avatar') return pct(centerX - avSize / 2, dragbar + 20, avSize, avSize);
+        if (itemId === 'player_avatar') return pct(centerX - 22, dragbar + 20, 44, 44);
         if (itemId === 'player_role') return pct(centerX - 31, dragbar + 70, 62, 19);
         if (itemId === 'player_money') return pct(centerX - 31, dragbar + 95, 62, 19);
         if (itemId === 'instance_selector') return pct(centerX - 22, midY - 56, 44, 44);
-        if (itemId === 'play_button') return pct(centerX - playSize / 2, midY + 2, playSize, playSize);
-        if (itemId === 'settings_button') return pct(centerX - setSize / 2, vp.h - 20 - setSize, setSize, setSize);
+        if (itemId === 'play_button') return pct(centerX - 24, midY + 2, 48, 48);
+        if (itemId === 'settings_button') return pct(centerX - 22, vp.h - 20 - 44, 44, 44);
 
         return { x: 10, y: 10, w: 20, h: 10 };
     }
@@ -459,13 +515,110 @@
         };
     }
 
+    // ---------- Canva-style Smart Alignment Guides ----------
+    function clearGuides() {
+        guidesLayer.innerHTML = '';
+    }
+
+    function renderGuides(vGuides, hGuides) {
+        guidesLayer.innerHTML = '';
+        vGuides.forEach((g) => {
+            const line = document.createElement('div');
+            line.className = `cc-guide-line vertical${g.center ? ' center' : ''}`;
+            line.style.left = `${g.pos}%`;
+            guidesLayer.appendChild(line);
+        });
+        hGuides.forEach((g) => {
+            const line = document.createElement('div');
+            line.className = `cc-guide-line horizontal${g.center ? ' center' : ''}`;
+            line.style.top = `${g.pos}%`;
+            guidesLayer.appendChild(line);
+        });
+    }
+
+    function collectSnapTargets(excludeId) {
+        const vp = currentVp();
+        const xs = [{ pos: 0, center: false }, { pos: 50, center: true }, { pos: 100, center: false }];
+        const ys = [{ pos: 0, center: false }, { pos: (26 / vp.h) * 100, center: false }, { pos: 50, center: true }, { pos: 100, center: false }];
+
+        getCurrentElements().forEach((other) => {
+            if (other.id === excludeId || other.visible === false) return;
+            const r = getVisualRect(other);
+            xs.push({ pos: r.x, center: false }, { pos: r.x + r.w / 2, center: false }, { pos: r.x + r.w, center: false });
+            ys.push({ pos: r.y, center: false }, { pos: r.y + r.h / 2, center: false }, { pos: r.y + r.h, center: false });
+        });
+        return { xs, ys };
+    }
+
+    function applySmartMoveSnap(x, y, w, h, excludeId) {
+        if (!state.showGuides) return { x, y, vGuides: [], hGuides: [] };
+        const THRESH = 0.85;
+        const { xs, ys } = collectSnapTargets(excludeId);
+        let bestX = { d: THRESH + 1, val: x, guide: null };
+        let bestY = { d: THRESH + 1, val: y, guide: null };
+
+        for (const t of xs) {
+            const candidates = [
+                { d: Math.abs(x - t.pos), val: t.pos },
+                { d: Math.abs(x + w / 2 - t.pos), val: t.pos - w / 2 },
+                { d: Math.abs(x + w - t.pos), val: t.pos - w },
+            ];
+            for (const c of candidates) {
+                if (c.d <= THRESH && c.d < bestX.d) {
+                    bestX = { d: c.d, val: clamp(c.val, 0, Math.max(0, 100 - w)), guide: t };
+                }
+            }
+        }
+        for (const t of ys) {
+            const candidates = [
+                { d: Math.abs(y - t.pos), val: t.pos },
+                { d: Math.abs(y + h / 2 - t.pos), val: t.pos - h / 2 },
+                { d: Math.abs(y + h - t.pos), val: t.pos - h },
+            ];
+            for (const c of candidates) {
+                if (c.d <= THRESH && c.d < bestY.d) {
+                    bestY = { d: c.d, val: clamp(c.val, 0, Math.max(0, 100 - h)), guide: t };
+                }
+            }
+        }
+
+        return {
+            x: bestX.guide ? bestX.val : x,
+            y: bestY.guide ? bestY.val : y,
+            vGuides: bestX.guide ? [bestX.guide] : [],
+            hGuides: bestY.guide ? [bestY.guide] : [],
+        };
+    }
+
+    function applySmartResizeSnap(x, y, w, h, excludeId) {
+        if (!state.showGuides) return { w, h, vGuides: [], hGuides: [] };
+        const THRESH = 0.85;
+        const { xs, ys } = collectSnapTargets(excludeId);
+        let bestR = { d: THRESH + 1, val: w, guide: null };
+        let bestB = { d: THRESH + 1, val: h, guide: null };
+        for (const t of xs) {
+            const d = Math.abs(x + w - t.pos);
+            if (d <= THRESH && d < bestR.d) bestR = { d, val: clamp(t.pos - x, 2.5, 100 - x), guide: t };
+        }
+        for (const t of ys) {
+            const d = Math.abs(y + h - t.pos);
+            if (d <= THRESH && d < bestB.d) bestB = { d, val: clamp(t.pos - y, 3.0, 100 - y), guide: t };
+        }
+        return {
+            w: bestR.guide ? bestR.val : w,
+            h: bestB.guide ? bestB.val : h,
+            vGuides: bestR.guide ? [bestR.guide] : [],
+            hGuides: bestB.guide ? [bestB.guide] : [],
+        };
+    }
+
     function formatCoords(rect) {
         const vp = currentVp();
         const pxX = Math.round((rect.x / 100) * vp.w);
         const pxY = Math.round((rect.y / 100) * vp.h);
         const pxW = Math.round((rect.w / 100) * vp.w);
         const pxH = Math.round((rect.h / 100) * vp.h);
-        return `X ${rect.x.toFixed(1)}% (${pxX}px)  •  Y ${rect.y.toFixed(1)}% (${pxY}px)  •  L ${rect.w.toFixed(1)}% (${pxW}px)  •  H ${rect.h.toFixed(1)}% (${pxH}px)`;
+        return `X ${rect.x.toFixed(1)}% (${pxX}px)  •  Y ${rect.y.toFixed(1)}% (${pxY}px)  •  W ${rect.w.toFixed(1)}% (${pxW}px)  •  H ${rect.h.toFixed(1)}% (${pxH}px)`;
     }
 
     function setStatus(message, kind = 'muted') {
@@ -488,8 +641,11 @@
     }
 
     function getCurrentElements() {
-        if (state.activePageId === 'home' || state.activePageId === 'login') {
-            return state.layout.elements[state.activePageId] || [];
+        if (SYSTEM_PAGES.has(state.activePageId)) {
+            if (!Array.isArray(state.layout.elements[state.activePageId])) {
+                state.layout.elements[state.activePageId] = [];
+            }
+            return state.layout.elements[state.activePageId];
         }
         const page = (state.layout.custom_pages || []).find((p) => p.id === state.activePageId);
         return page ? page.elements : [];
@@ -547,9 +703,8 @@
         let w = clamp((44 / vp.w) * 100, 3.2, 8);
         let h = clamp((44 / vp.h) * 100, 5.5, 10);
 
-        if (pos === 'right') {
-            x = clamp(((vp.w - sbThick / 2 - 22) / vp.w) * 100, 0, 96);
-        } else if (pos === 'top') {
+        if (pos === 'right') x = clamp(((vp.w - sbThick / 2 - 22) / vp.w) * 100, 0, 96);
+        else if (pos === 'top') {
             x = clamp(60 + existingPageBtns * 4.5, 10, 90);
             y = clamp(((26 + (sbThick - 44) / 2) / vp.h) * 100, 0, 90);
         } else if (pos === 'bottom') {
@@ -567,50 +722,14 @@
         const btn = {
             id: uid('btn_page'),
             type: 'button',
-            label: `Page : ${page.title}`,
+            label: tr('screens.label_page', { title: page.title }),
             protected: false,
             hideable: true,
             visible: true,
             text: page.title,
-            layout: {
-                mode: 'free',
-                x: clamp(x, 0, 96),
-                y: clamp(y, 0, 93),
-                w,
-                h,
-                z: 18 + existingPageBtns,
-                order: home.length,
-                align: 'center',
-            },
-            style: {
-                bg: 'rgba(255, 255, 255, 0.08)',
-                color: '',
-                border_color: 'rgba(255, 255, 255, 0.14)',
-                border_width: 1,
-                radius: 10,
-                font_family: '',
-                font_size: null,
-                font_weight: '600',
-                opacity: 1,
-                padding: 0,
-                blur: null,
-                shadow: '',
-            },
-            content: {
-                subtitle: '',
-                body: '',
-                url: '',
-                alt: '',
-                object_fit: 'cover',
-                video_kind: 'youtube',
-                action_type: 'page',
-                action_target: page.id,
-                icon: page.icon || 'file-text',
-                icon_url: '',
-                icon_mode: pos === 'none' ? 'both' : 'icon',
-                menu_dir: 'auto',
-                menu_items: [],
-            },
+            layout: { mode: 'free', x: clamp(x, 0, 96), y: clamp(y, 0, 93), w, h, z: 18 + existingPageBtns, order: home.length, align: 'center' },
+            style: { bg: 'rgba(255, 255, 255, 0.08)', color: '', border_color: 'rgba(255, 255, 255, 0.14)', border_width: 1, radius: 10, font_family: '', font_size: null, font_weight: '600', opacity: 1, padding: 0, blur: null, shadow: '' },
+            content: { subtitle: '', body: '', url: '', alt: '', object_fit: 'cover', video_kind: 'youtube', action_type: 'page', action_target: page.id, icon: page.icon || 'file-text', icon_url: '', icon_mode: pos === 'none' ? 'both' : 'icon', tooltip: page.title, scroll: true, scroll_speed: 18, menu_dir: 'auto', menu_items: [], popover: null },
         };
         home.push(btn);
         return btn;
@@ -620,27 +739,24 @@
         const c = ensureContent(item);
         const s = item.style || {};
         const defaultIcon = DEFAULT_SYSTEM_ICONS[item.id] || '';
-        const defaultText = DEFAULT_SYSTEM_TEXT[item.id] || item.label || 'Bouton';
+        const defaultText = DEFAULT_SYSTEM_MOCK_TEXT[item.id]?.() || item.label || tr('mocks.button_default');
         const effectiveIconUrl = safeHttpUrl(c.icon_url || '');
         const effectiveIcon = c.icon === 'none' ? '' : (c.icon || defaultIcon);
+        const isSettingsTab = item.id?.startsWith('settings_') && item.id?.endsWith('_tab');
         const mode = c.icon_mode && c.icon_mode !== 'default'
             ? c.icon_mode
             : (item.id === 'login_button' ? 'text'
-                : (item.id === 'login_microsoft_section' ? 'both'
+                : (item.id === 'login_microsoft_section' || isSettingsTab || item.id === 'settings_add_account_btn' ? 'both'
                     : (SYSTEM_BUTTON_IDS.has(item.id) && !item.text ? 'icon'
                         : (effectiveIconUrl || effectiveIcon ? (item.text && item.layout?.w >= 7 ? 'both' : 'icon') : 'text'))));
 
         const showIcon = (mode === 'icon' || mode === 'both') && (effectiveIconUrl || effectiveIcon);
         const showText = mode === 'text' || mode === 'both' || !showIcon;
-        const textValue = item.text || (item.type === 'system' ? defaultText : (item.label || 'Bouton'));
+        const textValue = item.text || (item.type === 'system' ? defaultText : (item.label || tr('mocks.button_default')));
 
-        const iconSize = Math.max(11, Math.round((s.font_size ? s.font_size * 1.15 : 19) * scaleFactor));
+        const iconSize = Math.max(10, Math.round((s.font_size ? s.font_size * 1.1 : (isSettingsTab ? 16 : 19)) * scaleFactor));
         const wrap = el('div', { className: 'cc-preview-btn' });
-        if (s.font_size) {
-            wrap.style.fontSize = `${Math.max(8, Math.round(s.font_size * scaleFactor))}px`;
-        } else {
-            wrap.style.fontSize = `${Math.max(9, Math.round(13 * scaleFactor))}px`;
-        }
+        wrap.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scaleFactor))}px`;
 
         if (showIcon) {
             if (effectiveIconUrl) {
@@ -678,13 +794,14 @@
         leftBody.innerHTML = '';
 
         if (state.leftTab === 'pages') {
-            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Pages système (protégées)' }));
+            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.system_pages') }));
 
             [
-                { id: 'home', title: 'Accueil (Home)', icon: 'home' },
-                { id: 'login', title: 'Connexion (Login)', icon: 'login' },
+                { id: 'home', title: tr('screens.home'), icon: 'home' },
+                { id: 'login', title: tr('screens.login'), icon: 'login' },
+                { id: 'settings', title: tr('screens.settings'), icon: 'settings' },
             ].forEach((p) => {
-                const row = el('div', {
+                leftBody.appendChild(el('div', {
                     className: `cc-page-item ${state.activePageId === p.id ? 'active' : ''}`,
                     onclick: () => {
                         state.activePageId = p.id;
@@ -697,17 +814,16 @@
                         createSvgIcon(p.icon, 15),
                         el('span', { className: 'cc-item-label', textContent: p.title }),
                     ]),
-                    el('span', { className: 'badge bg-secondary-subtle text-secondary', textContent: 'Base' }),
-                ]);
-                leftBody.appendChild(row);
+                    el('span', { className: 'badge bg-secondary-subtle text-secondary', textContent: tr('labels.base') }),
+                ]));
             });
 
-            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Pages statiques personnalisées' }));
+            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.custom_pages') }));
 
             const customPages = state.layout.custom_pages || [];
             customPages.forEach((page, idx) => {
                 const linkedCount = findButtonsForPage(page.id).length;
-                const row = el('div', {
+                leftBody.appendChild(el('div', {
                     className: `cc-page-item ${state.activePageId === page.id ? 'active' : ''}`,
                     onclick: () => {
                         state.activePageId = page.id;
@@ -723,27 +839,20 @@
                     el('div', { className: 'cc-item-badges' }, [
                         el('span', {
                             className: `badge ${linkedCount > 0 ? 'bg-success-subtle text-success-emphasis' : 'bg-warning-subtle text-warning-emphasis'}`,
-                            title: linkedCount > 0 ? `${linkedCount} bouton(s) lié(s) sur l'accueil` : 'Aucun bouton sur l\'accueil',
-                            textContent: `${linkedCount} btn`,
+                            textContent: `${linkedCount}`,
                         }),
                         el('button', {
                             type: 'button',
                             className: 'btn btn-sm btn-outline-danger py-0 px-1',
-                            title: 'Supprimer la page',
+                            title: tr('buttons.delete_page'),
                             onclick: (e) => {
                                 e.stopPropagation();
-                                if (!window.confirm(`Supprimer la page « ${page.title} » ainsi que ses boutons liés ?`)) return;
+                                if (!window.confirm(tr('confirm.delete_page', { title: page.title }))) return;
                                 pushHistory();
                                 const removedId = page.id;
                                 state.layout.custom_pages.splice(idx, 1);
-                                // Clean up buttons/dropdown items targeting the deleted page
-                                state.layout.elements.home = (state.layout.elements.home || []).filter((item) => {
-                                    if (item.type === 'button' && item.content?.action_type === 'page' && item.content?.action_target === removedId) {
-                                        return false;
-                                    }
-                                    return true;
-                                });
-                                ['home', 'login'].forEach((screen) => {
+                                state.layout.elements.home = (state.layout.elements.home || []).filter((item) => !(item.type === 'button' && item.content?.action_type === 'page' && item.content?.action_target === removedId));
+                                ['home', 'login', 'settings'].forEach((screen) => {
                                     (state.layout.elements[screen] || []).forEach((item) => {
                                         if (Array.isArray(item.content?.menu_items)) {
                                             item.content.menu_items = item.content.menu_items.filter((mi) => !(mi.action_type === 'page' && mi.action_target === removedId));
@@ -758,11 +867,10 @@
                             },
                         }, [el('i', { className: 'bi bi-trash' })]),
                     ]),
-                ]);
-                leftBody.appendChild(row);
+                ]));
             });
 
-            const addPageBtn = el('button', {
+            leftBody.appendChild(el('button', {
                 type: 'button',
                 className: 'btn btn-sm btn-outline-primary w-100 mt-1',
                 disabled: customPages.length >= 10,
@@ -777,44 +885,39 @@
                         order: state.layout.custom_pages.length,
                         bg_color: '',
                         bg_image: '',
-                        elements: [
-                            {
-                                id: uid('el'),
-                                type: 'card',
-                                label: 'En-tête',
-                                protected: false,
-                                hideable: true,
-                                visible: true,
-                                text: 'Titre de la page',
-                                layout: { mode: 'free', x: 6, y: 10, w: 88, h: 24, z: 5, order: 0, align: 'left' },
-                                style: { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: 22, font_weight: '700', opacity: 1, padding: 16, blur: null, shadow: 'soft' },
-                                content: { subtitle: 'Sous-titre statique', body: 'Contenu texte sans script ni HTML.', url: '', alt: '', object_fit: 'cover', video_kind: 'youtube', action_type: 'url', action_target: '', icon: '', icon_url: '', icon_mode: 'default', menu_dir: 'auto', menu_items: [] },
-                            },
-                        ],
+                        elements: [{
+                            id: uid('el'),
+                            type: 'card',
+                            label: tr('mocks.card_title'),
+                            protected: false,
+                            hideable: true,
+                            visible: true,
+                            text: tr('mocks.page_title'),
+                            layout: { mode: 'free', x: 6, y: 10, w: 88, h: 24, z: 5, order: 0, align: 'left' },
+                            style: { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: 22, font_weight: '700', opacity: 1, padding: 16, blur: null, shadow: 'soft' },
+                            content: { subtitle: tr('mocks.page_subtitle'), body: tr('mocks.page_body'), url: '', alt: '', object_fit: 'cover', video_kind: 'youtube', action_type: 'url', action_target: '', icon: '', icon_url: '', icon_mode: 'default', tooltip: '', scroll: true, scroll_speed: 18, menu_dir: 'auto', menu_items: [], popover: null },
+                        }],
                     };
                     state.layout.custom_pages.push(newPage);
                     const navBtn = createPageNavButtonOnHome(newPage);
-                    // Switch to Home with the newly created page button selected so the user sees & can customize it immediately!
                     state.activePageId = 'home';
                     state.selectedElementId = navBtn.id;
                     state.rightTab = 'element';
                     syncRightTabs();
                     renderAll();
-                    setStatus(`Page « ${newPage.title} » créée avec son bouton éditable sur l'accueil.`, 'success');
+                    setStatus(tr('status.page_created', { title: newPage.title }), 'success');
                 },
             }, [
                 el('i', { className: 'bi bi-plus-lg me-1' }),
-                document.createTextNode(`Nouvelle page (${customPages.length}/10)`),
-            ]);
-            leftBody.appendChild(addPageBtn);
+                document.createTextNode(`${tr('buttons.new_page')} (${customPages.length}/10)`),
+            ]));
 
-            // Elements list on current page
-            leftBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: 'Calques de la page' }));
+            leftBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.layers') }));
             getCurrentElements().forEach((item) => {
                 const ic = item.protected
                     ? el('i', { className: 'bi bi-lock-fill text-warning' })
-                    : (createSvgIcon(item.content?.icon && item.content.icon !== 'none' ? item.content.icon : (item.type === 'dropdown' ? 'menu' : 'layers'), 14) || el('i', { className: 'bi bi-layers' }));
-                const layer = el('div', {
+                    : (createSvgIcon(item.content?.icon && item.content.icon !== 'none' ? item.content.icon : (item.type === 'dropdown' ? 'menu' : item.type === 'advert' ? 'megaphone' : 'layers'), 14) || el('i', { className: 'bi bi-layers' }));
+                leftBody.appendChild(el('div', {
                     className: `cc-layer-item ${state.selectedElementId === item.id ? 'active' : ''}`,
                     onclick: () => {
                         state.selectedElementId = item.id;
@@ -828,14 +931,14 @@
                 }, [
                     el('div', { className: 'cc-item-main' }, [
                         ic,
-                        el('span', { className: 'cc-item-label', textContent: item.label || item.id }),
+                        el('span', { className: 'cc-item-label', textContent: systemLabel(item) }),
                     ]),
                     el('div', { className: 'cc-item-badges' }, [
                         item.hideable
                             ? el('button', {
                                 type: 'button',
                                 className: 'btn btn-sm btn-link p-0 text-secondary',
-                                title: item.visible ? 'Masquer' : 'Afficher',
+                                title: item.visible ? tr('buttons.hide') : tr('buttons.show'),
                                 onclick: (e) => {
                                     e.stopPropagation();
                                     pushHistory();
@@ -843,28 +946,24 @@
                                     renderAll();
                                 },
                             }, [el('i', { className: `bi ${item.visible ? 'bi-eye' : 'bi-eye-slash'}` })])
-                            : el('i', { className: 'bi bi-pin-angle-fill text-muted', title: 'Élément essentiel obligatoire' }),
+                            : el('i', { className: 'bi bi-pin-angle-fill text-muted', title: tr('mocks.essential_required') }),
                     ]),
-                ]);
-                leftBody.appendChild(layer);
+                ]));
             });
         } else if (state.leftTab === 'add') {
-            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Ajouter un élément statique' }));
-            leftBody.appendChild(el('p', {
-                className: 'small text-muted mb-2',
-                textContent: '100% statique et sécurisé : aucun script ni HTML brut autorisé.',
-            }));
+            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.add_static') }));
+            leftBody.appendChild(el('p', { className: 'small text-muted mb-2', textContent: tr('labels.add_static_note') }));
 
             const items = [
-                { type: 'text', label: 'Texte / Titre', icon: 'file-text' },
-                { type: 'image', label: 'Image (URL)', icon: 'image' },
-                { type: 'video', label: 'Vidéo / YT', icon: 'video' },
-                { type: 'button', label: 'Bouton', icon: 'external-link' },
-                { type: 'dropdown', label: 'Menu déroulant', icon: 'menu' },
-                { type: 'card', label: 'Carte info', icon: 'layers' },
-                { type: 'divider', label: 'Séparateur', icon: 'link' },
+                { type: 'text', icon: 'file-text' },
+                { type: 'image', icon: 'image' },
+                { type: 'video', icon: 'video' },
+                { type: 'advert', icon: 'megaphone' },
+                { type: 'button', icon: 'external-link' },
+                { type: 'dropdown', icon: 'menu' },
+                { type: 'card', icon: 'layers' },
+                { type: 'divider', icon: 'link' },
             ];
-
             const grid = el('div', { className: 'cc-palette-grid' });
             items.forEach((def) => {
                 grid.appendChild(el('button', {
@@ -873,12 +972,12 @@
                     onclick: () => addCustomElement(def.type),
                 }, [
                     createSvgIcon(def.icon, 20),
-                    el('span', { textContent: def.label }),
+                    el('span', { textContent: tr(`types.${def.type}`) }),
                 ]));
             });
             leftBody.appendChild(grid);
         } else if (state.leftTab === 'presets') {
-            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Presets intégrés' }));
+            leftBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.builtin_presets') }));
             PRESETS.forEach((entry) => {
                 const accent = entry.preset?.theme?.accent_color || '#00bd7a';
                 leftBody.appendChild(el('div', { className: 'cc-preset-card' }, [
@@ -889,9 +988,9 @@
                     el('button', {
                         type: 'button',
                         className: 'btn btn-sm btn-outline-primary',
-                        textContent: 'Appliquer',
+                        textContent: tr('buttons.apply'),
                         onclick: () => {
-                            if (!window.confirm(`Appliquer le preset « ${entry.name} » ?`)) return;
+                            if (!window.confirm(tr('confirm.apply_preset', { name: entry.name }))) return;
                             pushHistory();
                             state.layout = deepClone(entry.preset);
                             state.layout.explicit_nav = true;
@@ -899,7 +998,7 @@
                             state.selectedElementId = null;
                             state.previewDropdownId = null;
                             renderAll();
-                            setStatus(`Preset « ${entry.name} » chargé (pensez à enregistrer).`, 'success');
+                            setStatus(tr('status.preset_loaded', { name: entry.name }), 'success');
                         },
                     }),
                 ]));
@@ -911,60 +1010,62 @@
         const list = getCurrentElements();
         const customCount = list.filter((i) => !i.protected).length;
         if (customCount >= 40) {
-            setStatus('Limite de 40 éléments personnalisés atteinte sur cette page.', 'error');
+            setStatus(tr('status.limit_elements'), 'error');
             return;
         }
         pushHistory();
         const id = uid('el');
         const defaults = {
-            text: { label: 'Bloc texte', text: 'Votre texte ici', w: 28, h: 10 },
-            image: { label: 'Image', text: '', w: 28, h: 24 },
-            video: { label: 'Vidéo', text: '', w: 34, h: 28 },
-            button: { label: 'Bouton', text: 'Mon bouton', w: 12, h: 7 },
-            dropdown: { label: 'Menu déroulant', text: 'Menu', w: 12, h: 7 },
-            card: { label: 'Carte info', text: 'Titre de la carte', w: 32, h: 22 },
-            divider: { label: 'Séparateur', text: '', w: 36, h: 3 },
+            text: { text: tr('mocks.text_default'), w: 28, h: 10 },
+            image: { text: '', w: 28, h: 24 },
+            video: { text: '', w: 27, h: 32 },
+            advert: { text: tr('labels.advert_default_msg'), w: 88, h: 6.2 },
+            button: { text: tr('mocks.button_default'), w: 12, h: 7 },
+            dropdown: { text: tr('mocks.menu_default'), w: 12, h: 7 },
+            card: { text: tr('mocks.card_title'), w: 32, h: 22 },
+            divider: { text: '', w: 36, h: 3 },
         };
         const d = defaults[type] || defaults.text;
         const offset = (customCount % 6) * 2.5;
         const isBtn = type === 'button' || type === 'dropdown';
+        const isAdvert = type === 'advert';
         const customPages = state.layout.custom_pages || [];
 
         const newItem = {
             id,
             type,
-            label: d.label,
+            label: tr(`types.${type}`),
             protected: false,
             hideable: true,
             visible: true,
             text: d.text,
             layout: {
                 mode: 'free',
-                x: clamp(14 + offset, 0, 97.5 - d.w),
-                y: clamp(14 + offset, 0, 97 - d.h),
+                x: isAdvert ? 7 : clamp(14 + offset, 0, 97.5 - d.w),
+                y: isAdvert ? 90 : clamp(14 + offset, 0, 97 - d.h),
                 w: d.w,
                 h: d.h,
                 z: 20 + customCount,
                 order: list.length,
-                align: isBtn ? 'center' : 'left',
+                align: isBtn || isAdvert ? 'center' : 'left',
             },
             style: {
-                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : '',
-                color: isBtn ? '#ffffff' : '',
-                border_color: '',
-                border_width: 0,
+                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : (isAdvert ? 'linear-gradient(90deg, rgba(180, 40, 40, 0.92), rgba(140, 25, 25, 0.95))' : ''),
+                color: isBtn || isAdvert ? '#ffffff' : '',
+                border_color: isAdvert ? 'rgba(255, 100, 100, 0.25)' : '',
+                border_width: isAdvert ? 1 : 0,
                 radius: 10,
                 font_family: '',
-                font_size: null,
-                font_weight: isBtn ? '700' : '',
+                font_size: isAdvert ? 15 : null,
+                font_weight: isBtn || isAdvert ? '700' : '',
                 opacity: 1,
-                padding: isBtn ? 0 : null,
+                padding: isBtn || isAdvert ? 0 : null,
                 blur: null,
                 shadow: '',
             },
             content: {
-                subtitle: type === 'card' ? 'Sous-titre' : '',
-                body: type === 'card' ? 'Description courte.' : '',
+                subtitle: type === 'card' ? tr('mocks.card_subtitle') : '',
+                body: type === 'card' ? tr('mocks.card_body') : '',
                 url: '',
                 alt: '',
                 object_fit: 'cover',
@@ -974,25 +1075,15 @@
                 icon: type === 'dropdown' ? 'menu' : (type === 'button' ? 'external-link' : ''),
                 icon_url: '',
                 icon_mode: isBtn ? 'both' : 'default',
+                tooltip: '',
+                scroll: true,
+                scroll_speed: 18,
                 menu_dir: 'auto',
                 menu_items: type === 'dropdown' ? [
-                    {
-                        id: uid('mi'),
-                        label: 'Site web',
-                        icon: 'globe',
-                        icon_url: '',
-                        action_type: 'url',
-                        action_target: 'https://example.com',
-                    },
-                    ...(customPages[0] ? [{
-                        id: uid('mi'),
-                        label: customPages[0].title,
-                        icon: customPages[0].icon || 'file-text',
-                        icon_url: '',
-                        action_type: 'page',
-                        action_target: customPages[0].id,
-                    }] : []),
+                    { id: uid('mi'), label: tr('mocks.website'), icon: 'globe', icon_url: '', action_type: 'url', action_target: 'https://example.com' },
+                    ...(customPages[0] ? [{ id: uid('mi'), label: customPages[0].title, icon: customPages[0].icon || 'file-text', icon_url: '', action_type: 'page', action_target: customPages[0].id }] : []),
                 ] : [],
+                popover: null,
             },
         };
         list.push(newItem);
@@ -1003,6 +1094,65 @@
         renderAll();
     }
 
+    function renderPopoverPreview(item, theme, rect) {
+        const pop = ensurePopover(item);
+        const scale = currentScale();
+        const sbPos = theme.sidebar_position || 'left';
+        const dir = sbPos === 'right' || rect.x > 65 ? 'left' : (sbPos === 'top' ? 'down' : (sbPos === 'bottom' ? 'up' : 'right'));
+        const panel = el('div', { className: `cc-preview-instance-popover dir-${dir}` });
+        panel.style.width = `${Math.round(clamp(pop.width || 290, 200, 460) * scale)}px`;
+        if (pop.bg) panel.style.background = pop.bg;
+        if (pop.border_color) panel.style.borderColor = pop.border_color;
+        if (pop.radius !== null && pop.radius !== undefined) panel.style.borderRadius = `${Math.round(pop.radius * scale)}px`;
+
+        if (pop.show_header !== false) {
+            panel.appendChild(el('div', { className: 'cc-preview-popover-head', textContent: pop.header_text || tr('mocks.select_instance') }));
+        }
+
+        const card = el('div', { className: 'cc-preview-popover-card' });
+        if (pop.active_bg) card.style.background = pop.active_bg;
+        else card.style.background = `${theme.accent_color || '#00bd7a'}22`;
+        card.style.borderColor = pop.active_border || theme.accent_color || '#00bd7a';
+
+        if (pop.show_icon !== false) {
+            const icWrap = el('div', { className: 'cc-preview-popover-icon' });
+            if (pop.icon_bg) icWrap.style.background = pop.icon_bg;
+            icWrap.style.color = pop.active_border || theme.accent_color || '#00bd7a';
+            icWrap.appendChild(createSvgIcon('layers', Math.round(18 * scale)));
+            card.appendChild(icWrap);
+        }
+
+        const body = el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: `${Math.round(3 * scale)}px` } });
+        const title = el('strong', { style: { fontSize: `${Math.max(8, Math.round(12 * scale))}px`, color: pop.title_color || '#f0f0f2' }, textContent: 'Instance Principale' });
+        body.appendChild(title);
+        if (pop.show_desc !== false) {
+            body.appendChild(el('span', { style: { fontSize: `${Math.max(7, Math.round(10 * scale))}px`, color: 'rgba(240,240,242,0.58)' }, textContent: 'Modded survival' }));
+        }
+        const badges = el('div', { style: { display: 'flex', gap: `${Math.round(4 * scale)}px` } });
+        if (pop.show_version !== false) {
+            const p = el('span', { className: 'cc-preview-popover-pill', textContent: '1.20.1' });
+            if (pop.pill_bg) p.style.background = pop.pill_bg;
+            if (pop.pill_color) p.style.color = pop.pill_color;
+            badges.appendChild(p);
+        }
+        if (pop.show_loader !== false) {
+            const p = el('span', { className: 'cc-preview-popover-pill', textContent: 'Forge' });
+            p.style.color = pop.pill_color || theme.accent_color || '#00bd7a';
+            if (pop.pill_bg) p.style.background = pop.pill_bg;
+            badges.appendChild(p);
+        }
+        if (badges.children.length > 0) body.appendChild(badges);
+        card.appendChild(body);
+
+        if (pop.show_dot !== false) {
+            const dot = el('span', { className: 'cc-mock-dot' });
+            dot.style.background = pop.dot_color || theme.accent_color || '#00bd7a';
+            card.appendChild(dot);
+        }
+        panel.appendChild(card);
+        return panel;
+    }
+
     function renderSystemMockup(item, s, theme) {
         const scale = currentScale();
         const box = el('div', { className: 'cc-canvas-el-inner' });
@@ -1011,15 +1161,12 @@
             const av = el('div', { className: 'cc-mock-avatar' });
             av.style.borderColor = theme.accent_color || '#00bd7a';
             const face = createSvgIcon('user', Math.round(24 * scale));
-            if (face) {
-                face.style.color = '#fff';
-                av.appendChild(face);
-            }
+            if (face) { face.style.color = '#fff'; av.appendChild(face); }
             box.appendChild(av);
             return box;
         }
         if (item.id === 'player_role') {
-            const pill = el('div', { className: 'cc-mock-pill', textContent: item.text || 'Admin' });
+            const pill = el('div', { className: 'cc-mock-pill', textContent: tr('mocks.admin') });
             pill.style.background = s.bg || 'rgba(0, 189, 122, 0.16)';
             pill.style.border = `1px solid ${s.border_color || theme.accent_color || '#00bd7a'}`;
             pill.style.color = s.color || theme.accent_color || '#00bd7a';
@@ -1027,7 +1174,7 @@
             return box;
         }
         if (item.id === 'player_money') {
-            const pill = el('div', { className: 'cc-mock-pill', textContent: item.text || '1 250 pts' });
+            const pill = el('div', { className: 'cc-mock-pill', textContent: tr('mocks.points') });
             pill.style.background = s.bg || 'rgba(255, 255, 255, 0.08)';
             pill.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.12)'}`;
             pill.style.color = s.color || theme.text_primary || '#f0f0f2';
@@ -1058,17 +1205,16 @@
             return box;
         }
         if (item.id === 'news_section') {
-            const news = el('div', { className: 'cc-mock-news' }, [
+            box.style.justifyContent = 'flex-start';
+            box.appendChild(el('div', { className: 'cc-mock-news' }, [
                 el('div', { className: 'cc-mock-news-card' }, [
                     el('div', { className: 'cc-mock-news-head' }, [
-                        el('span', { textContent: item.text || 'Actualités du serveur' }),
+                        el('span', { textContent: item.text || tr('mocks.news_title') }),
                         el('span', { style: { color: theme.accent_color || '#00bd7a', fontSize: `${Math.round(12 * scale)}px`, fontWeight: '700' }, textContent: '24 DÉC' }),
                     ]),
-                    el('div', { className: 'cc-mock-news-body', textContent: 'Aperçu des actualités affichées dynamiquement dans le launcher.' }),
+                    el('div', { className: 'cc-mock-news-body', textContent: tr('mocks.news_body') }),
                 ]),
-            ]);
-            box.style.justifyContent = 'flex-start';
-            box.appendChild(news);
+            ]));
             return box;
         }
         if (item.id === 'maintenance_notice') {
@@ -1081,7 +1227,7 @@
             box.style.padding = `${Math.round(6 * scale)}px ${Math.round(10 * scale)}px`;
             box.style.fontSize = `${Math.max(8, Math.round(11 * scale))}px`;
             box.appendChild(createSvgIcon('shield', Math.round(15 * scale)));
-            box.appendChild(el('span', { textContent: item.text || 'Avis de maintenance (si actif)' }));
+            box.appendChild(el('span', { textContent: item.text || tr('mocks.maintenance') }));
             return box;
         }
         if (item.id === 'server_status') {
@@ -1089,8 +1235,8 @@
             box.style.border = `1px solid ${s.border_color || theme.card_border || 'rgba(255,255,255,0.1)'}`;
             box.appendChild(el('div', { className: 'cc-mock-server' }, [
                 el('div', { style: { display: 'flex', flexDirection: 'column', minWidth: '0', textAlign: 'left' } }, [
-                    el('strong', { style: { fontSize: `${Math.max(9, Math.round(13 * scale))}px`, color: s.color || theme.text_primary || '#f0f0f2' }, textContent: item.text || 'Serveur Principal' }),
-                    el('span', { style: { fontSize: `${Math.max(8, Math.round(10 * scale))}px`, color: theme.text_secondary || '#a0a6b5' }, textContent: 'En ligne' }),
+                    el('strong', { style: { fontSize: `${Math.max(9, Math.round(13 * scale))}px`, color: s.color || theme.text_primary || '#f0f0f2' }, textContent: item.text || tr('mocks.server_name') }),
+                    el('span', { style: { fontSize: `${Math.max(8, Math.round(10 * scale))}px`, color: theme.text_secondary || '#a0a6b5' }, textContent: tr('mocks.online') }),
                 ]),
                 el('div', { style: { display: 'flex', alignItems: 'center', gap: `${Math.round(5 * scale)}px`, background: 'rgba(0,0,0,0.35)', padding: `${Math.round(3 * scale)}px ${Math.round(7 * scale)}px`, borderRadius: `${Math.round(6 * scale)}px`, fontSize: `${Math.max(8, Math.round(11 * scale))}px` } }, [
                     el('span', { textContent: '12' }),
@@ -1099,83 +1245,56 @@
             ]));
             return box;
         }
-        if (item.id === 'video_widget') {
-            box.style.background = s.bg || theme.card_bg || 'rgba(18, 20, 28, 0.78)';
-            box.style.border = `1px solid ${s.border_color || theme.card_border || 'rgba(255,255,255,0.1)'}`;
-            box.style.justifyContent = 'space-between';
-            box.appendChild(el('div', {
-                style: {
-                    width: '100%',
-                    padding: `${Math.round(6 * scale)}px ${Math.round(10 * scale)}px`,
-                    fontSize: `${Math.max(8, Math.round(12 * scale))}px`,
-                    fontWeight: '600',
-                    background: 'rgba(255,255,255,0.05)',
-                    textAlign: 'left',
-                },
-                textContent: item.text || 'Dernière vidéo',
-            }));
-            const thumb = el('div', {
-                style: {
-                    flex: '1',
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: 'radial-gradient(circle, rgba(255,255,255,0.08), rgba(0,0,0,0.45))',
-                },
-            });
-            thumb.appendChild(createSvgIcon('video', Math.round(28 * scale)));
-            box.appendChild(thumb);
-            return box;
-        }
-        if (item.id === 'advert_banner') {
-            box.style.background = s.bg || 'linear-gradient(90deg, rgba(180,40,40,0.92), rgba(140,25,25,0.95))';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,100,100,0.2)'}`;
-            box.style.color = s.color || '#ffffff';
-            box.style.fontWeight = '600';
-            box.style.fontSize = `${Math.max(9, Math.round(14 * scale))}px`;
-            box.appendChild(el('span', { textContent: item.text || 'Bannière d\'annonce' }));
-            return box;
-        }
         if (item.id === 'login_header') {
-            box.style.gap = `${Math.round(6 * scale)}px`;
             box.appendChild(renderButtonContent(item, scale * 1.15));
             return box;
         }
         if (item.id === 'login_azuriom_form') {
             box.style.gap = `${Math.round(8 * scale)}px`;
             box.style.padding = `${Math.round(6 * scale)}px`;
-            const mkInput = (label) => el('div', {
-                style: {
-                    width: '100%',
-                    padding: `${Math.round(9 * scale)}px ${Math.round(12 * scale)}px`,
-                    borderRadius: `${Math.round(10 * scale)}px`,
-                    background: 'rgba(0,0,0,0.35)',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    fontSize: `${Math.max(8, Math.round(11 * scale))}px`,
-                    color: 'rgba(255,255,255,0.55)',
-                    textAlign: 'left',
-                },
-                textContent: label,
+            const mkInput = (lbl) => el('div', {
+                style: { width: '100%', padding: `${Math.round(9 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(10 * scale)}px`, background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.12)', fontSize: `${Math.max(8, Math.round(11 * scale))}px`, color: 'rgba(255,255,255,0.55)', textAlign: 'left' },
+                textContent: lbl,
             });
-            box.appendChild(mkInput('Identifiant / E-mail'));
+            box.appendChild(mkInput(tr('mocks.email')));
             box.appendChild(mkInput('••••••••'));
             return box;
         }
-        if (item.id === 'login_button') {
+        if (item.id === 'login_button' || item.id === 'settings_save_tab' || item.id === 'settings_add_account_btn') {
             box.style.background = s.bg || theme.accent_color || '#00bd7a';
             box.style.color = s.color || '#ffffff';
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
         if (item.id === 'login_microsoft_section') {
-            box.style.background = s.bg || 'rgba(255, 255, 255, 0.08)';
+            box.style.background = s.bg || 'rgba(255,255,255,0.08)';
             box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.16)'}`;
             box.style.color = s.color || '#ffffff';
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
-        box.appendChild(el('span', { textContent: item.text || item.label }));
+        if (item.id === 'settings_sidebar') {
+            box.style.background = s.bg || 'rgba(10, 10, 12, 0.72)';
+            box.style.borderRight = `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}`;
+            return box;
+        }
+        if (item.id.startsWith('settings_') && item.id.endsWith('_tab')) {
+            const isActive = item.id === 'settings_accounts_tab';
+            box.style.background = s.bg || (isActive ? `${theme.accent_color || '#00bd7a'}26` : 'rgba(255,255,255,0.05)');
+            box.style.border = `1px solid ${s.border_color || (isActive ? (theme.accent_color || '#00bd7a') : 'rgba(255,255,255,0.09)')}`;
+            box.style.color = s.color || (isActive ? '#fff' : 'rgba(255,255,255,0.75)');
+            box.appendChild(renderButtonContent(item, scale));
+            return box;
+        }
+        if (item.id.startsWith('settings_') && item.id.endsWith('_panel')) {
+            box.style.background = s.bg || theme.card_bg || 'rgba(18, 20, 28, 0.55)';
+            box.style.border = `1px dashed ${s.border_color || 'rgba(255,255,255,0.16)'}`;
+            box.style.color = s.color || 'rgba(240,240,242,0.75)';
+            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
+            box.appendChild(el('span', { textContent: systemLabel(item) }));
+            return box;
+        }
+        box.appendChild(el('span', { textContent: item.text || systemLabel(item) }));
         return box;
     }
 
@@ -1202,9 +1321,8 @@
 
         canvasOverlay.style.background = `rgba(0, 0, 0, ${clamp(theme.bg_overlay_opacity ?? 0.4, 0, 0.95)})`;
 
-        // Simulated navigation bar guide — exact thickness & placement!
         const sbPos = theme.sidebar_position || 'left';
-        const showGuide = state.activePageId !== 'login' && sbPos !== 'none';
+        const showGuide = state.activePageId === 'home' && sbPos !== 'none';
         if (canvasSidebarGuide) {
             canvasSidebarGuide.className = `cc-canvas-sidebar-guide pos-${sbPos}`;
             canvasSidebarGuide.style.display = showGuide ? 'block' : 'none';
@@ -1239,10 +1357,8 @@
 
         if (activePageLabel) {
             activePageLabel.textContent = customPage
-                ? `Page : ${customPage.title}`
-                : state.activePageId === 'login'
-                    ? 'Écran : Connexion'
-                    : 'Écran : Accueil';
+                ? tr('screens.label_page', { title: customPage.title })
+                : tr(`screens.label_${state.activePageId}`);
         }
 
         canvasSurface.innerHTML = '';
@@ -1257,6 +1373,7 @@
             const node = el('div', {
                 className: `cc-canvas-el${isSelected ? ' selected' : ''}${item.visible === false ? ' hidden-el' : ''}`,
                 'data-el-id': item.id,
+                title: item.content?.tooltip || '',
             });
             node.style.left = `${rect.x}%`;
             node.style.top = `${rect.y}%`;
@@ -1271,11 +1388,14 @@
 
             node.appendChild(el('span', {
                 className: 'cc-canvas-el-badge',
-                textContent: `${item.protected ? '🔒 ' : ''}${item.label || TYPE_LABELS[item.type] || item.type}${item.layout?.mode === 'default' ? ' (auto)' : ''}`,
+                textContent: `${item.protected ? '🔒 ' : ''}${systemLabel(item)}${item.layout?.mode === 'default' ? ' (auto)' : ''}`,
             }));
 
             if (item.type === 'system') {
                 node.appendChild(renderSystemMockup(item, s, theme));
+                if (item.id === 'instance_selector' && isSelected && state.previewPopover) {
+                    node.appendChild(renderPopoverPreview(item, theme, rect));
+                }
             } else if (item.type === 'button' || item.type === 'dropdown') {
                 const inner = el('div', { className: 'cc-canvas-el-inner' });
                 inner.style.background = s.bg || theme.accent_color || '#00bd7a';
@@ -1287,13 +1407,12 @@
                 inner.appendChild(renderButtonContent(item, scale));
                 node.appendChild(inner);
 
-                // Interactive dropdown preview on canvas when selected or toggled
                 if (item.type === 'dropdown' && (state.previewDropdownId === item.id || isSelected)) {
                     const dir = resolveDropdownDir(item, rect);
                     const menu = el('div', { className: `cc-preview-dropdown-menu dir-${dir}` });
                     const mItems = item.content.menu_items || [];
                     if (mItems.length === 0) {
-                        menu.appendChild(el('div', { className: 'cc-preview-dropdown-item text-muted', textContent: '(Liste vide — ajoutez des liens)' }));
+                        menu.appendChild(el('div', { className: 'cc-preview-dropdown-item text-muted', textContent: tr('labels.menu_empty') }));
                     } else {
                         mItems.forEach((mi) => {
                             const row = el('div', { className: 'cc-preview-dropdown-item' });
@@ -1303,12 +1422,21 @@
                                 const ico = createSvgIcon(mi.icon, Math.max(10, Math.round(13 * scale)));
                                 if (ico) row.appendChild(ico);
                             }
-                            row.appendChild(el('span', { textContent: mi.label || 'Lien' }));
+                            row.appendChild(el('span', { textContent: mi.label || tr('mocks.link_default') }));
                             menu.appendChild(row);
                         });
                     }
                     node.appendChild(menu);
                 }
+            } else if (item.type === 'advert') {
+                const inner = el('div', { className: 'cc-canvas-el-inner' });
+                inner.style.background = s.bg || 'linear-gradient(90deg, rgba(180,40,40,0.92), rgba(140,25,25,0.95))';
+                inner.style.border = `${s.border_width || 1}px solid ${s.border_color || 'rgba(255,100,100,0.25)'}`;
+                inner.style.color = s.color || '#ffffff';
+                const adv = el('div', { className: 'cc-preview-advert', textContent: item.text || tr('labels.advert_default_msg') });
+                adv.style.fontSize = `${Math.max(8, Math.round((s.font_size || 15) * scale))}px`;
+                inner.appendChild(adv);
+                node.appendChild(inner);
             } else {
                 const inner = el('div', { className: 'cc-canvas-el-inner' });
                 inner.style.background = s.bg || (item.type === 'divider' ? 'transparent' : (theme.card_bg || 'rgba(18, 20, 28, 0.78)'));
@@ -1338,20 +1466,20 @@
                         inner.appendChild(img);
                     } else {
                         inner.appendChild(createSvgIcon('image', Math.round(24 * scale)));
-                        inner.appendChild(el('span', { style: { fontSize: `${Math.round(11 * scale)}px`, opacity: '0.7' }, textContent: 'Ajoutez une URL d\'image' }));
+                        inner.appendChild(el('span', { style: { fontSize: `${Math.round(11 * scale)}px`, opacity: '0.7' }, textContent: tr('mocks.image_empty') }));
                     }
                 } else if (item.type === 'video') {
                     inner.appendChild(createSvgIcon('video', Math.round(26 * scale)));
-                    inner.appendChild(el('span', { style: { fontSize: `${Math.round(11 * scale)}px`, opacity: '0.75' }, textContent: item.content?.url ? 'Vidéo configurée' : 'YouTube ou MP4/WebM' }));
+                    inner.appendChild(el('span', { style: { fontSize: `${Math.round(11 * scale)}px`, opacity: '0.75' }, textContent: item.content?.url ? tr('mocks.video_configured') : tr('mocks.video_empty') }));
                 } else if (item.type === 'divider') {
                     inner.appendChild(el('div', { style: { width: '100%', height: '2px', borderRadius: '2px', background: s.color || theme.accent_color || '#00bd7a' } }));
                 } else if (item.type === 'card') {
-                    inner.appendChild(el('strong', { textContent: item.text || item.label }));
+                    inner.appendChild(el('strong', { textContent: item.text || systemLabel(item) }));
                     if (item.content?.subtitle) {
                         inner.appendChild(el('span', { style: { opacity: '0.8', fontSize: '0.86em' }, textContent: item.content.subtitle }));
                     }
                 } else {
-                    inner.appendChild(el('span', { textContent: item.text || item.label }));
+                    inner.appendChild(el('span', { textContent: item.text || systemLabel(item) }));
                 }
                 node.appendChild(inner);
             }
@@ -1359,7 +1487,7 @@
             const handle = el('div', { className: 'cc-resize-handle' });
             node.appendChild(handle);
 
-            // Selection & Drag
+            // Selection & Drag with smart alignment guides
             node.addEventListener('pointerdown', (ev) => {
                 if (ev.target === handle) return;
                 ev.preventDefault();
@@ -1373,7 +1501,6 @@
                 const startY = ev.clientY;
                 const origRect = getVisualRect(item);
                 let moved = false;
-
                 coordReadout.textContent = formatCoords(origRect);
 
                 const onMove = (moveEv) => {
@@ -1389,18 +1516,23 @@
                         item.layout.w = origRect.w;
                         item.layout.h = origRect.h;
                     }
-                    const nextX = snap(clamp(origRect.x + dx, 0, Math.max(0, 100 - item.layout.w)), state.snapToGrid);
-                    const nextY = snap(clamp(origRect.y + dy, 0, Math.max(0, 100 - item.layout.h)), state.snapToGrid);
+                    const rawX = clamp(origRect.x + dx, 0, Math.max(0, 100 - item.layout.w));
+                    const rawY = clamp(origRect.y + dy, 0, Math.max(0, 100 - item.layout.h));
+                    const snapped = applySmartMoveSnap(rawX, rawY, item.layout.w, item.layout.h, item.id);
+                    const nextX = snapped.vGuides.length ? snapped.x : snap(rawX, state.snapToGrid);
+                    const nextY = snapped.hGuides.length ? snapped.y : snap(rawY, state.snapToGrid);
                     item.layout.x = nextX;
                     item.layout.y = nextY;
                     node.style.left = `${nextX}%`;
                     node.style.top = `${nextY}%`;
+                    renderGuides(snapped.vGuides, snapped.hGuides);
                     coordReadout.textContent = formatCoords(item.layout);
                 };
 
                 const onUp = () => {
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
+                    clearGuides();
                     renderLeftPanel();
                     renderCanvas();
                     renderRightPanel();
@@ -1413,7 +1545,7 @@
                 renderRightPanel();
             });
 
-            // Resize handle
+            // Resize handle with smart alignment guides
             handle.addEventListener('pointerdown', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
@@ -1432,18 +1564,23 @@
                 const onMove = (moveEv) => {
                     const dw = ((moveEv.clientX - startX) / startRect.width) * 100;
                     const dh = ((moveEv.clientY - startY) / startRect.height) * 100;
-                    const nextW = snap(clamp(origRect.w + dw, 2.5, 100 - item.layout.x), state.snapToGrid);
-                    const nextH = snap(clamp(origRect.h + dh, 3.0, 100 - item.layout.y), state.snapToGrid);
+                    const rawW = clamp(origRect.w + dw, 2.5, 100 - item.layout.x);
+                    const rawH = clamp(origRect.h + dh, 3.0, 100 - item.layout.y);
+                    const snapped = applySmartResizeSnap(item.layout.x, item.layout.y, rawW, rawH, item.id);
+                    const nextW = snapped.vGuides.length ? snapped.w : snap(rawW, state.snapToGrid);
+                    const nextH = snapped.hGuides.length ? snapped.h : snap(rawH, state.snapToGrid);
                     item.layout.w = nextW;
                     item.layout.h = nextH;
                     node.style.width = `${nextW}%`;
                     node.style.height = `${nextH}%`;
+                    renderGuides(snapped.vGuides, snapped.hGuides);
                     coordReadout.textContent = formatCoords(item.layout);
                 };
 
                 const onUp = () => {
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
+                    clearGuides();
                     renderCanvas();
                     renderRightPanel();
                 };
@@ -1457,8 +1594,8 @@
 
         const sel = getSelectedElement();
         coordReadout.textContent = sel
-            ? `${sel.label || sel.id} — ${formatCoords(getVisualRect(sel))}`
-            : `Aperçu fidèle ${vp.w}×${vp.h} — Barre : ${sbPos === 'none' ? 'Aucune (libre)' : sbPos}`;
+            ? `${systemLabel(sel)} — ${formatCoords(getVisualRect(sel))}`
+            : tr('labels.preview_fidelity', { w: vp.w, h: vp.h, pos: sbPos === 'none' ? tr('labels.bar_none_short') : sbPos });
     }
 
     function resolveDropdownDir(item, rect) {
@@ -1478,31 +1615,10 @@
 
     function colorField(labelText, value, onChange) {
         const hexMatch = /^#[0-9a-fA-F]{6}$/.test(value || '');
-        const picker = el('input', {
-            type: 'color',
-            className: 'form-control form-control-color',
-            value: hexMatch ? value : '#00bd7a',
-        });
-        const text = el('input', {
-            type: 'text',
-            className: 'form-control form-control-sm',
-            value: value || '',
-            placeholder: 'défaut / #hex / rgba()',
-        });
-        const clearBtn = el('button', {
-            type: 'button',
-            className: 'btn btn-sm btn-outline-secondary px-2',
-            title: 'Réinitialiser',
-            textContent: '×',
-            onclick: () => {
-                text.value = '';
-                onChange('');
-            },
-        });
-        picker.addEventListener('input', () => {
-            text.value = picker.value;
-            onChange(picker.value);
-        });
+        const picker = el('input', { type: 'color', className: 'form-control form-control-color', value: hexMatch ? value : '#00bd7a' });
+        const text = el('input', { type: 'text', className: 'form-control form-control-sm', value: value || '', placeholder: tr('labels.color_placeholder') });
+        const clearBtn = el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary px-2', title: tr('buttons.reset_color'), textContent: '×', onclick: () => { text.value = ''; onChange(''); } });
+        picker.addEventListener('input', () => { text.value = picker.value; onChange(picker.value); });
         text.addEventListener('change', () => onChange(text.value));
         return field(labelText, el('div', { className: 'cc-color-row' }, [picker, text, clearBtn]));
     }
@@ -1510,164 +1626,168 @@
     function iconPicker(currentIcon, onSelect) {
         const grid = el('div', { className: 'cc-icon-picker-grid' });
         ALLOWED_ICONS.forEach((ic) => {
-            const btn = el('button', {
+            grid.appendChild(el('button', {
                 type: 'button',
                 className: `cc-icon-swatch${currentIcon === ic ? ' active' : ''}`,
-                title: ICON_LABELS[ic] || ic,
+                title: iconLabel(ic),
                 onclick: () => onSelect(ic),
             }, [
                 ic === 'none'
                     ? el('span', { style: { fontSize: '11px', fontWeight: '700' }, textContent: '∅' })
                     : (createSvgIcon(ic, 16) || el('span', { textContent: '?' })),
-            ]);
-            grid.appendChild(btn);
+            ]));
         });
         return grid;
     }
 
     function renderIconControls(item, container) {
         const c = ensureContent(item);
-        const supportsIcon = item.type === 'button' || item.type === 'dropdown' || SYSTEM_BUTTON_IDS.has(item.id);
-        if (!supportsIcon) return;
+        if (item.type !== 'button' && item.type !== 'dropdown' && !SYSTEM_BUTTON_IDS.has(item.id)) return;
 
-        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Icône & affichage' }));
-
-        const modeSel = el('select', {
+        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.icon_display') }));
+        container.appendChild(field(tr('labels.icon_mode'), el('select', {
             className: 'form-select form-select-sm',
-            onchange: (e) => {
-                pushHistory();
-                c.icon_mode = e.target.value;
-                renderCanvas();
-            },
+            onchange: (e) => { pushHistory(); c.icon_mode = e.target.value; renderCanvas(); },
         }, [
-            el('option', { value: 'default', textContent: 'Automatique (défaut)', selected: c.icon_mode === 'default' }),
-            el('option', { value: 'icon', textContent: 'Icône uniquement', selected: c.icon_mode === 'icon' }),
-            el('option', { value: 'text', textContent: 'Texte uniquement', selected: c.icon_mode === 'text' }),
-            el('option', { value: 'both', textContent: 'Icône + Texte', selected: c.icon_mode === 'both' }),
-        ]);
-        container.appendChild(field('Mode d\'affichage', modeSel));
+            el('option', { value: 'default', textContent: tr('labels.icon_mode_default'), selected: c.icon_mode === 'default' }),
+            el('option', { value: 'icon', textContent: tr('labels.icon_mode_icon'), selected: c.icon_mode === 'icon' }),
+            el('option', { value: 'text', textContent: tr('labels.icon_mode_text'), selected: c.icon_mode === 'text' }),
+            el('option', { value: 'both', textContent: tr('labels.icon_mode_both'), selected: c.icon_mode === 'both' }),
+        ])));
 
         const defaultIc = DEFAULT_SYSTEM_ICONS[item.id] || '';
         const selectedIc = c.icon || defaultIc || 'none';
-        container.appendChild(field(`Icône intégrée (${ICON_LABELS[selectedIc] || selectedIc})`, iconPicker(selectedIc, (chosen) => {
+        container.appendChild(field(`${tr('labels.builtin_icon')} (${iconLabel(selectedIc)})`, iconPicker(selectedIc, (chosen) => {
             pushHistory();
             c.icon = chosen;
-            if (chosen === 'none' && c.icon_mode === 'icon') {
-                c.icon_mode = 'text';
-            }
+            if (chosen === 'none' && c.icon_mode === 'icon') c.icon_mode = 'text';
             renderLeftPanel();
             renderCanvas();
             renderRightPanel();
         })));
 
-        container.appendChild(field('Ou URL d\'icône personnalisée (http/https)', el('input', {
+        container.appendChild(field(tr('labels.custom_icon_url'), el('input', {
             type: 'url',
             className: 'form-control form-control-sm',
             value: c.icon_url || '',
-            placeholder: 'https://.../icone.png',
-            onchange: (e) => {
-                pushHistory();
-                c.icon_url = e.target.value;
-                renderCanvas();
-            },
+            placeholder: 'https://.../icon.png',
+            onchange: (e) => { pushHistory(); c.icon_url = e.target.value; renderCanvas(); },
         })));
+    }
+
+    function renderPopoverInspector(item, container) {
+        if (item.id !== 'instance_selector') return;
+        const pop = ensurePopover(item);
+        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.popover_style') }));
+
+        const previewChk = el('input', {
+            type: 'checkbox',
+            className: 'form-check-input',
+            id: 'cc-pop-preview',
+            checked: state.previewPopover,
+            onchange: (e) => { state.previewPopover = e.target.checked; renderCanvas(); },
+        });
+        container.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
+            previewChk,
+            el('label', { className: 'form-check-label small', for: 'cc-pop-preview', textContent: tr('buttons.preview_popover') }),
+        ]));
+
+        container.appendChild(field(tr('labels.popover_header'), el('input', {
+            type: 'text',
+            className: 'form-control form-control-sm',
+            value: pop.header_text || '',
+            placeholder: tr('mocks.select_instance'),
+            oninput: (e) => { pop.header_text = e.target.value; state.dirty = true; renderCanvas(); },
+        })));
+
+        container.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
+            field(tr('labels.popover_width'), el('input', {
+                type: 'number',
+                className: 'form-control form-control-sm',
+                min: '200',
+                max: '460',
+                value: String(pop.width ?? 290),
+                onchange: (e) => { pushHistory(); pop.width = clamp(e.target.value, 200, 460); renderCanvas(); },
+            })),
+            field(tr('labels.popover_radius'), el('input', {
+                type: 'number',
+                className: 'form-control form-control-sm',
+                min: '0',
+                max: '32',
+                value: pop.radius ?? '',
+                placeholder: tr('labels.global'),
+                onchange: (e) => { pushHistory(); pop.radius = e.target.value === '' ? null : clamp(e.target.value, 0, 32); renderCanvas(); },
+            })),
+        ]));
+
+        container.appendChild(colorField(tr('labels.popover_bg'), pop.bg, (v) => { pushHistory(); pop.bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_border'), pop.border_color, (v) => { pushHistory(); pop.border_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_card_bg'), pop.card_bg, (v) => { pushHistory(); pop.card_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_active_bg'), pop.active_bg, (v) => { pushHistory(); pop.active_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_active_border'), pop.active_border, (v) => { pushHistory(); pop.active_border = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_icon_bg'), pop.icon_bg, (v) => { pushHistory(); pop.icon_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_title_color'), pop.title_color, (v) => { pushHistory(); pop.title_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_pill_bg'), pop.pill_bg, (v) => { pushHistory(); pop.pill_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_pill_color'), pop.pill_color, (v) => { pushHistory(); pop.pill_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_dot_color'), pop.dot_color, (v) => { pushHistory(); pop.dot_color = v; renderCanvas(); }));
+
+        const toggles = [
+            ['show_header', 'labels.popover_show_header'],
+            ['show_icon', 'labels.popover_show_icon'],
+            ['show_desc', 'labels.popover_show_desc'],
+            ['show_version', 'labels.popover_show_version'],
+            ['show_loader', 'labels.popover_show_loader'],
+            ['show_dot', 'labels.popover_show_dot'],
+        ];
+        toggles.forEach(([key, labelKey]) => {
+            const id = `cc-pop-${key}`;
+            container.appendChild(el('div', { className: 'form-check form-switch mb-0' }, [
+                el('input', {
+                    type: 'checkbox',
+                    className: 'form-check-input',
+                    id,
+                    checked: pop[key] !== false,
+                    onchange: (e) => { pushHistory(); pop[key] = e.target.checked; renderCanvas(); },
+                }),
+                el('label', { className: 'form-check-label small', for: id, textContent: tr(labelKey) }),
+            ]));
+        });
     }
 
     function renderDropdownEditor(item, container) {
         const c = ensureContent(item);
-        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Liste déroulante (menu)' }));
-
-        const dirSel = el('select', {
+        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.dropdown_list') }));
+        container.appendChild(field(tr('labels.menu_dir'), el('select', {
             className: 'form-select form-select-sm',
-            onchange: (e) => {
-                pushHistory();
-                c.menu_dir = e.target.value;
-                renderCanvas();
-            },
+            onchange: (e) => { pushHistory(); c.menu_dir = e.target.value; renderCanvas(); },
         }, [
-            el('option', { value: 'auto', textContent: 'Automatique (intelligent)', selected: c.menu_dir === 'auto' }),
-            el('option', { value: 'down', textContent: 'Vers le bas', selected: c.menu_dir === 'down' }),
-            el('option', { value: 'up', textContent: 'Vers le haut', selected: c.menu_dir === 'up' }),
-            el('option', { value: 'left', textContent: 'Vers la gauche', selected: c.menu_dir === 'left' }),
-            el('option', { value: 'right', textContent: 'Vers la droite', selected: c.menu_dir === 'right' }),
-        ]);
-        container.appendChild(field('Sens d\'ouverture', dirSel));
+            el('option', { value: 'auto', textContent: tr('labels.dir_auto'), selected: c.menu_dir === 'auto' }),
+            el('option', { value: 'down', textContent: tr('labels.dir_down'), selected: c.menu_dir === 'down' }),
+            el('option', { value: 'up', textContent: tr('labels.dir_up'), selected: c.menu_dir === 'up' }),
+            el('option', { value: 'left', textContent: tr('labels.dir_left'), selected: c.menu_dir === 'left' }),
+            el('option', { value: 'right', textContent: tr('labels.dir_right'), selected: c.menu_dir === 'right' }),
+        ])));
 
         const items = c.menu_items;
         items.forEach((mi, idx) => {
             const card = el('div', { className: 'cc-menu-item-card' });
-            const topRow = el('div', { className: 'd-flex gap-1 align-items-center' }, [
-                el('input', {
-                    type: 'text',
-                    className: 'form-control form-control-sm',
-                    value: mi.label || '',
-                    placeholder: 'Libellé',
-                    oninput: (e) => {
-                        mi.label = e.target.value;
-                        state.dirty = true;
-                        renderCanvas();
-                    },
-                }),
-                el('button', {
-                    type: 'button',
-                    className: 'btn btn-sm btn-outline-danger px-2',
-                    title: 'Retirer',
-                    onclick: () => {
-                        pushHistory();
-                        items.splice(idx, 1);
-                        renderCanvas();
-                        renderRightPanel();
-                    },
-                }, [el('i', { className: 'bi bi-trash' })]),
-            ]);
-            card.appendChild(topRow);
-
-            const actionRow = el('div', { className: 'cc-builder-inspector-grid' });
-            actionRow.appendChild(el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => {
-                    pushHistory();
-                    mi.icon = e.target.value;
-                    renderCanvas();
-                },
-            }, ALLOWED_ICONS.map((ic) => el('option', { value: ic, textContent: ICON_LABELS[ic] || ic, selected: (mi.icon || 'none') === ic }))));
-
-            actionRow.appendChild(el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => {
-                    pushHistory();
-                    mi.action_type = e.target.value;
-                    renderRightPanel();
-                },
-            }, [
-                el('option', { value: 'url', textContent: 'Lien URL', selected: mi.action_type === 'url' }),
-                el('option', { value: 'page', textContent: 'Page statique', selected: mi.action_type === 'page' }),
-                el('option', { value: 'home', textContent: 'Accueil', selected: mi.action_type === 'home' }),
+            card.appendChild(el('div', { className: 'd-flex gap-1 align-items-center' }, [
+                el('input', { type: 'text', className: 'form-control form-control-sm', value: mi.label || '', placeholder: tr('labels.item_label'), oninput: (e) => { mi.label = e.target.value; state.dirty = true; renderCanvas(); } }),
+                el('button', { type: 'button', className: 'btn btn-sm btn-outline-danger px-2', title: tr('buttons.remove'), onclick: () => { pushHistory(); items.splice(idx, 1); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-trash' })]),
             ]));
-            card.appendChild(actionRow);
-
+            card.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
+                el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.icon = e.target.value; renderCanvas(); } }, ALLOWED_ICONS.map((ic) => el('option', { value: ic, textContent: iconLabel(ic), selected: (mi.icon || 'none') === ic }))),
+                el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.action_type = e.target.value; renderRightPanel(); } }, [
+                    el('option', { value: 'url', textContent: tr('labels.item_url'), selected: mi.action_type === 'url' }),
+                    el('option', { value: 'page', textContent: tr('labels.item_page'), selected: mi.action_type === 'page' }),
+                    el('option', { value: 'home', textContent: tr('labels.item_home'), selected: mi.action_type === 'home' }),
+                ]),
+            ]));
             if (mi.action_type === 'url') {
-                card.appendChild(el('input', {
-                    type: 'url',
-                    className: 'form-control form-control-sm',
-                    value: mi.action_target || '',
-                    placeholder: 'https://...',
-                    onchange: (e) => {
-                        pushHistory();
-                        mi.action_target = e.target.value;
-                    },
-                }));
+                card.appendChild(el('input', { type: 'url', className: 'form-control form-control-sm', value: mi.action_target || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); mi.action_target = e.target.value; } }));
             } else if (mi.action_type === 'page') {
-                const pSel = el('select', {
-                    className: 'form-select form-select-sm',
-                    onchange: (e) => {
-                        pushHistory();
-                        mi.action_target = e.target.value;
-                    },
-                });
-                (state.layout.custom_pages || []).forEach((p) => {
-                    pSel.appendChild(el('option', { value: p.id, textContent: p.title, selected: mi.action_target === p.id }));
-                });
+                const pSel = el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.action_target = e.target.value; } });
+                (state.layout.custom_pages || []).forEach((p) => { pSel.appendChild(el('option', { value: p.id, textContent: p.title, selected: mi.action_target === p.id })); });
                 card.appendChild(pSel);
             }
             container.appendChild(card);
@@ -1679,22 +1799,12 @@
             disabled: items.length >= 15,
             onclick: () => {
                 pushHistory();
-                items.push({
-                    id: uid('mi'),
-                    label: `Lien ${items.length + 1}`,
-                    icon: 'link',
-                    icon_url: '',
-                    action_type: 'url',
-                    action_target: 'https://',
-                });
+                items.push({ id: uid('mi'), label: `${tr('mocks.link_default')} ${items.length + 1}`, icon: 'link', icon_url: '', action_type: 'url', action_target: 'https://' });
                 state.previewDropdownId = item.id;
                 renderCanvas();
                 renderRightPanel();
             },
-        }, [
-            el('i', { className: 'bi bi-plus-lg me-1' }),
-            document.createTextNode(`Ajouter un lien (${items.length}/15)`),
-        ]));
+        }, [el('i', { className: 'bi bi-plus-lg me-1' }), document.createTextNode(`${tr('buttons.add_link')} (${items.length}/15)`)]));
     }
 
     function renderRightPanel() {
@@ -1716,301 +1826,187 @@
         if (!item) {
             rightBody.appendChild(el('div', { className: 'text-center text-muted small py-4' }, [
                 el('i', { className: 'bi bi-cursor fs-3 d-block mb-2' }),
-                document.createTextNode('Cliquez sur un élément sur le plan pour le déplacer, redimensionner ou modifier son icône, son texte et son style.'),
+                document.createTextNode(tr('labels.empty_selection')),
             ]));
             return;
         }
 
-        ensureContent(item);
+        const c = ensureContent(item);
 
         rightBody.appendChild(el('div', { className: 'd-flex align-items-center justify-content-between mb-1' }, [
-            el('strong', { className: 'small', textContent: item.label || item.id }),
+            el('strong', { className: 'small', textContent: systemLabel(item) }),
             el('span', {
                 className: `badge ${item.protected ? 'bg-warning-subtle text-warning-emphasis' : 'bg-info-subtle text-info-emphasis'}`,
-                textContent: item.protected ? 'Essentiel (protégé)' : (TYPE_LABELS[item.type] || item.type),
+                textContent: item.protected ? tr('labels.essential') : tr(`types.${item.type}`),
             }),
         ]));
 
-        // Text / Label
-        if (item.type !== 'divider' && item.type !== 'image' && item.type !== 'video') {
-            rightBody.appendChild(field('Texte affiché', el('input', {
+        // Hide useless Display Text input for avatar/role/money/containers/media
+        const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || NO_TEXT_INPUT_IDS.has(item.id);
+        if (!hideTextInput) {
+            rightBody.appendChild(field(tr('labels.display_text'), el('input', {
                 type: 'text',
                 className: 'form-control form-control-sm',
                 value: item.text || '',
-                placeholder: DEFAULT_SYSTEM_TEXT[item.id] ? `Défaut : ${DEFAULT_SYSTEM_TEXT[item.id]}` : 'Texte personnalisé',
-                oninput: (e) => {
-                    item.text = e.target.value;
-                    state.dirty = true;
-                    renderCanvas();
-                },
+                placeholder: DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder'),
+                oninput: (e) => { item.text = e.target.value; state.dirty = true; renderCanvas(); },
             })));
         }
 
+        // Hover Tooltip input available for ALL elements!
+        rightBody.appendChild(field(tr('labels.tooltip_text'), el('input', {
+            type: 'text',
+            className: 'form-control form-control-sm',
+            value: c.tooltip || '',
+            placeholder: tr('labels.tooltip_placeholder'),
+            oninput: (e) => { c.tooltip = e.target.value; state.dirty = true; renderCanvas(); },
+        })));
+
         if (!item.protected) {
-            rightBody.appendChild(field('Nom du calque', el('input', {
+            rightBody.appendChild(field(tr('labels.layer_name'), el('input', {
                 type: 'text',
                 className: 'form-control form-control-sm',
                 value: item.label || '',
-                onchange: (e) => {
-                    pushHistory();
-                    item.label = e.target.value;
-                    renderLeftPanel();
-                    renderCanvas();
-                },
+                onchange: (e) => { pushHistory(); item.label = e.target.value; renderLeftPanel(); renderCanvas(); },
             })));
         }
 
-        // Icon picker & display mode for all buttons + system buttons
         renderIconControls(item, rightBody);
+        renderPopoverInspector(item, rightBody);
 
-        // Content by type
-        if (item.type === 'image') {
-            rightBody.appendChild(field('URL image (http/https)', el('input', {
-                type: 'url',
+        if (item.type === 'advert') {
+            rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.advert_options') }));
+            rightBody.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
+                el('input', {
+                    type: 'checkbox',
+                    className: 'form-check-input',
+                    id: 'cc-advert-scroll',
+                    checked: c.scroll !== false,
+                    onchange: (e) => { pushHistory(); c.scroll = e.target.checked; renderCanvas(); },
+                }),
+                el('label', { className: 'form-check-label small', for: 'cc-advert-scroll', textContent: tr('labels.advert_scroll') }),
+            ]));
+            rightBody.appendChild(field(tr('labels.advert_speed'), el('input', {
+                type: 'number',
                 className: 'form-control form-control-sm',
-                value: item.content.url || '',
-                placeholder: 'https://...',
-                onchange: (e) => { pushHistory(); item.content.url = e.target.value; renderCanvas(); },
+                min: '5',
+                max: '60',
+                value: String(c.scroll_speed ?? 18),
+                onchange: (e) => { pushHistory(); c.scroll_speed = clamp(e.target.value, 5, 60); },
             })));
-            rightBody.appendChild(field('Texte alternatif', el('input', {
-                type: 'text',
-                className: 'form-control form-control-sm',
-                value: item.content.alt || '',
-                onchange: (e) => { pushHistory(); item.content.alt = e.target.value; },
-            })));
-            rightBody.appendChild(field('Ajustement', el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => { pushHistory(); item.content.object_fit = e.target.value; renderCanvas(); },
-            }, [
-                el('option', { value: 'cover', textContent: 'Remplir (cover)', selected: item.content.object_fit !== 'contain' }),
-                el('option', { value: 'contain', textContent: 'Ajuster (contain)', selected: item.content.object_fit === 'contain' }),
+        } else if (item.type === 'image') {
+            rightBody.appendChild(field(tr('labels.image_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: c.url || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); c.url = e.target.value; renderCanvas(); } })));
+            rightBody.appendChild(field(tr('labels.alt_text'), el('input', { type: 'text', className: 'form-control form-control-sm', value: c.alt || '', onchange: (e) => { pushHistory(); c.alt = e.target.value; } })));
+            rightBody.appendChild(field(tr('labels.object_fit'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.object_fit = e.target.value; renderCanvas(); } }, [
+                el('option', { value: 'cover', textContent: tr('labels.fit_cover'), selected: c.object_fit !== 'contain' }),
+                el('option', { value: 'contain', textContent: tr('labels.fit_contain'), selected: c.object_fit === 'contain' }),
             ])));
         } else if (item.type === 'video') {
-            rightBody.appendChild(field('URL YouTube ou MP4/WebM (https)', el('input', {
-                type: 'url',
-                className: 'form-control form-control-sm',
-                value: item.content.url || '',
-                placeholder: 'https://www.youtube.com/watch?v=...',
-                onchange: (e) => { pushHistory(); item.content.url = e.target.value; renderCanvas(); },
-            })));
+            rightBody.appendChild(field(tr('labels.video_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: c.url || '', placeholder: 'https://www.youtube.com/watch?v=...', onchange: (e) => { pushHistory(); c.url = e.target.value; renderCanvas(); } })));
         } else if (item.type === 'card') {
-            rightBody.appendChild(field('Sous-titre', el('input', {
-                type: 'text',
-                className: 'form-control form-control-sm',
-                value: item.content.subtitle || '',
-                oninput: (e) => { item.content.subtitle = e.target.value; state.dirty = true; renderCanvas(); },
-            })));
-            rightBody.appendChild(field('Contenu texte (sans HTML)', el('textarea', {
-                className: 'form-control form-control-sm',
-                rows: '3',
-                oninput: (e) => { item.content.body = e.target.value; state.dirty = true; },
-            }, [document.createTextNode(item.content.body || '')])));
+            rightBody.appendChild(field(tr('labels.subtitle'), el('input', { type: 'text', className: 'form-control form-control-sm', value: c.subtitle || '', oninput: (e) => { c.subtitle = e.target.value; state.dirty = true; renderCanvas(); } })));
+            rightBody.appendChild(field(tr('labels.body_text'), el('textarea', { className: 'form-control form-control-sm', rows: '3', oninput: (e) => { c.body = e.target.value; state.dirty = true; } }, [document.createTextNode(c.body || '')])));
         } else if (item.type === 'button') {
-            rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Action au clic' }));
-            rightBody.appendChild(field('Action', el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => { pushHistory(); item.content.action_type = e.target.value; renderRightPanel(); },
-            }, [
-                el('option', { value: 'url', textContent: 'Ouvrir un lien externe', selected: item.content.action_type === 'url' }),
-                el('option', { value: 'page', textContent: 'Ouvrir une page statique', selected: item.content.action_type === 'page' }),
-                el('option', { value: 'home', textContent: 'Retour à l\'accueil', selected: item.content.action_type === 'home' }),
+            rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.click_action') }));
+            rightBody.appendChild(field(tr('labels.action'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.action_type = e.target.value; renderRightPanel(); } }, [
+                el('option', { value: 'url', textContent: tr('labels.action_url'), selected: c.action_type === 'url' }),
+                el('option', { value: 'page', textContent: tr('labels.action_page'), selected: c.action_type === 'page' }),
+                el('option', { value: 'home', textContent: tr('labels.action_home'), selected: c.action_type === 'home' }),
             ])));
-            if (item.content.action_type === 'url') {
-                rightBody.appendChild(field('URL cible (http/https)', el('input', {
-                    type: 'url',
-                    className: 'form-control form-control-sm',
-                    value: item.content.action_target || '',
-                    placeholder: 'https://...',
-                    onchange: (e) => { pushHistory(); item.content.action_target = e.target.value; },
-                })));
-            } else if (item.content.action_type === 'page') {
-                const pageSel = el('select', {
-                    className: 'form-select form-select-sm',
-                    onchange: (e) => { pushHistory(); item.content.action_target = e.target.value; renderLeftPanel(); },
-                });
-                (state.layout.custom_pages || []).forEach((p) => {
-                    pageSel.appendChild(el('option', { value: p.id, textContent: p.title, selected: item.content.action_target === p.id }));
-                });
-                rightBody.appendChild(field('Page cible', pageSel));
+            if (c.action_type === 'url') {
+                rightBody.appendChild(field(tr('labels.target_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: c.action_target || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); c.action_target = e.target.value; } })));
+            } else if (c.action_type === 'page') {
+                const pageSel = el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.action_target = e.target.value; renderLeftPanel(); } });
+                (state.layout.custom_pages || []).forEach((p) => { pageSel.appendChild(el('option', { value: p.id, textContent: p.title, selected: c.action_target === p.id })); });
+                rightBody.appendChild(field(tr('labels.target_page'), pageSel));
             }
         } else if (item.type === 'dropdown') {
             renderDropdownEditor(item, rightBody);
         }
 
-        // Visibility toggle
         if (item.hideable) {
-            const check = el('input', {
-                type: 'checkbox',
-                className: 'form-check-input',
-                id: 'cc-el-visible',
-                checked: item.visible !== false,
-                onchange: (e) => { pushHistory(); item.visible = e.target.checked; renderAll(); },
-            });
             rightBody.appendChild(el('div', { className: 'form-check form-switch mt-1' }, [
-                check,
-                el('label', { className: 'form-check-label small', for: 'cc-el-visible', textContent: 'Visible dans le launcher' }),
+                el('input', { type: 'checkbox', className: 'form-check-input', id: 'cc-el-visible', checked: item.visible !== false, onchange: (e) => { pushHistory(); item.visible = e.target.checked; renderAll(); } }),
+                el('label', { className: 'form-check-label small', for: 'cc-el-visible', textContent: tr('labels.visible_in_launcher') }),
             ]));
         }
 
-        // Layout
         const vr = getVisualRect(item);
         const vp = currentVp();
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Disposition & précision' }));
-        rightBody.appendChild(field('Mode de position', el('select', {
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.layout_precision') }));
+        rightBody.appendChild(field(tr('labels.position_mode'), el('select', {
             className: 'form-select form-select-sm',
             onchange: (e) => {
                 pushHistory();
                 const nextMode = e.target.value;
                 if (nextMode === 'free' && item.layout.mode !== 'free') {
-                    item.layout.x = vr.x;
-                    item.layout.y = vr.y;
-                    item.layout.w = vr.w;
-                    item.layout.h = vr.h;
+                    item.layout.x = vr.x; item.layout.y = vr.y; item.layout.w = vr.w; item.layout.h = vr.h;
                 }
                 item.layout.mode = nextMode;
                 renderCanvas();
                 renderRightPanel();
             },
         }, [
-            el('option', { value: state.activePageId === 'home' || state.activePageId === 'login' ? 'default' : 'flow', textContent: 'Automatique (barre / grille)', selected: item.layout.mode !== 'free' }),
-            el('option', { value: 'free', textContent: 'Libre (% responsive)', selected: item.layout.mode === 'free' }),
+            el('option', { value: SYSTEM_PAGES.has(state.activePageId) ? 'default' : 'flow', textContent: tr('labels.mode_auto'), selected: item.layout.mode !== 'free' }),
+            el('option', { value: 'free', textContent: tr('labels.mode_free'), selected: item.layout.mode === 'free' }),
         ])));
 
-        // Quick alignment buttons
         const switchToFree = () => {
             if (item.layout.mode !== 'free') {
-                item.layout.x = vr.x;
-                item.layout.y = vr.y;
-                item.layout.w = vr.w;
-                item.layout.h = vr.h;
-                item.layout.mode = 'free';
+                item.layout.x = vr.x; item.layout.y = vr.y; item.layout.w = vr.w; item.layout.h = vr.h; item.layout.mode = 'free';
             }
         };
         rightBody.appendChild(el('div', { className: 'cc-align-bar mb-1' }, [
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Coller à gauche', onclick: () => { pushHistory(); switchToFree(); item.layout.x = 0; renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-start' })]),
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Centrer horizontalement', onclick: () => { pushHistory(); switchToFree(); item.layout.x = clamp((100 - item.layout.w) / 2, 0, 97.5); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-center' })]),
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Coller à droite', onclick: () => { pushHistory(); switchToFree(); item.layout.x = clamp(100 - item.layout.w, 0, 97.5); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-end' })]),
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Coller en haut (sous barre)', onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp((26 / vp.h) * 100, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-top' })]),
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Centrer verticalement', onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp((100 - item.layout.h) / 2, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-middle' })]),
-            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: 'Coller en bas', onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp(100 - item.layout.h, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-bottom' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.left'), onclick: () => { pushHistory(); switchToFree(); item.layout.x = 0; renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-start' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.center_h'), onclick: () => { pushHistory(); switchToFree(); item.layout.x = clamp((100 - item.layout.w) / 2, 0, 97.5); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-center' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.right'), onclick: () => { pushHistory(); switchToFree(); item.layout.x = clamp(100 - item.layout.w, 0, 97.5); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-end' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.top'), onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp((26 / vp.h) * 100, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-top' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.center_v'), onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp((100 - item.layout.h) / 2, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-middle' })]),
+            el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary py-0', title: tr('align_titles.bottom'), onclick: () => { pushHistory(); switchToFree(); item.layout.y = clamp(100 - item.layout.h, 0, 97); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-align-bottom' })]),
         ]));
 
         const numInput = (val, min, max, step, cb) => el('input', {
             type: 'number',
             className: 'form-control form-control-sm',
-            min: String(min),
-            max: String(max),
-            step: String(step),
+            min: String(min), max: String(max), step: String(step),
             value: String(Number(val).toFixed(step < 1 ? 1 : 0)),
-            onchange: (e) => {
-                pushHistory();
-                cb(clamp(e.target.value, min, max));
-                renderCanvas();
-                renderRightPanel();
-            },
+            onchange: (e) => { pushHistory(); cb(clamp(e.target.value, min, max)); renderCanvas(); renderRightPanel(); },
         });
 
         rightBody.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
             field(`X (%) · ${Math.round((vr.x / 100) * vp.w)}px`, numInput(vr.x, 0, 97.5, 0.5, (v) => { switchToFree(); item.layout.x = v; })),
             field(`Y (%) · ${Math.round((vr.y / 100) * vp.h)}px`, numInput(vr.y, 0, 97, 0.5, (v) => { switchToFree(); item.layout.y = v; })),
-            field(`Largeur (%) · ${Math.round((vr.w / 100) * vp.w)}px`, numInput(vr.w, 2.5, 100, 0.5, (v) => { switchToFree(); item.layout.w = v; })),
-            field(`Hauteur (%) · ${Math.round((vr.h / 100) * vp.h)}px`, numInput(vr.h, 3, 100, 0.5, (v) => { switchToFree(); item.layout.h = v; })),
-            field('Z-Index', numInput(item.layout.z || 5, 1, 100, 1, (v) => { item.layout.z = Math.round(v); })),
-            field('Alignement', el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => { pushHistory(); item.layout.align = e.target.value; renderCanvas(); },
-            }, [
-                el('option', { value: 'left', textContent: 'Gauche', selected: item.layout.align === 'left' }),
-                el('option', { value: 'center', textContent: 'Centre', selected: item.layout.align === 'center' }),
-                el('option', { value: 'right', textContent: 'Droite', selected: item.layout.align === 'right' }),
+            field(`W (%) · ${Math.round((vr.w / 100) * vp.w)}px`, numInput(vr.w, 2.5, 100, 0.5, (v) => { switchToFree(); item.layout.w = v; })),
+            field(`H (%) · ${Math.round((vr.h / 100) * vp.h)}px`, numInput(vr.h, 3, 100, 0.5, (v) => { switchToFree(); item.layout.h = v; })),
+            field(tr('labels.z_index'), numInput(item.layout.z || 5, 1, 100, 1, (v) => { item.layout.z = Math.round(v); })),
+            field(tr('labels.alignment'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.layout.align = e.target.value; renderCanvas(); } }, [
+                el('option', { value: 'left', textContent: tr('labels.align_left'), selected: item.layout.align === 'left' }),
+                el('option', { value: 'center', textContent: tr('labels.align_center'), selected: item.layout.align === 'center' }),
+                el('option', { value: 'right', textContent: tr('labels.align_right'), selected: item.layout.align === 'right' }),
             ])),
         ]));
 
-        // Style
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Style visuel' }));
-        rightBody.appendChild(colorField('Couleur de fond', item.style.bg, (v) => { pushHistory(); item.style.bg = v; renderCanvas(); }));
-        rightBody.appendChild(colorField('Couleur de texte / icône', item.style.color, (v) => { pushHistory(); item.style.color = v; renderCanvas(); }));
-        rightBody.appendChild(colorField('Couleur bordure', item.style.border_color, (v) => { pushHistory(); item.style.border_color = v; renderCanvas(); }));
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.visual_style') }));
+        rightBody.appendChild(colorField(tr('labels.bg_color'), item.style.bg, (v) => { pushHistory(); item.style.bg = v; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.text_color'), item.style.color, (v) => { pushHistory(); item.style.color = v; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.border_color'), item.style.border_color, (v) => { pushHistory(); item.style.border_color = v; renderCanvas(); }));
 
-        rightBody.appendChild(field('Police', el('select', {
-            className: 'form-select form-select-sm',
-            onchange: (e) => { pushHistory(); item.style.font_family = e.target.value; renderCanvas(); },
-        }, [
-            el('option', { value: '', textContent: 'Police globale', selected: !item.style.font_family }),
+        rightBody.appendChild(field(tr('labels.font'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.font_family = e.target.value; renderCanvas(); } }, [
+            el('option', { value: '', textContent: tr('labels.global_font'), selected: !item.style.font_family }),
             ...ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: item.style.font_family === f })),
         ])));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
-            field('Taille texte (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '10',
-                max: '72',
-                value: item.style.font_size ?? '',
-                placeholder: 'auto',
-                onchange: (e) => { pushHistory(); item.style.font_size = e.target.value === '' ? null : clamp(e.target.value, 10, 72); renderCanvas(); },
-            })),
-            field('Graisse', el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => { pushHistory(); item.style.font_weight = e.target.value; renderCanvas(); },
-            }, [
-                ['', 'Auto'],
-                ['400', 'Normal (400)'],
-                ['500', 'Médium (500)'],
-                ['600', 'Semi-gras (600)'],
-                ['700', 'Gras (700)'],
-                ['800', 'Extra-gras (800)'],
-            ].map(([val, lbl]) => el('option', { value: val, textContent: lbl, selected: (item.style.font_weight || '') === val })))),
-            field('Arrondi (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '64',
-                value: item.style.radius ?? '',
-                placeholder: 'global',
-                onchange: (e) => { pushHistory(); item.style.radius = e.target.value === '' ? null : clamp(e.target.value, 0, 64); renderCanvas(); },
-            })),
-            field('Bordure (px)', numInput(item.style.border_width || 0, 0, 12, 1, (v) => { item.style.border_width = Math.round(v); })),
-            field('Marge int. (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '64',
-                value: item.style.padding ?? '',
-                placeholder: 'auto',
-                onchange: (e) => { pushHistory(); item.style.padding = e.target.value === '' ? null : clamp(e.target.value, 0, 64); renderCanvas(); },
-            })),
-            field('Flou verre (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '32',
-                value: item.style.blur ?? '',
-                placeholder: 'global',
-                onchange: (e) => { pushHistory(); item.style.blur = e.target.value === '' ? null : clamp(e.target.value, 0, 32); renderCanvas(); },
-            })),
-            field('Ombre', el('select', {
-                className: 'form-select form-select-sm',
-                onchange: (e) => { pushHistory(); item.style.shadow = e.target.value; renderCanvas(); },
-            }, [
-                ['', 'Auto'],
-                ['none', 'Aucune'],
-                ['soft', 'Douce'],
-                ['strong', 'Forte'],
-                ['glow', 'Halo accent'],
-            ].map(([val, lbl]) => el('option', { value: val, textContent: lbl, selected: (item.style.shadow || '') === val })))),
-            field('Opacité', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0.1',
-                max: '1',
-                step: '0.05',
-                value: String(item.style.opacity ?? 1),
-                onchange: (e) => { pushHistory(); item.style.opacity = clamp(e.target.value, 0.1, 1); renderCanvas(); },
-            })),
+            field(tr('labels.font_size'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '10', max: '72', value: item.style.font_size ?? '', placeholder: tr('labels.auto'), onchange: (e) => { pushHistory(); item.style.font_size = e.target.value === '' ? null : clamp(e.target.value, 10, 72); renderCanvas(); } })),
+            field(tr('labels.font_weight'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.font_weight = e.target.value; renderCanvas(); } }, ['', '400', '500', '600', '700', '800'].map((val) => el('option', { value: val, textContent: tr(`weights.${val || 'auto'}`), selected: (item.style.font_weight || '') === val })))),
+            field(tr('labels.radius'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '64', value: item.style.radius ?? '', placeholder: tr('labels.global'), onchange: (e) => { pushHistory(); item.style.radius = e.target.value === '' ? null : clamp(e.target.value, 0, 64); renderCanvas(); } })),
+            field(tr('labels.border_width'), numInput(item.style.border_width || 0, 0, 12, 1, (v) => { item.style.border_width = Math.round(v); })),
+            field(tr('labels.padding'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '64', value: item.style.padding ?? '', placeholder: tr('labels.auto'), onchange: (e) => { pushHistory(); item.style.padding = e.target.value === '' ? null : clamp(e.target.value, 0, 64); renderCanvas(); } })),
+            field(tr('labels.blur'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '32', value: item.style.blur ?? '', placeholder: tr('labels.global'), onchange: (e) => { pushHistory(); item.style.blur = e.target.value === '' ? null : clamp(e.target.value, 0, 32); renderCanvas(); } })),
+            field(tr('labels.shadow'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.shadow = e.target.value; renderCanvas(); } }, ['', 'none', 'soft', 'strong', 'glow'].map((val) => el('option', { value: val, textContent: tr(`shadows.${val || 'auto'}`), selected: (item.style.shadow || '') === val })))),
+            field(tr('labels.opacity'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0.1', max: '1', step: '0.05', value: String(item.style.opacity ?? 1), onchange: (e) => { pushHistory(); item.style.opacity = clamp(e.target.value, 0.1, 1); renderCanvas(); } })),
         ]));
 
-        // Footer actions
         if (!item.protected) {
             rightBody.appendChild(el('div', { className: 'd-flex gap-2 mt-2' }, [
                 el('button', {
@@ -2020,7 +2016,7 @@
                         pushHistory();
                         const clone = deepClone(item);
                         clone.id = uid('el');
-                        clone.label = `${clone.label} (copie)`;
+                        clone.label = `${clone.label} (${tr('mocks.layer_copy')})`;
                         clone.layout.x = clamp(clone.layout.x + 2, 0, 95);
                         clone.layout.y = clamp(clone.layout.y + 2, 0, 95);
                         clone.layout.z = (clone.layout.z || 10) + 1;
@@ -2028,7 +2024,7 @@
                         state.selectedElementId = clone.id;
                         renderAll();
                     },
-                }, [el('i', { className: 'bi bi-copy me-1' }), document.createTextNode('Dupliquer')]),
+                }, [el('i', { className: 'bi bi-copy me-1' }), document.createTextNode(tr('buttons.duplicate'))]),
                 el('button', {
                     type: 'button',
                     className: 'btn btn-sm btn-outline-danger flex-fill',
@@ -2041,48 +2037,24 @@
                         state.previewDropdownId = null;
                         renderAll();
                     },
-                }, [el('i', { className: 'bi bi-trash me-1' }), document.createTextNode('Supprimer')]),
+                }, [el('i', { className: 'bi bi-trash me-1' }), document.createTextNode(tr('buttons.delete'))]),
             ]));
         } else {
-            rightBody.appendChild(el('div', {
-                className: 'alert alert-warning py-2 px-2 small mt-2 mb-0',
-                textContent: 'Élément essentiel : vous pouvez modifier son texte, son icône, sa couleur et sa position, mais pas le supprimer.',
-            }));
+            rightBody.appendChild(el('div', { className: 'alert alert-warning py-2 px-2 small mt-2 mb-0', textContent: tr('labels.protected_hint') }));
         }
     }
 
     function renderPageInspector(page) {
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Propriétés de la page statique' }));
-        rightBody.appendChild(field('Titre de la page', el('input', {
-            type: 'text',
-            className: 'form-control form-control-sm',
-            value: page.title || '',
-            onchange: (e) => {
-                pushHistory();
-                page.title = e.target.value.slice(0, 60) || 'Page';
-                renderAll();
-            },
-        })));
-        rightBody.appendChild(field(`Icône par défaut (${ICON_LABELS[page.icon] || page.icon})`, iconPicker(page.icon || 'file-text', (chosen) => {
-            pushHistory();
-            page.icon = chosen === 'none' ? 'file-text' : chosen;
-            renderLeftPanel();
-            renderRightPanel();
-        })));
-        rightBody.appendChild(colorField('Couleur de fond', page.bg_color || '', (v) => { pushHistory(); page.bg_color = v; renderCanvas(); }));
-        rightBody.appendChild(field('Image de fond (URL http/https)', el('input', {
-            type: 'url',
-            className: 'form-control form-control-sm',
-            value: page.bg_image || '',
-            placeholder: 'https://...',
-            onchange: (e) => { pushHistory(); page.bg_image = e.target.value; renderCanvas(); },
-        })));
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.page_props') }));
+        rightBody.appendChild(field(tr('labels.page_title'), el('input', { type: 'text', className: 'form-control form-control-sm', value: page.title || '', onchange: (e) => { pushHistory(); page.title = e.target.value.slice(0, 60) || 'Page'; renderAll(); } })));
+        rightBody.appendChild(field(`${tr('labels.default_icon')} (${iconLabel(page.icon)})`, iconPicker(page.icon || 'file-text', (chosen) => { pushHistory(); page.icon = chosen === 'none' ? 'file-text' : chosen; renderLeftPanel(); renderRightPanel(); })));
+        rightBody.appendChild(colorField(tr('labels.bg_color'), page.bg_color || '', (v) => { pushHistory(); page.bg_color = v; renderCanvas(); }));
+        rightBody.appendChild(field(tr('labels.bg_image_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: page.bg_image || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); page.bg_image = e.target.value; renderCanvas(); } })));
 
-        // Show buttons on Home that link to this page
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: 'Boutons liés sur l\'accueil' }));
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.linked_buttons') }));
         const linked = findButtonsForPage(page.id);
         if (linked.length === 0) {
-            rightBody.appendChild(el('p', { className: 'small text-muted mb-1', textContent: 'Aucun bouton ne pointe vers cette page pour le moment.' }));
+            rightBody.appendChild(el('p', { className: 'small text-muted mb-1', textContent: tr('labels.no_linked_buttons') }));
         } else {
             linked.forEach(({ element: btn, via }) => {
                 rightBody.appendChild(el('button', {
@@ -2097,7 +2069,7 @@
                         renderAll();
                     },
                 }, [
-                    el('span', { className: 'text-truncate', textContent: `${via === 'dropdown' ? 'Menu : ' : ''}${btn.label || btn.text || btn.id}` }),
+                    el('span', { className: 'text-truncate', textContent: `${via === 'dropdown' ? `${tr('mocks.menu_default')}: ` : ''}${systemLabel(btn)}` }),
                     el('i', { className: 'bi bi-pencil-square ms-1' }),
                 ]));
             });
@@ -2114,224 +2086,132 @@
                 syncRightTabs();
                 renderAll();
             },
-        }, [
-            el('i', { className: 'bi bi-plus-lg me-1' }),
-            document.createTextNode('Créer un bouton vers cette page'),
-        ]));
+        }, [el('i', { className: 'bi bi-plus-lg me-1' }), document.createTextNode(tr('buttons.create_page_btn'))]));
     }
 
     function renderThemeInspector() {
         const theme = state.layout.theme;
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Barre de navigation' }));
-        rightBody.appendChild(field('Disposition de la barre', el('select', {
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.nav_bar') }));
+        rightBody.appendChild(field(tr('labels.sidebar_pos'), el('select', {
             className: 'form-select form-select-sm',
             onchange: (e) => {
                 pushHistory();
                 const nextPos = e.target.value;
                 const prevPos = theme.sidebar_position || 'left';
                 if (nextPos === 'none' && prevPos !== 'none') {
-                    // Snapshot exact current visual positions of all home default elements before removing the bar
+                    const prevActive = state.activePageId;
+                    state.activePageId = 'home';
                     (state.layout.elements.home || []).forEach((item) => {
                         if (item.type === 'system' && item.layout.mode !== 'free') {
                             const r = computeDefaultRect(item.id, theme);
-                            item.layout.x = r.x;
-                            item.layout.y = r.y;
-                            item.layout.w = r.w;
-                            item.layout.h = r.h;
-                            item.layout.mode = 'free';
+                            item.layout.x = r.x; item.layout.y = r.y; item.layout.w = r.w; item.layout.h = r.h; item.layout.mode = 'free';
                         }
                     });
+                    state.activePageId = prevActive;
                 }
                 theme.sidebar_position = nextPos;
                 renderAll();
             },
         }, [
-            el('option', { value: 'left', textContent: 'Barre à gauche', selected: (theme.sidebar_position || 'left') === 'left' }),
-            el('option', { value: 'right', textContent: 'Barre à droite', selected: theme.sidebar_position === 'right' }),
-            el('option', { value: 'top', textContent: 'Barre en haut', selected: theme.sidebar_position === 'top' }),
-            el('option', { value: 'bottom', textContent: 'Barre en bas', selected: theme.sidebar_position === 'bottom' }),
-            el('option', { value: 'none', textContent: 'Aucune (100% libre)', selected: theme.sidebar_position === 'none' }),
+            el('option', { value: 'left', textContent: tr('labels.pos_left'), selected: (theme.sidebar_position || 'left') === 'left' }),
+            el('option', { value: 'right', textContent: tr('labels.pos_right'), selected: theme.sidebar_position === 'right' }),
+            el('option', { value: 'top', textContent: tr('labels.pos_top'), selected: theme.sidebar_position === 'top' }),
+            el('option', { value: 'bottom', textContent: tr('labels.pos_bottom'), selected: theme.sidebar_position === 'bottom' }),
+            el('option', { value: 'none', textContent: tr('labels.pos_none'), selected: theme.sidebar_position === 'none' }),
         ])));
 
         rightBody.appendChild(el('div', { className: 'd-flex gap-1 mb-2' }, [
             el('button', {
                 type: 'button',
                 className: 'btn btn-sm btn-outline-primary flex-fill',
-                title: 'Supprime la barre et rend chaque élément libre à sa position actuelle',
                 onclick: () => {
                     pushHistory();
+                    const prevActive = state.activePageId;
+                    state.activePageId = 'home';
                     (state.layout.elements.home || []).forEach((item) => {
                         if (item.type === 'system' && item.layout.mode !== 'free') {
                             const r = computeDefaultRect(item.id, theme);
-                            item.layout.x = r.x;
-                            item.layout.y = r.y;
-                            item.layout.w = r.w;
-                            item.layout.h = r.h;
-                            item.layout.mode = 'free';
+                            item.layout.x = r.x; item.layout.y = r.y; item.layout.w = r.w; item.layout.h = r.h; item.layout.mode = 'free';
                         }
                     });
+                    state.activePageId = prevActive;
                     theme.sidebar_position = 'none';
                     renderAll();
-                    setStatus('Mode 100% libre activé : placez chaque élément où vous voulez.', 'success');
+                    setStatus(tr('status.free_mode_enabled'), 'success');
                 },
-            }, [document.createTextNode('Tout libérer')]),
+            }, [document.createTextNode(tr('buttons.free_all'))]),
             el('button', {
                 type: 'button',
                 className: 'btn btn-sm btn-outline-secondary flex-fill',
-                title: 'Réaligne les éléments système sur la barre',
                 onclick: () => {
                     pushHistory();
                     if (theme.sidebar_position === 'none') theme.sidebar_position = 'left';
-                    (state.layout.elements.home || []).forEach((item) => {
-                        if (item.type === 'system') item.layout.mode = 'default';
-                    });
+                    (state.layout.elements.home || []).forEach((item) => { if (item.type === 'system') item.layout.mode = 'default'; });
                     renderAll();
                 },
-            }, [document.createTextNode('Réaligner')]),
+            }, [document.createTextNode(tr('buttons.realign'))]),
         ]));
 
-        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: 'Thème global du launcher' }));
-        rightBody.appendChild(colorField('Couleur d\'accent', theme.accent_color, (v) => { pushHistory(); theme.accent_color = v || '#00bd7a'; renderCanvas(); }));
-        rightBody.appendChild(colorField('Fond principal', theme.bg_color, (v) => { pushHistory(); theme.bg_color = v || '#0e1015'; renderCanvas(); }));
-        rightBody.appendChild(field('Image de fond globale (URL)', el('input', {
-            type: 'url',
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.splash_screen') }));
+        rightBody.appendChild(field(tr('labels.splash_msg'), el('input', {
+            type: 'text',
             className: 'form-control form-control-sm',
-            value: theme.bg_image || '',
-            placeholder: 'https://...',
-            onchange: (e) => { pushHistory(); theme.bg_image = e.target.value; renderCanvas(); },
+            value: theme.splash || '',
+            placeholder: tr('labels.splash_placeholder'),
+            oninput: (e) => { theme.splash = e.target.value; state.dirty = true; },
         })));
-        rightBody.appendChild(colorField('Fond des cartes', theme.card_bg, (v) => { pushHistory(); theme.card_bg = v || 'rgba(18, 20, 28, 0.78)'; renderCanvas(); }));
-        rightBody.appendChild(colorField('Bordure des cartes', theme.card_border, (v) => { pushHistory(); theme.card_border = v || 'rgba(255, 255, 255, 0.1)'; renderCanvas(); }));
-        rightBody.appendChild(colorField('Texte principal', theme.text_primary, (v) => { pushHistory(); theme.text_primary = v || '#f0f0f2'; renderCanvas(); }));
-        rightBody.appendChild(colorField('Texte secondaire', theme.text_secondary, (v) => { pushHistory(); theme.text_secondary = v || '#a0a6b5'; renderCanvas(); }));
-        rightBody.appendChild(colorField('Fond barre de navigation', theme.sidebar_bg, (v) => { pushHistory(); theme.sidebar_bg = v || 'rgba(14, 16, 22, 0.82)'; renderCanvas(); }));
+        rightBody.appendChild(field(tr('labels.splash_author'), el('input', {
+            type: 'text',
+            className: 'form-control form-control-sm',
+            value: theme.splash_author || '',
+            placeholder: 'CentralCorp',
+            oninput: (e) => { theme.splash_author = e.target.value; state.dirty = true; },
+        })));
 
-        rightBody.appendChild(field('Police globale', el('select', {
-            className: 'form-select form-select-sm',
-            onchange: (e) => { pushHistory(); theme.font_family = e.target.value; renderCanvas(); },
-        }, ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: theme.font_family === f })))));
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.global_theme') }));
+        rightBody.appendChild(colorField(tr('labels.accent_color'), theme.accent_color, (v) => { pushHistory(); theme.accent_color = v || '#00bd7a'; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.bg_main'), theme.bg_color, (v) => { pushHistory(); theme.bg_color = v || '#0e1015'; renderCanvas(); }));
+        rightBody.appendChild(field(tr('labels.bg_image_global'), el('input', { type: 'url', className: 'form-control form-control-sm', value: theme.bg_image || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); theme.bg_image = e.target.value; renderCanvas(); } })));
+        rightBody.appendChild(colorField(tr('labels.card_bg'), theme.card_bg, (v) => { pushHistory(); theme.card_bg = v || 'rgba(18, 20, 28, 0.78)'; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.card_border'), theme.card_border, (v) => { pushHistory(); theme.card_border = v || 'rgba(255, 255, 255, 0.1)'; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.text_primary'), theme.text_primary, (v) => { pushHistory(); theme.text_primary = v || '#f0f0f2'; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.text_secondary'), theme.text_secondary, (v) => { pushHistory(); theme.text_secondary = v || '#a0a6b5'; renderCanvas(); }));
+        rightBody.appendChild(colorField(tr('labels.sidebar_bg'), theme.sidebar_bg, (v) => { pushHistory(); theme.sidebar_bg = v || 'rgba(14, 16, 22, 0.82)'; renderCanvas(); }));
+
+        rightBody.appendChild(field(tr('labels.font'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); theme.font_family = e.target.value; renderCanvas(); } }, ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: theme.font_family === f })))));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
-            field('Arrondi global (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '48',
-                value: String(theme.border_radius ?? 12),
-                onchange: (e) => { pushHistory(); theme.border_radius = clamp(e.target.value, 0, 48); renderCanvas(); },
-            })),
-            field('Flou verre (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '32',
-                value: String(theme.glass_blur ?? 14),
-                onchange: (e) => { pushHistory(); theme.glass_blur = clamp(e.target.value, 0, 32); renderCanvas(); },
-            })),
-            field('Épaisseur barre (px)', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '48',
-                max: '140',
-                value: String(theme.sidebar_width ?? 72),
-                onchange: (e) => { pushHistory(); theme.sidebar_width = clamp(e.target.value, 48, 140); renderCanvas(); },
-            })),
-            field('Assombrissement', el('input', {
-                type: 'number',
-                className: 'form-control form-control-sm',
-                min: '0',
-                max: '0.95',
-                step: '0.05',
-                value: String(theme.bg_overlay_opacity ?? 0.4),
-                onchange: (e) => { pushHistory(); theme.bg_overlay_opacity = clamp(e.target.value, 0, 0.95); renderCanvas(); },
-            })),
+            field(tr('labels.global_radius'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '48', value: String(theme.border_radius ?? 12), onchange: (e) => { pushHistory(); theme.border_radius = clamp(e.target.value, 0, 48); renderCanvas(); } })),
+            field(tr('labels.global_blur'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '32', value: String(theme.glass_blur ?? 14), onchange: (e) => { pushHistory(); theme.glass_blur = clamp(e.target.value, 0, 32); renderCanvas(); } })),
+            field(tr('labels.bar_thickness'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '48', max: '140', value: String(theme.sidebar_width ?? 72), onchange: (e) => { pushHistory(); theme.sidebar_width = clamp(e.target.value, 48, 140); renderCanvas(); } })),
+            field(tr('labels.overlay_opacity'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '0.95', step: '0.05', value: String(theme.bg_overlay_opacity ?? 0.4), onchange: (e) => { pushHistory(); theme.bg_overlay_opacity = clamp(e.target.value, 0, 0.95); renderCanvas(); } })),
         ]));
     }
 
-    function syncLeftTabs() {
-        root.querySelectorAll('[data-left-tab]').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.leftTab === state.leftTab);
-        });
-    }
+    function syncLeftTabs() { root.querySelectorAll('[data-left-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.leftTab === state.leftTab)); }
+    function syncRightTabs() { root.querySelectorAll('[data-right-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.rightTab === state.rightTab)); }
 
-    function syncRightTabs() {
-        root.querySelectorAll('[data-right-tab]').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.rightTab === state.rightTab);
-        });
-    }
+    root.querySelectorAll('[data-left-tab]').forEach((btn) => btn.addEventListener('click', () => { state.leftTab = btn.dataset.leftTab; syncLeftTabs(); renderLeftPanel(); }));
+    root.querySelectorAll('[data-right-tab]').forEach((btn) => btn.addEventListener('click', () => { state.rightTab = btn.dataset.rightTab; syncRightTabs(); renderRightPanel(); }));
+    root.querySelectorAll('[data-viewport]').forEach((btn) => btn.addEventListener('click', () => {
+        state.viewport = btn.dataset.viewport;
+        root.querySelectorAll('[data-viewport]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderCanvas();
+        renderRightPanel();
+    }));
 
-    root.querySelectorAll('[data-left-tab]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            state.leftTab = btn.dataset.leftTab;
-            syncLeftTabs();
-            renderLeftPanel();
-        });
-    });
+    if (presetNameInput) presetNameInput.addEventListener('change', () => { pushHistory(); state.layout.preset_name = presetNameInput.value.trim().slice(0, 120) || tr('mocks.preset_custom'); });
+    if (gridToggle) gridToggle.addEventListener('change', () => { state.showGrid = gridToggle.checked; renderCanvas(); });
+    if (snapToggle) snapToggle.addEventListener('change', () => { state.snapToGrid = snapToggle.checked; });
+    if (guidesToggle) guidesToggle.addEventListener('change', () => { state.showGuides = guidesToggle.checked; if (!state.showGuides) clearGuides(); });
 
-    root.querySelectorAll('[data-right-tab]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            state.rightTab = btn.dataset.rightTab;
-            syncRightTabs();
-            renderRightPanel();
-        });
-    });
-
-    root.querySelectorAll('[data-viewport]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            state.viewport = btn.dataset.viewport;
-            root.querySelectorAll('[data-viewport]').forEach((b) => b.classList.toggle('active', b === btn));
-            renderCanvas();
-            renderRightPanel();
-        });
-    });
-
-    if (presetNameInput) {
-        presetNameInput.addEventListener('change', () => {
-            pushHistory();
-            state.layout.preset_name = presetNameInput.value.trim().slice(0, 120) || 'Preset personnalisé';
-        });
-    }
-
-    if (gridToggle) {
-        gridToggle.addEventListener('change', () => {
-            state.showGrid = gridToggle.checked;
-            renderCanvas();
-        });
-    }
-
-    if (snapToggle) {
-        snapToggle.addEventListener('change', () => {
-            state.snapToGrid = snapToggle.checked;
-        });
-    }
-
-    if (undoBtn) {
-        undoBtn.addEventListener('click', () => {
-            if (!state.history.length) return;
-            state.future.push(deepClone(state.layout));
-            state.layout = state.history.pop();
-            renderAll();
-        });
-    }
-
-    if (redoBtn) {
-        redoBtn.addEventListener('click', () => {
-            if (!state.future.length) return;
-            state.history.push(deepClone(state.layout));
-            state.layout = state.future.pop();
-            renderAll();
-        });
-    }
+    if (undoBtn) undoBtn.addEventListener('click', () => { if (!state.history.length) return; state.future.push(deepClone(state.layout)); state.layout = state.history.pop(); renderAll(); });
+    if (redoBtn) redoBtn.addEventListener('click', () => { if (!state.future.length) return; state.history.push(deepClone(state.layout)); state.layout = state.future.pop(); renderAll(); });
 
     document.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) return;
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-            e.preventDefault();
-            undoBtn?.click();
-        } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-            e.preventDefault();
-            redoBtn?.click();
-        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoBtn?.click(); }
+        else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redoBtn?.click(); }
     });
 
     canvasSurface.addEventListener('pointerdown', (e) => {
@@ -2347,29 +2227,22 @@
     if (saveBtn) {
         saveBtn.addEventListener('click', async () => {
             saveBtn.disabled = true;
-            setStatus('Enregistrement...');
+            setStatus(tr('status.saving'));
             try {
                 state.layout.explicit_nav = true;
                 const res = await fetch(URLS.save, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': CSRF,
-                    },
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF },
                     body: JSON.stringify({ layout: state.layout }),
                 });
                 const data = await res.json();
-                if (!res.ok || data.status !== 'ok') {
-                    throw new Error(data.message || 'Erreur lors de la sauvegarde.');
-                }
+                if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.save_error'));
                 state.layout = deepClone(data.layout);
                 state.dirty = false;
                 renderAll();
-                setStatus(data.message || 'Interface enregistrée.', 'success');
+                setStatus(data.message || tr('status.saved'), 'success');
             } catch (err) {
-                setStatus(err.message || 'Erreur réseau.', 'error');
+                setStatus(err.message || tr('status.network_error'), 'error');
             } finally {
                 saveBtn.disabled = false;
             }
@@ -2378,21 +2251,12 @@
 
     if (resetBtn) {
         resetBtn.addEventListener('click', async () => {
-            if (!window.confirm('Réinitialiser l\'interface du launcher au preset par défaut ?')) return;
+            if (!window.confirm(tr('confirm.reset'))) return;
             resetBtn.disabled = true;
             try {
-                const res = await fetch(URLS.reset, {
-                    method: 'POST',
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': CSRF,
-                    },
-                });
+                const res = await fetch(URLS.reset, { method: 'POST', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF } });
                 const data = await res.json();
-                if (!res.ok || data.status !== 'ok') {
-                    throw new Error(data.message || 'Erreur lors de la réinitialisation.');
-                }
+                if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.reset_error'));
                 pushHistory();
                 state.layout = deepClone(data.layout);
                 state.activePageId = 'home';
@@ -2400,9 +2264,9 @@
                 state.previewDropdownId = null;
                 state.dirty = false;
                 renderAll();
-                setStatus(data.message || 'Réinitialisé au preset par défaut.', 'success');
+                setStatus(data.message || tr('status.reset_ok'), 'success');
             } catch (err) {
-                setStatus(err.message || 'Erreur réseau.', 'error');
+                setStatus(err.message || tr('status.network_error'), 'error');
             } finally {
                 resetBtn.disabled = false;
             }
@@ -2416,21 +2280,11 @@
             if (!file) return;
             const formData = new FormData();
             formData.append('preset_file', file);
-            setStatus('Validation et import du preset...');
+            setStatus(tr('status.validating_import'));
             try {
-                const res = await fetch(URLS.import, {
-                    method: 'POST',
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': CSRF,
-                    },
-                    body: formData,
-                });
+                const res = await fetch(URLS.import, { method: 'POST', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF }, body: formData });
                 const data = await res.json();
-                if (!res.ok || data.status !== 'ok') {
-                    throw new Error(data.message || 'Preset invalide.');
-                }
+                if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.invalid_preset'));
                 pushHistory();
                 state.layout = deepClone(data.layout);
                 state.activePageId = 'home';
@@ -2438,9 +2292,9 @@
                 state.previewDropdownId = null;
                 state.dirty = false;
                 renderAll();
-                setStatus(data.message || 'Preset importé et validé avec succès.', 'success');
+                setStatus(data.message || tr('status.import_ok'), 'success');
             } catch (err) {
-                setStatus(err.message || 'Erreur d\'import.', 'error');
+                setStatus(err.message || tr('status.invalid_preset'), 'error');
             }
         });
     }

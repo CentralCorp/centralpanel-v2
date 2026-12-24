@@ -132,12 +132,14 @@ class ApiController extends Controller
                 'auto_connect' => $defaultPayload['auto_connect'],
                 'money' => $general ? (bool) $general->money_display : true,
                 'role' => $general ? (bool) $general->role_display : true,
-                'splash' => $ui ? ($ui->splash ?? '') : 'Ceci est du code',
-                'splash_author' => $ui ? ($ui->splash_author ?? '') : 'Riptiaz',
+                'splash' => $ui ? (string) ($ui->splash ?? '') : 'Ceci est du code',
+                'splash_author' => $ui ? (string) ($ui->splash_author ?? '') : 'Riptiaz',
                 'accent_color' => $ui ? $ui->accent_color : '#FFA500',
                 'ui_layout' => \App\Support\LauncherLayout::normalize(
                     $ui?->launcher_layout_json,
-                    $ui?->accent_color ?: '#00bd7a'
+                    $ui?->accent_color ?: '#00bd7a',
+                    $ui ? (string) ($ui->splash ?? '') : '',
+                    $ui ? (string) ($ui->splash_author ?? '') : ''
                 ),
                 'azauth' => $general ? $general->azuriom_url : null,
                 'rpc_activation' => $rpc ? (bool) $rpc->rpc_activation : true,

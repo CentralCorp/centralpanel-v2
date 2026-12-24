@@ -92,6 +92,7 @@ class LauncherLayout
         'terminal',
         'folder',
         'refresh',
+        'save',
     ];
 
     /** @var array<int, string> */
@@ -107,6 +108,7 @@ class LauncherLayout
         'video',
         'button',
         'dropdown',
+        'advert',
         'card',
         'divider',
     ];
@@ -150,10 +152,13 @@ class LauncherLayout
                 'sidebar_bg' => 'rgba(14, 16, 22, 0.82)',
                 'sidebar_width' => 72,
                 'sidebar_position' => 'left',
+                'splash' => '',
+                'splash_author' => '',
             ],
             'elements' => [
                 'home' => self::defaultHomeElements(),
                 'login' => self::defaultLoginElements(),
+                'settings' => self::defaultSettingsElements(),
             ],
             'custom_pages' => [],
             'explicit_nav' => true,
@@ -179,15 +184,6 @@ class LauncherLayout
         $minimal['theme']['border_radius'] = 16;
         $minimal['theme']['glass_blur'] = 18;
         $minimal['theme']['sidebar_width'] = 76;
-        foreach ($minimal['elements']['home'] as &$el) {
-            if ($el['id'] === 'video_widget') {
-                $el['visible'] = false;
-            }
-            if ($el['id'] === 'advert_banner') {
-                $el['visible'] = false;
-            }
-        }
-        unset($el);
 
         $hero = self::defaultPreset('#f59e0b');
         $hero['preset_name'] = 'Bannière Hero Ambre';
@@ -259,6 +255,35 @@ class LauncherLayout
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function defaultPopover(): array
+    {
+        return [
+            'header_text' => '',
+            'width' => 290,
+            'bg' => '',
+            'border_color' => '',
+            'radius' => null,
+            'card_bg' => '',
+            'card_border' => '',
+            'active_bg' => '',
+            'active_border' => '',
+            'icon_bg' => '',
+            'pill_bg' => '',
+            'pill_color' => '',
+            'dot_color' => '',
+            'title_color' => '',
+            'show_header' => true,
+            'show_icon' => true,
+            'show_desc' => true,
+            'show_version' => true,
+            'show_loader' => true,
+            'show_dot' => true,
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private static function defaultHomeElements(): array
@@ -267,14 +292,12 @@ class LauncherLayout
             self::systemElement('player_avatar', 'Avatar joueur', true, true, '', self::makeLayout('default', 1.1, 6.4, 3.4, 6.1, 10, 0, 'center')),
             self::systemElement('player_role', 'Grade / Rôle', true, true, '', self::makeLayout('default', 0.4, 13.5, 4.8, 3.2, 10, 1, 'center')),
             self::systemElement('player_money', 'Points / Monnaie', true, true, '', self::makeLayout('default', 0.4, 17.5, 4.8, 3.2, 10, 2, 'center')),
-            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1.1, 41.5, 3.4, 6.1, 12, 3, 'center'), ['icon' => 'layers', 'icon_mode' => 'icon']),
+            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1.1, 41.5, 3.4, 6.1, 12, 3, 'center'), ['icon' => 'layers', 'icon_mode' => 'icon', 'popover' => self::defaultPopover()]),
             self::systemElement('play_button', 'Bouton Jouer', true, false, '', self::makeLayout('default', 0.9, 50.0, 3.8, 6.7, 15, 4, 'center'), ['icon' => 'play', 'icon_mode' => 'icon']),
             self::systemElement('settings_button', 'Bouton Paramètres', true, false, '', self::makeLayout('default', 1.1, 89.2, 3.4, 6.1, 10, 5, 'center'), ['icon' => 'settings', 'icon_mode' => 'icon']),
-            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 6.6, 5.3, 64.0, 84.0, 5, 6, 'left')),
+            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 6.6, 5.3, 64.0, 91.0, 5, 6, 'left')),
             self::systemElement('maintenance_notice', 'Avis de maintenance', true, true, '', self::makeLayout('default', 71.8, 5.3, 27.0, 8.2, 8, 7, 'left')),
             self::systemElement('server_status', 'Statut du serveur', true, true, '', self::makeLayout('default', 71.8, 15.0, 27.0, 9.2, 5, 8, 'left')),
-            self::systemElement('video_widget', 'Widget Vidéo', true, true, '', self::makeLayout('default', 71.8, 26.0, 27.0, 34.0, 5, 9, 'left')),
-            self::systemElement('advert_banner', 'Bannière d\'annonce', true, true, '', self::makeLayout('default', 6.6, 91.2, 92.2, 6.2, 5, 10, 'center')),
         ];
     }
 
@@ -288,6 +311,28 @@ class LauncherLayout
             self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 33.0, 26.6, 29.0, 10, 1, 'left')),
             self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 56.0, 26.6, 7.2, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
             self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 67.5, 26.6, 13.0, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private static function defaultSettingsElements(): array
+    {
+        return [
+            self::systemElement('settings_sidebar', 'Barre des paramètres', true, true, '', self::makeLayout('default', 0.0, 3.6, 12.5, 96.4, 5, 0, 'left')),
+            self::systemElement('settings_accounts_tab', 'Onglet Comptes', true, false, '', self::makeLayout('default', 0.9, 10.0, 10.7, 6.2, 10, 1, 'left'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('settings_ram_tab', 'Onglet RAM', true, true, '', self::makeLayout('default', 0.9, 17.8, 10.7, 6.2, 10, 2, 'left'), ['icon' => 'terminal', 'icon_mode' => 'both']),
+            self::systemElement('settings_launch_tab', 'Onglet Lancement', true, true, '', self::makeLayout('default', 0.9, 25.6, 10.7, 6.2, 10, 3, 'left'), ['icon' => 'play', 'icon_mode' => 'both']),
+            self::systemElement('settings_mods_tab', 'Onglet Mods', true, true, '', self::makeLayout('default', 0.9, 33.4, 10.7, 6.2, 10, 4, 'left'), ['icon' => 'layers', 'icon_mode' => 'both']),
+            self::systemElement('settings_skin_tab', 'Onglet Skin', true, true, '', self::makeLayout('default', 0.9, 41.2, 10.7, 6.2, 10, 5, 'left'), ['icon' => 'sparkles', 'icon_mode' => 'both']),
+            self::systemElement('settings_save_tab', 'Bouton Enregistrer', true, false, '', self::makeLayout('default', 0.9, 90.0, 10.7, 6.2, 12, 6, 'center'), ['icon' => 'save', 'icon_mode' => 'both']),
+            self::systemElement('settings_add_account_btn', 'Bouton Ajouter compte', true, true, '', self::makeLayout('default', 44.0, 12.0, 22.0, 6.8, 8, 7, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('settings_accounts_panel', 'Zone Comptes', true, true, '', self::makeLayout('default', 21.0, 22.0, 68.0, 68.0, 4, 8, 'center')),
+            self::systemElement('settings_ram_panel', 'Zone RAM', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 52.0, 4, 9, 'center')),
+            self::systemElement('settings_launch_panel', 'Zone Lancement', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 52.0, 4, 10, 'center')),
+            self::systemElement('settings_mods_panel', 'Zone Mods', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 72.0, 4, 11, 'left')),
+            self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 72.0, 4, 12, 'center')),
         ];
     }
 
@@ -394,8 +439,12 @@ class LauncherLayout
             'icon' => '',
             'icon_url' => '',
             'icon_mode' => 'default',
+            'tooltip' => '',
+            'scroll' => true,
+            'scroll_speed' => 18,
             'menu_dir' => 'auto',
             'menu_items' => [],
+            'popover' => null,
         ], $overrides);
     }
 
@@ -404,9 +453,15 @@ class LauncherLayout
      *
      * @return array<string, mixed>
      */
-    public static function normalize(mixed $input, ?string $fallbackAccent = null): array
+    public static function normalize(mixed $input, ?string $fallbackAccent = null, ?string $fallbackSplash = null, ?string $fallbackSplashAuthor = null): array
     {
         $default = self::defaultPreset($fallbackAccent);
+        if ($fallbackSplash !== null) {
+            $default['theme']['splash'] = self::sanitizePlainText($fallbackSplash, 255);
+        }
+        if ($fallbackSplashAuthor !== null) {
+            $default['theme']['splash_author'] = self::sanitizePlainText($fallbackSplashAuthor, 120);
+        }
 
         if (is_string($input)) {
             $trimmed = trim($input);
@@ -450,6 +505,14 @@ class LauncherLayout
             'sidebar_bg' => self::sanitizeColor($themeInput['sidebar_bg'] ?? null, $defaultTheme['sidebar_bg']),
             'sidebar_width' => self::clampInt($themeInput['sidebar_width'] ?? $defaultTheme['sidebar_width'], 48, 140),
             'sidebar_position' => $sidebarPosition,
+            'splash' => self::sanitizePlainText(
+                array_key_exists('splash', $themeInput) ? $themeInput['splash'] : $defaultTheme['splash'],
+                255
+            ),
+            'splash_author' => self::sanitizePlainText(
+                array_key_exists('splash_author', $themeInput) ? $themeInput['splash_author'] : $defaultTheme['splash_author'],
+                120
+            ),
         ];
 
         $elementsInput = is_array($input['elements'] ?? null) ? $input['elements'] : [];
@@ -464,6 +527,11 @@ class LauncherLayout
             self::defaultLoginElements(),
             true
         );
+        $settingsElements = self::normalizePageElements(
+            is_array($elementsInput['settings'] ?? null) ? $elementsInput['settings'] : [],
+            self::defaultSettingsElements(),
+            true
+        );
 
         $customPages = self::normalizeCustomPages(is_array($input['custom_pages'] ?? null) ? $input['custom_pages'] : []);
 
@@ -476,7 +544,7 @@ class LauncherLayout
 
         // Validate internal page navigation targets against real custom page IDs
         $validPageIds = array_column($customPages, 'id');
-        foreach ([&$homeElements, &$loginElements] as &$list) {
+        foreach ([&$homeElements, &$loginElements, &$settingsElements] as &$list) {
             self::cleanActionTargets($list, $validPageIds);
         }
         unset($list);
@@ -497,6 +565,7 @@ class LauncherLayout
             'elements' => [
                 'home' => $homeElements,
                 'login' => $loginElements,
+                'settings' => $settingsElements,
             ],
             'custom_pages' => $customPages,
             'explicit_nav' => true,
@@ -872,6 +941,16 @@ class LauncherLayout
             ? self::normalizeMenuItems($input['menu_items'])
             : [];
 
+        $tooltip = self::sanitizePlainText($input['tooltip'] ?? '', 200);
+        $scroll = array_key_exists('scroll', $input) ? (bool) $input['scroll'] : (bool) ($fallback['scroll'] ?? true);
+        $scrollSpeed = self::clampInt($input['scroll_speed'] ?? ($fallback['scroll_speed'] ?? 18), 5, 60);
+        $popover = null;
+        if (isset($input['popover']) && is_array($input['popover'])) {
+            $popover = self::normalizePopover($input['popover']);
+        } elseif (isset($fallback['popover']) && is_array($fallback['popover'])) {
+            $popover = self::normalizePopover($fallback['popover']);
+        }
+
         return [
             'subtitle' => self::sanitizePlainText($input['subtitle'] ?? '', 300),
             'body' => self::sanitizePlainText($input['body'] ?? '', self::MAX_TEXT_LENGTH),
@@ -884,8 +963,44 @@ class LauncherLayout
             'icon' => $icon,
             'icon_url' => $iconUrl,
             'icon_mode' => $iconMode,
+            'tooltip' => $tooltip,
+            'scroll' => $scroll,
+            'scroll_speed' => $scrollSpeed,
             'menu_dir' => $menuDir,
             'menu_items' => $menuItems,
+            'popover' => $popover,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function normalizePopover(array $input): array
+    {
+        $def = self::defaultPopover();
+
+        return [
+            'header_text' => self::sanitizePlainText($input['header_text'] ?? $def['header_text'], 80),
+            'width' => self::clampInt($input['width'] ?? $def['width'], 200, 460),
+            'bg' => self::sanitizeColor($input['bg'] ?? '', ''),
+            'border_color' => self::sanitizeColor($input['border_color'] ?? '', ''),
+            'radius' => self::nullableClampInt($input['radius'] ?? null, 0, 32),
+            'card_bg' => self::sanitizeColor($input['card_bg'] ?? '', ''),
+            'card_border' => self::sanitizeColor($input['card_border'] ?? '', ''),
+            'active_bg' => self::sanitizeColor($input['active_bg'] ?? '', ''),
+            'active_border' => self::sanitizeColor($input['active_border'] ?? '', ''),
+            'icon_bg' => self::sanitizeColor($input['icon_bg'] ?? '', ''),
+            'pill_bg' => self::sanitizeColor($input['pill_bg'] ?? '', ''),
+            'pill_color' => self::sanitizeColor($input['pill_color'] ?? '', ''),
+            'dot_color' => self::sanitizeColor($input['dot_color'] ?? '', ''),
+            'title_color' => self::sanitizeColor($input['title_color'] ?? '', ''),
+            'show_header' => array_key_exists('show_header', $input) ? (bool) $input['show_header'] : true,
+            'show_icon' => array_key_exists('show_icon', $input) ? (bool) $input['show_icon'] : true,
+            'show_desc' => array_key_exists('show_desc', $input) ? (bool) $input['show_desc'] : true,
+            'show_version' => array_key_exists('show_version', $input) ? (bool) $input['show_version'] : true,
+            'show_loader' => array_key_exists('show_loader', $input) ? (bool) $input['show_loader'] : true,
+            'show_dot' => array_key_exists('show_dot', $input) ? (bool) $input['show_dot'] : true,
         ];
     }
 

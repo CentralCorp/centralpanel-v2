@@ -9,11 +9,13 @@
 
 @section('content')
 @php
+    $studioI18n = __('ui_builder');
     $builderConfig = [
         'layout' => $layout,
         'presets' => $presets,
         'allowedFonts' => $allowedFonts,
         'allowedIcons' => $allowedIcons,
+        'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save'),
             'reset' => route('admin.ui-builder.reset'),
@@ -28,8 +30,8 @@
         <div class="cc-builder-toolbar-group">
             <span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-brush me-1"></i>{{ __('messages.ui_builder.studio_badge') }}</span>
             <input type="text" id="cc-preset-name" class="form-control form-control-sm" style="width: 210px;" placeholder="{{ __('messages.ui_builder.preset_name') }}">
-            <button type="button" id="cc-undo-btn" class="btn btn-sm btn-outline-secondary" title="Annuler (Ctrl+Z)" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
-            <button type="button" id="cc-redo-btn" class="btn btn-sm btn-outline-secondary" title="Rétablir (Ctrl+Y)" disabled><i class="bi bi-arrow-clockwise"></i></button>
+            <button type="button" id="cc-undo-btn" class="btn btn-sm btn-outline-secondary" title="{{ __('ui_builder.toolbar.undo') }}" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
+            <button type="button" id="cc-redo-btn" class="btn btn-sm btn-outline-secondary" title="{{ __('ui_builder.toolbar.redo') }}" disabled><i class="bi bi-arrow-clockwise"></i></button>
         </div>
         <div class="cc-builder-toolbar-group">
             <a href="{{ route('admin.ui-builder.export') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>{{ __('messages.ui_builder.export') }}</a>
@@ -45,9 +47,9 @@
     <div class="cc-builder-workspace">
         <aside class="cc-builder-panel">
             <div class="cc-builder-panel-tabs">
-                <button type="button" class="cc-builder-panel-tab active" data-left-tab="pages"><i class="bi bi-layers me-1"></i>Pages</button>
-                <button type="button" class="cc-builder-panel-tab" data-left-tab="add"><i class="bi bi-plus-square me-1"></i>Ajouter</button>
-                <button type="button" class="cc-builder-panel-tab" data-left-tab="presets"><i class="bi bi-palette2 me-1"></i>Presets</button>
+                <button type="button" class="cc-builder-panel-tab active" data-left-tab="pages"><i class="bi bi-layers me-1"></i>{{ __('ui_builder.tabs.pages') }}</button>
+                <button type="button" class="cc-builder-panel-tab" data-left-tab="add"><i class="bi bi-plus-square me-1"></i>{{ __('ui_builder.tabs.add') }}</button>
+                <button type="button" class="cc-builder-panel-tab" data-left-tab="presets"><i class="bi bi-palette2 me-1"></i>{{ __('ui_builder.tabs.presets') }}</button>
             </div>
             <div class="cc-builder-panel-body" id="cc-left-body"></div>
         </aside>
@@ -55,7 +57,7 @@
         <section class="cc-builder-stage-wrap">
             <div class="cc-builder-stage-bar">
                 <div class="d-flex align-items-center gap-2">
-                    <strong id="cc-active-page-label">Écran : Accueil</strong>
+                    <strong id="cc-active-page-label">{{ __('ui_builder.screens.label_home') }}</strong>
                     <span class="cc-builder-status" id="cc-builder-status">{{ __('messages.ui_builder.security_hint') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -66,11 +68,15 @@
                     </div>
                     <div class="form-check form-check-inline mb-0 small">
                         <input class="form-check-input" type="checkbox" id="cc-grid-toggle" checked>
-                        <label class="form-check-label" for="cc-grid-toggle">Grille</label>
+                        <label class="form-check-label" for="cc-grid-toggle">{{ __('ui_builder.toolbar.grid') }}</label>
                     </div>
                     <div class="form-check form-check-inline mb-0 small">
                         <input class="form-check-input" type="checkbox" id="cc-snap-toggle" checked>
-                        <label class="form-check-label" for="cc-snap-toggle">Aimant</label>
+                        <label class="form-check-label" for="cc-snap-toggle">{{ __('ui_builder.toolbar.snap') }}</label>
+                    </div>
+                    <div class="form-check form-check-inline mb-0 small">
+                        <input class="form-check-input" type="checkbox" id="cc-guides-toggle" checked>
+                        <label class="form-check-label" for="cc-guides-toggle">{{ __('ui_builder.toolbar.guides') }}</label>
                     </div>
                 </div>
             </div>
@@ -86,8 +92,8 @@
 
         <aside class="cc-builder-panel">
             <div class="cc-builder-panel-tabs">
-                <button type="button" class="cc-builder-panel-tab active" data-right-tab="element"><i class="bi bi-sliders me-1"></i>Élément</button>
-                <button type="button" class="cc-builder-panel-tab" data-right-tab="theme"><i class="bi bi-droplet me-1"></i>Thème</button>
+                <button type="button" class="cc-builder-panel-tab active" data-right-tab="element"><i class="bi bi-sliders me-1"></i>{{ __('ui_builder.tabs.element') }}</button>
+                <button type="button" class="cc-builder-panel-tab" data-right-tab="theme"><i class="bi bi-droplet me-1"></i>{{ __('ui_builder.tabs.theme') }}</button>
             </div>
             <div class="cc-builder-panel-body" id="cc-right-body"></div>
         </aside>

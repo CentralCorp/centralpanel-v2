@@ -12,9 +12,7 @@ class AdminUIController extends Controller
 {
     public function show()
     {
-        $uiOptions = PanelOptions::ui();
-
-        return view('admin.ui', compact('uiOptions'));
+        return redirect()->route('admin.ui-builder');
     }
 
     public function update(Request $request)
