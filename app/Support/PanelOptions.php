@@ -106,7 +106,7 @@ class PanelOptions
                 'color' => '#ef4444',
                 'power' => 100,
                 'is_default' => false,
-                'bypass_maintenance' => true,
+                'bypass_maintenance' => false,
             ]);
 
             return $defaultRole;

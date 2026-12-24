@@ -85,8 +85,19 @@
                     </div>
                 </form>
                 <div class="form-text mt-2">
-                    {{ __('messages.curseforge.api_key_help') }} <code>CURSEFORGE_API_KEY</code>.
+                    {{ __('messages.curseforge.api_key_help') }} <code>CURSEFORGE_API_KEY</code> (pensez aux guillemets simples <code>'...'</code> si la clé contient <code>$</code>).
+                    @if(!empty($apiKeyInfo['key']))
+                        <span class="ms-2 badge {{ !empty($apiKeyInfo['looks_truncated']) ? 'bg-warning text-dark' : 'bg-secondary' }}">
+                            {{ strtoupper($apiKeyInfo['source']) }} &middot; {{ $apiKeyInfo['masked'] }} ({{ $apiKeyInfo['length'] }} car.)
+                        </span>
+                    @endif
                 </div>
+                @if(!empty($apiKeyInfo['looks_truncated']))
+                    <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Cette clé semble tronquée ({{ $apiKeyInfo['length'] }} caractères). Une clé API CurseForge Console standard commence par <code>$2a$10$</code> et fait 60 caractères. Si vous utilisez <code>.env</code>, entourez-la de guillemets simples ou enregistrez-la directement ici.
+                    </div>
+                @endif
             </div>
         </div>
     </div>

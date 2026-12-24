@@ -44,7 +44,7 @@ return new class extends Migration
                 'background_path' => null,
                 'power' => 100,
                 'is_default' => false,
-                'bypass_maintenance' => true,
+                'bypass_maintenance' => false,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],

@@ -25,6 +25,8 @@ class LauncherLayout
     public const MAX_LABEL_LENGTH = 120;
     public const MAX_URL_LENGTH = 1000;
     public const MAX_MENU_ITEMS = 15;
+    public const MAX_LANGUAGES = 20;
+    public const MAX_STRING_OVERRIDES = 120;
 
     /** @var array<int, string> */
     public const ALLOWED_SIDEBAR_POSITIONS = [
@@ -109,6 +111,7 @@ class LauncherLayout
         'button',
         'dropdown',
         'advert',
+        'backdrop',
         'card',
         'divider',
     ];
@@ -126,6 +129,20 @@ class LauncherLayout
     public const ALLOWED_ACTION_TYPES = ['url', 'page', 'home'];
 
     /**
+     * @return array<int, array{code: string, name: string}>
+     */
+    public static function defaultLanguages(): array
+    {
+        return [
+            ['code' => 'fr', 'name' => 'Français'],
+            ['code' => 'en', 'name' => 'English'],
+            ['code' => 'es', 'name' => 'Español'],
+            ['code' => 'de', 'name' => 'Deutsch'],
+            ['code' => 'ru', 'name' => 'Русский'],
+        ];
+    }
+
+    /**
      * Exact default preset representing the current CentralCorp Launcher v5.0.0 interface.
      *
      * @return array<string, mixed>
@@ -137,6 +154,9 @@ class LauncherLayout
         return [
             'version' => self::VERSION,
             'preset_name' => 'CentralCorp Défaut',
+            'default_language' => 'auto',
+            'languages' => self::defaultLanguages(),
+            'launcher_strings' => (object) [],
             'theme' => [
                 'accent_color' => $accent,
                 'bg_color' => '#0e1015',
@@ -153,7 +173,9 @@ class LauncherLayout
                 'sidebar_width' => 72,
                 'sidebar_position' => 'left',
                 'splash' => '',
+                'splash_i18n' => (object) [],
                 'splash_author' => '',
+                'splash_author_i18n' => (object) [],
             ],
             'elements' => [
                 'home' => self::defaultHomeElements(),
@@ -261,6 +283,7 @@ class LauncherLayout
     {
         return [
             'header_text' => '',
+            'header_text_i18n' => (object) [],
             'width' => 290,
             'bg' => '',
             'border_color' => '',
@@ -289,15 +312,28 @@ class LauncherLayout
     private static function defaultHomeElements(): array
     {
         return [
-            self::systemElement('player_avatar', 'Avatar joueur', true, true, '', self::makeLayout('default', 1.1, 6.4, 3.4, 6.1, 10, 0, 'center')),
-            self::systemElement('player_role', 'Grade / Rôle', true, true, '', self::makeLayout('default', 0.4, 13.5, 4.8, 3.2, 10, 1, 'center')),
-            self::systemElement('player_money', 'Points / Monnaie', true, true, '', self::makeLayout('default', 0.4, 17.5, 4.8, 3.2, 10, 2, 'center')),
-            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1.1, 41.5, 3.4, 6.1, 12, 3, 'center'), ['icon' => 'layers', 'icon_mode' => 'icon', 'popover' => self::defaultPopover()]),
-            self::systemElement('play_button', 'Bouton Jouer', true, false, '', self::makeLayout('default', 0.9, 50.0, 3.8, 6.7, 15, 4, 'center'), ['icon' => 'play', 'icon_mode' => 'icon']),
-            self::systemElement('settings_button', 'Bouton Paramètres', true, false, '', self::makeLayout('default', 1.1, 89.2, 3.4, 6.1, 10, 5, 'center'), ['icon' => 'settings', 'icon_mode' => 'icon']),
-            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 6.6, 5.3, 64.0, 91.0, 5, 6, 'left')),
-            self::systemElement('maintenance_notice', 'Avis de maintenance', true, true, '', self::makeLayout('default', 71.8, 5.3, 27.0, 8.2, 8, 7, 'left')),
-            self::systemElement('server_status', 'Statut du serveur', true, true, '', self::makeLayout('default', 71.8, 15.0, 27.0, 9.2, 5, 8, 'left')),
+            [
+                'id' => 'home_navbar',
+                'type' => 'backdrop',
+                'label' => 'Barre de navigation',
+                'protected' => false,
+                'hideable' => true,
+                'visible' => true,
+                'text' => '',
+                'text_i18n' => (object) [],
+                'layout' => self::makeLayout('free', 0.0, 3.6, 5.6, 96.4, 2, 0, 'left'),
+                'style' => self::makeStyle('rgba(10, 10, 12, 0.72)', '', 'rgba(255, 255, 255, 0.08)', 1, 0, '', null, '', 1.0, 0, 20, ''),
+                'content' => self::emptyContent(),
+            ],
+            self::systemElement('player_avatar', 'Avatar joueur', true, true, '', self::makeLayout('default', 1.1, 6.4, 3.4, 6.1, 10, 1, 'center')),
+            self::systemElement('player_role', 'Grade / Rôle', true, true, '', self::makeLayout('default', 0.4, 13.5, 4.8, 3.2, 10, 2, 'center')),
+            self::systemElement('player_money', 'Points / Monnaie', true, true, '', self::makeLayout('default', 0.4, 17.5, 4.8, 3.2, 10, 3, 'center')),
+            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1.1, 41.5, 3.4, 6.1, 12, 4, 'center'), ['icon' => 'layers', 'icon_mode' => 'icon', 'popover' => self::defaultPopover()]),
+            self::systemElement('play_button', 'Bouton Jouer', true, false, '', self::makeLayout('default', 0.9, 50.0, 3.8, 6.7, 15, 5, 'center'), ['icon' => 'play', 'icon_mode' => 'icon']),
+            self::systemElement('settings_button', 'Bouton Paramètres', true, false, '', self::makeLayout('default', 1.1, 89.2, 3.4, 6.1, 10, 6, 'center'), ['icon' => 'settings', 'icon_mode' => 'icon']),
+            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 6.6, 5.3, 64.0, 91.0, 5, 7, 'left')),
+            self::systemElement('maintenance_notice', 'Avis de maintenance', true, true, '', self::makeLayout('default', 71.8, 5.3, 27.0, 8.2, 8, 8, 'left')),
+            self::systemElement('server_status', 'Statut du serveur', true, true, '', self::makeLayout('default', 71.8, 15.0, 27.0, 9.2, 5, 9, 'left')),
         ];
     }
 
@@ -307,10 +343,12 @@ class LauncherLayout
     private static function defaultLoginElements(): array
     {
         return [
-            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 33.6, 15.0, 32.8, 16.0, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 33.0, 26.6, 29.0, 10, 1, 'left')),
-            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 56.0, 26.6, 7.2, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
-            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 67.5, 26.6, 13.0, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 33.6, 13.0, 32.8, 15.0, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 29.0, 26.6, 25.0, 10, 1, 'left')),
+            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 55.5, 26.6, 7.0, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
+            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 65.0, 26.6, 12.0, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 79.0, 12.8, 4.2, 12, 4, 'left')),
+            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 50.5, 79.0, 12.8, 4.2, 12, 5, 'right')),
         ];
     }
 
@@ -322,17 +360,40 @@ class LauncherLayout
         return [
             self::systemElement('settings_sidebar', 'Barre des paramètres', true, true, '', self::makeLayout('default', 0.0, 3.6, 12.5, 96.4, 5, 0, 'left')),
             self::systemElement('settings_accounts_tab', 'Onglet Comptes', true, false, '', self::makeLayout('default', 0.9, 10.0, 10.7, 6.2, 10, 1, 'left'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('settings_ram_tab', 'Onglet RAM', true, true, '', self::makeLayout('default', 0.9, 17.8, 10.7, 6.2, 10, 2, 'left'), ['icon' => 'terminal', 'icon_mode' => 'both']),
-            self::systemElement('settings_launch_tab', 'Onglet Lancement', true, true, '', self::makeLayout('default', 0.9, 25.6, 10.7, 6.2, 10, 3, 'left'), ['icon' => 'play', 'icon_mode' => 'both']),
-            self::systemElement('settings_mods_tab', 'Onglet Mods', true, true, '', self::makeLayout('default', 0.9, 33.4, 10.7, 6.2, 10, 4, 'left'), ['icon' => 'layers', 'icon_mode' => 'both']),
-            self::systemElement('settings_skin_tab', 'Onglet Skin', true, true, '', self::makeLayout('default', 0.9, 41.2, 10.7, 6.2, 10, 5, 'left'), ['icon' => 'sparkles', 'icon_mode' => 'both']),
-            self::systemElement('settings_save_tab', 'Bouton Enregistrer', true, false, '', self::makeLayout('default', 0.9, 90.0, 10.7, 6.2, 12, 6, 'center'), ['icon' => 'save', 'icon_mode' => 'both']),
-            self::systemElement('settings_add_account_btn', 'Bouton Ajouter compte', true, true, '', self::makeLayout('default', 44.0, 12.0, 22.0, 6.8, 8, 7, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('settings_accounts_panel', 'Zone Comptes', true, true, '', self::makeLayout('default', 21.0, 22.0, 68.0, 68.0, 4, 8, 'center')),
-            self::systemElement('settings_ram_panel', 'Zone RAM', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 52.0, 4, 9, 'center')),
-            self::systemElement('settings_launch_panel', 'Zone Lancement', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 52.0, 4, 10, 'center')),
-            self::systemElement('settings_mods_panel', 'Zone Mods', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 72.0, 4, 11, 'left')),
-            self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 72.0, 4, 12, 'center')),
+            self::systemElement('settings_ram_tab', 'Onglet RAM', true, true, '', self::makeLayout('default', 0.9, 17.4, 10.7, 6.2, 10, 2, 'left'), ['icon' => 'terminal', 'icon_mode' => 'both']),
+            self::systemElement('settings_launch_tab', 'Onglet Lancement', true, true, '', self::makeLayout('default', 0.9, 24.8, 10.7, 6.2, 10, 3, 'left'), ['icon' => 'play', 'icon_mode' => 'both']),
+            self::systemElement('settings_mods_tab', 'Onglet Mods', true, true, '', self::makeLayout('default', 0.9, 32.2, 10.7, 6.2, 10, 4, 'left'), ['icon' => 'layers', 'icon_mode' => 'both']),
+            self::systemElement('settings_skin_tab', 'Onglet Skin', true, true, '', self::makeLayout('default', 0.9, 39.6, 10.7, 6.2, 10, 5, 'left'), ['icon' => 'sparkles', 'icon_mode' => 'both']),
+            self::systemElement('settings_lang_tab', 'Onglet Langue', true, false, '', self::makeLayout('default', 0.9, 47.0, 10.7, 6.2, 10, 6, 'left'), ['icon' => 'globe', 'icon_mode' => 'both']),
+            self::systemElement('settings_save_tab', 'Bouton Enregistrer', true, false, '', self::makeLayout('default', 0.9, 90.0, 10.7, 6.2, 12, 7, 'center'), ['icon' => 'save', 'icon_mode' => 'both']),
+
+            self::systemElement('settings_add_account_btn', 'Bouton Ajouter compte', true, true, '', self::makeLayout('default', 44.0, 12.0, 22.0, 6.8, 8, 8, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('settings_accounts_panel', 'Zone Comptes', true, true, '', self::makeLayout('default', 21.0, 22.0, 68.0, 68.0, 4, 9, 'center')),
+
+            self::systemElement('settings_ram_title', 'Titre RAM', true, true, '', self::makeLayout('default', 21.0, 12.0, 68.0, 7.0, 6, 10, 'center')),
+            self::systemElement('settings_ram_info', 'Texte info RAM', true, true, '', self::makeLayout('default', 23.0, 21.0, 64.0, 10.0, 6, 11, 'center')),
+            self::systemElement('settings_ram_slider', 'Curseur RAM', true, true, '', self::makeLayout('default', 25.0, 34.0, 60.0, 12.0, 6, 12, 'center')),
+            self::systemElement('settings_ram_stats', 'Stats mémoire (RAM)', true, true, '', self::makeLayout('default', 25.0, 49.0, 60.0, 12.0, 6, 13, 'center')),
+            self::systemElement('settings_ram_panel', 'Zone RAM', true, true, '', self::makeLayout('default', 21.0, 10.0, 68.0, 56.0, 4, 14, 'center')),
+
+            self::systemElement('settings_launch_title', 'Titre Lancement', true, true, '', self::makeLayout('default', 21.0, 14.0, 68.0, 7.0, 6, 15, 'center')),
+            self::systemElement('settings_launch_options', 'Options de lancement', true, true, '', self::makeLayout('default', 25.0, 25.0, 60.0, 28.0, 6, 16, 'center')),
+            self::systemElement('settings_launch_panel', 'Zone Lancement', true, true, '', self::makeLayout('default', 21.0, 10.0, 68.0, 56.0, 4, 17, 'center')),
+
+            self::systemElement('settings_mods_title', 'Titre Mods', true, true, '', self::makeLayout('default', 21.0, 12.0, 68.0, 7.0, 6, 18, 'center')),
+            self::systemElement('settings_mods_info', 'Texte info Mods', true, true, '', self::makeLayout('default', 23.0, 20.0, 64.0, 9.0, 6, 19, 'center')),
+            self::systemElement('settings_mods_list', 'Liste des mods optionnels', true, true, '', self::makeLayout('default', 23.0, 31.0, 64.0, 52.0, 6, 20, 'left')),
+            self::systemElement('settings_mods_panel', 'Zone Mods', true, true, '', self::makeLayout('default', 21.0, 10.0, 68.0, 76.0, 4, 21, 'left')),
+
+            self::systemElement('settings_skin_title', 'Titre Skin', true, true, '', self::makeLayout('default', 21.0, 12.0, 68.0, 7.0, 6, 22, 'center')),
+            self::systemElement('settings_skin_viewer', 'Aperçu 3D Skin & Modèle', true, true, '', self::makeLayout('default', 23.0, 22.0, 32.0, 48.0, 6, 23, 'center')),
+            self::systemElement('settings_skin_dropzone', 'Zone import Skin PNG', true, true, '', self::makeLayout('default', 58.0, 26.0, 28.0, 36.0, 6, 24, 'center')),
+            self::systemElement('settings_capes_section', 'Capes officielles', true, true, '', self::makeLayout('default', 23.0, 73.0, 63.0, 18.0, 6, 25, 'center')),
+            self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 21.0, 10.0, 68.0, 82.0, 4, 26, 'center')),
+
+            self::systemElement('settings_lang_title', 'Titre Langue', true, true, '', self::makeLayout('default', 21.0, 16.0, 68.0, 7.0, 6, 27, 'center')),
+            self::systemElement('settings_lang_selector', 'Sélecteur de langue', true, false, '', self::makeLayout('default', 32.0, 28.0, 46.0, 14.0, 6, 28, 'center'), ['icon' => 'globe', 'icon_mode' => 'both']),
+            self::systemElement('settings_lang_panel', 'Zone Langue', true, false, '', self::makeLayout('default', 21.0, 10.0, 68.0, 52.0, 4, 29, 'center')),
         ];
     }
 
@@ -357,6 +418,7 @@ class LauncherLayout
             'hideable' => $hideable,
             'visible' => true,
             'text' => $text,
+            'text_i18n' => (object) [],
             'layout' => $layout,
             'style' => self::makeStyle(),
             'content' => self::emptyContent($contentOverrides),
@@ -429,7 +491,9 @@ class LauncherLayout
     {
         return array_merge([
             'subtitle' => '',
+            'subtitle_i18n' => (object) [],
             'body' => '',
+            'body_i18n' => (object) [],
             'url' => '',
             'alt' => '',
             'object_fit' => 'cover',
@@ -440,6 +504,7 @@ class LauncherLayout
             'icon_url' => '',
             'icon_mode' => 'default',
             'tooltip' => '',
+            'tooltip_i18n' => (object) [],
             'scroll' => true,
             'scroll_speed' => 18,
             'menu_dir' => 'auto',
@@ -509,10 +574,12 @@ class LauncherLayout
                 array_key_exists('splash', $themeInput) ? $themeInput['splash'] : $defaultTheme['splash'],
                 255
             ),
+            'splash_i18n' => self::normalizeI18nMap($themeInput['splash_i18n'] ?? null, 255),
             'splash_author' => self::sanitizePlainText(
                 array_key_exists('splash_author', $themeInput) ? $themeInput['splash_author'] : $defaultTheme['splash_author'],
                 120
             ),
+            'splash_author_i18n' => self::normalizeI18nMap($themeInput['splash_author_i18n'] ?? null, 120),
         ];
 
         $elementsInput = is_array($input['elements'] ?? null) ? $input['elements'] : [];
@@ -558,9 +625,18 @@ class LauncherLayout
             $presetName = $default['preset_name'];
         }
 
+        $languages = self::normalizeLanguages($input['languages'] ?? null);
+        $defaultLangRaw = strtolower(trim((string) ($input['default_language'] ?? 'auto')));
+        $defaultLang = $defaultLangRaw === 'auto'
+            ? 'auto'
+            : (self::sanitizeLangCode($defaultLangRaw) ?: 'auto');
+
         return [
             'version' => self::VERSION,
             'preset_name' => $presetName,
+            'default_language' => $defaultLang,
+            'languages' => $languages,
+            'launcher_strings' => self::normalizeLauncherStrings($input['launcher_strings'] ?? null),
             'theme' => $theme,
             'elements' => [
                 'home' => $homeElements,
@@ -695,7 +771,9 @@ class LauncherLayout
     {
         $protectedMap = [];
         foreach ($protectedDefaults as $def) {
-            $protectedMap[$def['id']] = $def;
+            if (($def['type'] ?? 'system') === 'system') {
+                $protectedMap[$def['id']] = $def;
+            }
         }
 
         $result = [];
@@ -724,6 +802,7 @@ class LauncherLayout
                     'hideable' => $def['hideable'],
                     'visible' => $visible,
                     'text' => self::sanitizePlainText($raw['text'] ?? $def['text'], self::MAX_LABEL_LENGTH),
+                    'text_i18n' => self::normalizeI18nMap($raw['text_i18n'] ?? null, self::MAX_LABEL_LENGTH),
                     'layout' => self::normalizeLayout(is_array($raw['layout'] ?? null) ? $raw['layout'] : [], $def['layout'], true),
                     'style' => self::normalizeStyle(is_array($raw['style'] ?? null) ? $raw['style'] : []),
                     'content' => self::normalizeContent(is_array($raw['content'] ?? null) ? $raw['content'] : [], 'system', $def['content']),
@@ -743,7 +822,7 @@ class LauncherLayout
 
             $seenIds[$id] = true;
             $customCount++;
-            $fallbackLayout = self::makeLayout($allowSystem ? 'free' : 'flow', 10, 10, 35, 16, 6, count($result), 'left');
+            $fallbackLayout = self::makeLayout($allowSystem ? 'free' : 'flow', 10, 10, 35, 16, $type === 'backdrop' ? 2 : 6, count($result), 'left');
 
             $result[] = [
                 'id' => $id,
@@ -753,6 +832,7 @@ class LauncherLayout
                 'hideable' => true,
                 'visible' => (bool) ($raw['visible'] ?? true),
                 'text' => self::sanitizePlainText($raw['text'] ?? '', self::MAX_TEXT_LENGTH),
+                'text_i18n' => self::normalizeI18nMap($raw['text_i18n'] ?? null, self::MAX_TEXT_LENGTH),
                 'layout' => self::normalizeLayout(is_array($raw['layout'] ?? null) ? $raw['layout'] : [], $fallbackLayout, $allowSystem),
                 'style' => self::normalizeStyle(is_array($raw['style'] ?? null) ? $raw['style'] : []),
                 'content' => self::normalizeContent(is_array($raw['content'] ?? null) ? $raw['content'] : [], $type),
@@ -762,6 +842,9 @@ class LauncherLayout
         // Security guarantee: always re-insert any missing protected essential elements
         if ($allowSystem) {
             foreach ($protectedDefaults as $def) {
+                if (($def['type'] ?? 'system') !== 'system') {
+                    continue;
+                }
                 if (!isset($seenIds[$def['id']])) {
                     $result[] = $def;
                 }
@@ -799,6 +882,7 @@ class LauncherLayout
             $pages[] = [
                 'id' => $id,
                 'title' => $title,
+                'title_i18n' => self::normalizeI18nMap($rawPage['title_i18n'] ?? null, 60),
                 'icon' => $icon,
                 'order' => self::clampInt($rawPage['order'] ?? count($pages), 0, 99),
                 'bg_color' => self::sanitizeColor($rawPage['bg_color'] ?? '', ''),
@@ -953,7 +1037,9 @@ class LauncherLayout
 
         return [
             'subtitle' => self::sanitizePlainText($input['subtitle'] ?? '', 300),
+            'subtitle_i18n' => self::normalizeI18nMap($input['subtitle_i18n'] ?? null, 300),
             'body' => self::sanitizePlainText($input['body'] ?? '', self::MAX_TEXT_LENGTH),
+            'body_i18n' => self::normalizeI18nMap($input['body_i18n'] ?? null, self::MAX_TEXT_LENGTH),
             'url' => $url,
             'alt' => self::sanitizePlainText($input['alt'] ?? '', 200),
             'object_fit' => $objectFit,
@@ -964,6 +1050,7 @@ class LauncherLayout
             'icon_url' => $iconUrl,
             'icon_mode' => $iconMode,
             'tooltip' => $tooltip,
+            'tooltip_i18n' => self::normalizeI18nMap($input['tooltip_i18n'] ?? null, 200),
             'scroll' => $scroll,
             'scroll_speed' => $scrollSpeed,
             'menu_dir' => $menuDir,
@@ -982,6 +1069,7 @@ class LauncherLayout
 
         return [
             'header_text' => self::sanitizePlainText($input['header_text'] ?? $def['header_text'], 80),
+            'header_text_i18n' => self::normalizeI18nMap($input['header_text_i18n'] ?? null, 80),
             'width' => self::clampInt($input['width'] ?? $def['width'], 200, 460),
             'bg' => self::sanitizeColor($input['bg'] ?? '', ''),
             'border_color' => self::sanitizeColor($input['border_color'] ?? '', ''),
@@ -1002,6 +1090,108 @@ class LauncherLayout
             'show_loader' => array_key_exists('show_loader', $input) ? (bool) $input['show_loader'] : true,
             'show_dot' => array_key_exists('show_dot', $input) ? (bool) $input['show_dot'] : true,
         ];
+    }
+
+    public static function sanitizeLangCode(string $raw): string
+    {
+        $clean = strtolower(trim(str_replace('_', '-', $raw)));
+        if (preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/', $clean)) {
+            return $clean;
+        }
+
+        return '';
+    }
+
+    /**
+     * @return array<int, array{code: string, name: string}>
+     */
+    private static function normalizeLanguages(mixed $incoming): array
+    {
+        if (!is_array($incoming) || empty($incoming)) {
+            return self::defaultLanguages();
+        }
+
+        $out = [];
+        $seen = [];
+        foreach ($incoming as $item) {
+            if (count($out) >= self::MAX_LANGUAGES || !is_array($item)) {
+                continue;
+            }
+            $code = self::sanitizeLangCode((string) ($item['code'] ?? ''));
+            if ($code === '' || isset($seen[$code])) {
+                continue;
+            }
+            $seen[$code] = true;
+            $name = self::sanitizePlainText($item['name'] ?? strtoupper($code), 40) ?: strtoupper($code);
+            $out[] = ['code' => $code, 'name' => $name];
+        }
+
+        return !empty($out) ? $out : self::defaultLanguages();
+    }
+
+    private static function normalizeI18nMap(mixed $incoming, int $maxLength): object
+    {
+        if (!is_array($incoming) && !is_object($incoming)) {
+            return (object) [];
+        }
+
+        $arr = (array) $incoming;
+        $out = [];
+        $count = 0;
+        foreach ($arr as $langKey => $val) {
+            if ($count >= self::MAX_LANGUAGES) {
+                break;
+            }
+            $code = self::sanitizeLangCode((string) $langKey);
+            if ($code === '') {
+                continue;
+            }
+            $text = self::sanitizePlainText($val, $maxLength);
+            if ($text !== '') {
+                $out[$code] = $text;
+                $count++;
+            }
+        }
+
+        return (object) $out;
+    }
+
+    private static function normalizeLauncherStrings(mixed $incoming): object
+    {
+        if (!is_array($incoming) && !is_object($incoming)) {
+            return (object) [];
+        }
+
+        $out = [];
+        $langCount = 0;
+        foreach ((array) $incoming as $langKey => $entries) {
+            if ($langCount >= self::MAX_LANGUAGES || (!is_array($entries) && !is_object($entries))) {
+                continue;
+            }
+            $code = self::sanitizeLangCode((string) $langKey);
+            if ($code === '') {
+                continue;
+            }
+            $cleanEntries = [];
+            $entryCount = 0;
+            foreach ((array) $entries as $strKey => $val) {
+                if ($entryCount >= self::MAX_STRING_OVERRIDES) {
+                    break;
+                }
+                $sk = self::sanitizeId((string) $strKey);
+                $text = self::sanitizePlainText($val, 300);
+                if ($sk !== '' && $text !== '') {
+                    $cleanEntries[$sk] = $text;
+                    $entryCount++;
+                }
+            }
+            if (!empty($cleanEntries)) {
+                $out[$code] = (object) $cleanEntries;
+                $langCount++;
+            }
+        }
+
+        return (object) $out;
     }
 
     /**

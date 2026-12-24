@@ -51,24 +51,73 @@ class CurseForgeService
     ];
 
     /**
+     * Normalize pasted CurseForge API keys: strips wrapping quotes, optional "x-api-key:" prefix,
+     * stray newlines/whitespace, and unescapes "\$" commonly left over from .env/shell snippets.
+     */
+    public function normalizeApiKey(?string $raw): string
+    {
+        $key = trim((string) $raw);
+        if ($key === '') {
+            return '';
+        }
+        $key = preg_replace('/^\s*x-api-key\s*:\s*/i', '', $key) ?? $key;
+        $key = trim($key);
+        if (strlen($key) >= 2 && (($key[0] === '"' && str_ends_with($key, '"')) || ($key[0] === "'" && str_ends_with($key, "'")))) {
+            $key = trim(substr($key, 1, -1));
+        }
+        $key = str_replace(['\\$', "\r", "\n", "\t"], ['$', '', '', ''], $key);
+
+        return trim($key);
+    }
+
+    /**
      * Resolve the configured CurseForge API key (DB first, then config/env fallback).
      */
     public function getApiKey(): ?string
     {
+        return $this->getApiKeyDetails()['key'];
+    }
+
+    /**
+     * @return array{key: ?string, source: string, masked: string, length: int, looks_truncated: bool}
+     */
+    public function getApiKeyDetails(): array
+    {
+        $key = '';
+        $source = 'none';
+
         try {
             if (Schema::hasTable('options_general') && Schema::hasColumn('options_general', 'curseforge_api_key')) {
-                $dbKey = trim((string) (OptionsGeneral::query()->value('curseforge_api_key') ?? ''));
+                $dbKey = $this->normalizeApiKey(OptionsGeneral::query()->value('curseforge_api_key'));
                 if ($dbKey !== '') {
-                    return $dbKey;
+                    $key = $dbKey;
+                    $source = 'db';
                 }
             }
         } catch (\Throwable) {
             // Fallback to config/env when DB is unavailable
         }
 
-        $configKey = trim((string) (config('services.curseforge.api_key') ?: env('CURSEFORGE_API_KEY', '')));
+        if ($key === '') {
+            $configKey = $this->normalizeApiKey(config('services.curseforge.api_key') ?: env('CURSEFORGE_API_KEY', ''));
+            if ($configKey !== '') {
+                $key = $configKey;
+                $source = 'env';
+            }
+        }
 
-        return $configKey !== '' ? $configKey : null;
+        $len = strlen($key);
+        $masked = $len > 10 ? substr($key, 0, 5) . '…' . substr($key, -4) : ($len > 0 ? '****' : '');
+        // Standard CurseForge Console keys are bcrypt-style ($2a$10$..., 60 chars). If unquoted in .env, "$" vars get stripped!
+        $looksTruncated = $key !== '' && $len < 55 && str_starts_with($key, '$2');
+
+        return [
+            'key' => $key !== '' ? $key : null,
+            'source' => $source,
+            'masked' => $masked,
+            'length' => $len,
+            'looks_truncated' => $looksTruncated,
+        ];
     }
 
     public function hasApiKey(): bool
@@ -78,7 +127,7 @@ class CurseForgeService
 
     public function saveApiKey(?string $apiKey): void
     {
-        $clean = trim((string) $apiKey);
+        $clean = $this->normalizeApiKey($apiKey);
         $options = OptionsGeneral::query()->first();
 
         if (!$options) {
@@ -2497,7 +2546,12 @@ class CurseForgeService
         if ($response->status() === 403 || $response->status() === 401) {
             $detail = trim(preg_replace('/\s+/', ' ', strip_tags((string) $response->body())) ?? '');
             $snippet = $detail !== '' ? ' — ' . mb_substr($detail, 0, 160) : '';
-            throw new CurseForgeException("Clé API CurseForge invalide ou refusée (HTTP {$response->status()}){$snippet}.", 401);
+            $info = $this->getApiKeyDetails();
+            $hint = " [source: {$info['source']}, {$info['length']} car.]";
+            if ($info['looks_truncated']) {
+                $hint .= ' (clé tronquée ? protégez les $ avec des guillemets simples dans .env ou saisissez-la dans le panel)';
+            }
+            throw new CurseForgeException("Clé API CurseForge invalide ou refusée (HTTP {$response->status()}){$snippet}{$hint}.", 401);
         }
 
         if (!$response->successful()) {

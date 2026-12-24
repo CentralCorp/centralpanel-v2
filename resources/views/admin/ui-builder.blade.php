@@ -15,6 +15,7 @@
         'presets' => $presets,
         'allowedFonts' => $allowedFonts,
         'allowedIcons' => $allowedIcons,
+        'authMode' => $authMode ?? 'azuriom',
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save'),

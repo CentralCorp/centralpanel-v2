@@ -23,12 +23,17 @@ class AdminUiBuilderController extends Controller
         $presets = LauncherLayout::builtinPresets($accentColor);
         $allowedFonts = LauncherLayout::ALLOWED_FONTS;
         $allowedIcons = LauncherLayout::ALLOWED_ICONS;
+        $general = PanelOptions::general();
+        $authMode = in_array($general?->auth_mode, ['azuriom', 'microsoft', 'both'], true)
+            ? $general->auth_mode
+            : 'azuriom';
 
         return view('admin.ui-builder', compact(
             'layout',
             'presets',
             'allowedFonts',
-            'allowedIcons'
+            'allowedIcons',
+            'authMode'
         ));
     }
 

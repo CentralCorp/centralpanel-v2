@@ -89,13 +89,18 @@
         'login_header',
         'login_button',
         'login_microsoft_section',
+        'login_forgot_link',
+        'login_register_link',
         'settings_accounts_tab',
         'settings_ram_tab',
         'settings_launch_tab',
         'settings_mods_tab',
         'settings_skin_tab',
+        'settings_lang_tab',
         'settings_save_tab',
         'settings_add_account_btn',
+        'settings_lang_selector',
+        'settings_lang_panel',
     ]);
 
     // System elements where a custom "Display text" input makes no sense (dynamic data or pure container)
@@ -106,10 +111,19 @@
         'login_azuriom_form',
         'settings_sidebar',
         'settings_accounts_panel',
+        'settings_ram_slider',
+        'settings_ram_stats',
         'settings_ram_panel',
+        'settings_launch_options',
         'settings_launch_panel',
+        'settings_mods_list',
         'settings_mods_panel',
+        'settings_skin_viewer',
+        'settings_skin_dropzone',
+        'settings_capes_section',
         'settings_skin_panel',
+        'settings_lang_selector',
+        'settings_lang_panel',
     ]);
 
     const SYSTEM_PAGES = new Set(['home', 'login', 'settings']);
@@ -295,8 +309,44 @@
         settings_launch_tab: () => tr('mocks.launch'),
         settings_mods_tab: () => tr('mocks.mods'),
         settings_skin_tab: () => tr('mocks.skin'),
+        settings_lang_tab: () => tr('mocks.language'),
         settings_save_tab: () => tr('mocks.save'),
         settings_add_account_btn: () => tr('mocks.add_account'),
+        login_forgot_link: () => tr('mocks.forgot_password'),
+        login_register_link: () => tr('mocks.no_account'),
+        settings_ram_title: () => tr('mocks.ram'),
+        settings_ram_info: () => tr('mocks.ram_info'),
+        settings_launch_title: () => tr('mocks.launch'),
+        settings_mods_title: () => tr('mocks.mods'),
+        settings_mods_info: () => tr('mocks.mods_info'),
+        settings_skin_title: () => tr('mocks.skin'),
+        settings_lang_title: () => tr('mocks.language'),
+    };
+
+    const SETTINGS_CATEGORIES = ['accounts', 'ram', 'launch', 'mods', 'skin', 'lang'];
+    const SETTINGS_CAT_MAP = {
+        settings_add_account_btn: 'accounts',
+        settings_accounts_panel: 'accounts',
+        settings_ram_title: 'ram',
+        settings_ram_info: 'ram',
+        settings_ram_slider: 'ram',
+        settings_ram_stats: 'ram',
+        settings_ram_panel: 'ram',
+        settings_launch_title: 'launch',
+        settings_launch_options: 'launch',
+        settings_launch_panel: 'launch',
+        settings_mods_title: 'mods',
+        settings_mods_info: 'mods',
+        settings_mods_list: 'mods',
+        settings_mods_panel: 'mods',
+        settings_skin_title: 'skin',
+        settings_skin_viewer: 'skin',
+        settings_skin_dropzone: 'skin',
+        settings_capes_section: 'skin',
+        settings_skin_panel: 'skin',
+        settings_lang_title: 'lang',
+        settings_lang_selector: 'lang',
+        settings_lang_panel: 'lang',
     };
 
     const state = {
@@ -311,15 +361,68 @@
         viewport: 'desktop',
         previewDropdownId: null,
         previewPopover: true,
+        previewAuthMode: ['azuriom', 'microsoft', 'both'].includes(CONFIG.authMode) ? CONFIG.authMode : 'azuriom',
+        settingsCategory: 'accounts',
+        editLang: '',
         history: [],
         future: [],
         dirty: false,
     };
     state.layout.explicit_nav = true;
+    if (!Array.isArray(state.layout.languages) || !state.layout.languages.length) {
+        state.layout.languages = [
+            { code: 'fr', name: 'Français' },
+            { code: 'en', name: 'English' },
+            { code: 'es', name: 'Español' },
+            { code: 'de', name: 'Deutsch' },
+            { code: 'ru', name: 'Русский' },
+        ];
+    }
+    if (!state.layout.default_language) state.layout.default_language = 'auto';
+    if (!state.layout.launcher_strings || typeof state.layout.launcher_strings !== 'object') state.layout.launcher_strings = {};
     if (!state.layout.elements) state.layout.elements = {};
     if (!Array.isArray(state.layout.elements.home)) state.layout.elements.home = [];
     if (!Array.isArray(state.layout.elements.login)) state.layout.elements.login = [];
     if (!Array.isArray(state.layout.elements.settings)) state.layout.elements.settings = [];
+
+    function getLocText(obj, field, i18nField) {
+        if (!obj || typeof obj !== 'object') return '';
+        if (state.editLang && obj[i18nField] && typeof obj[i18nField] === 'object') {
+            if (typeof obj[i18nField][state.editLang] === 'string' && obj[i18nField][state.editLang] !== '') {
+                return obj[i18nField][state.editLang];
+            }
+        }
+        return obj[field] || '';
+    }
+
+    function setLocText(obj, field, i18nField, val) {
+        if (!obj || typeof obj !== 'object') return;
+        if (state.editLang) {
+            if (!obj[i18nField] || typeof obj[i18nField] !== 'object' || Array.isArray(obj[i18nField])) {
+                obj[i18nField] = {};
+            }
+            if (val) obj[i18nField][state.editLang] = val;
+            else delete obj[i18nField][state.editLang];
+        } else {
+            obj[field] = val;
+        }
+        state.dirty = true;
+    }
+
+    function isElementShownInActivePreview(item) {
+        if (!item) return false;
+        if (state.activePageId === 'login' && item.type === 'system') {
+            const m = state.previewAuthMode || 'azuriom';
+            if ((item.id === 'login_azuriom_form' || item.id === 'login_button') && m === 'microsoft') return false;
+            if (item.id === 'login_microsoft_section' && m === 'azuriom') return false;
+            // login_forgot_link and login_register_link ALWAYS visible in ALL auth modes!
+        }
+        if (state.activePageId === 'settings' && item.type === 'system') {
+            const cat = SETTINGS_CAT_MAP[item.id];
+            if (cat && cat !== state.settingsCategory) return false;
+        }
+        return true;
+    }
 
     // DOM refs
     const presetNameInput = document.getElementById('cc-preset-name');
@@ -416,29 +519,48 @@
             const cy = dragbar + (vp.h - dragbar - cardH) / 2;
             const innerW = cardW - 80;
             const ix = cx + 40;
-            if (itemId === 'login_header') return pct(ix, cy + 32, innerW, 96);
-            if (itemId === 'login_azuriom_form') return pct(ix, cy + 146, innerW, 180);
-            if (itemId === 'login_button') return pct(ix, cy + 336, innerW, 50);
-            if (itemId === 'login_microsoft_section') return pct(ix, cy + 406, innerW, 84);
+            if (itemId === 'login_header') return pct(ix, cy + 28, innerW, 92);
+            if (itemId === 'login_azuriom_form') return pct(ix, cy + 132, innerW, 172);
+            if (itemId === 'login_button') return pct(ix, cy + 314, innerW, 48);
+            if (itemId === 'login_microsoft_section') return pct(ix, cy + 374, innerW, 74);
+            if (itemId === 'login_forgot_link') return pct(ix, cy + 464, innerW / 2 - 6, 30);
+            if (itemId === 'login_register_link') return pct(ix + innerW / 2 + 6, cy + 464, innerW / 2 - 6, 30);
         }
 
         if (state.activePageId === 'settings') {
             const sbW = 160;
             if (itemId === 'settings_sidebar') return pct(0, dragbar, sbW, vp.h - dragbar);
-            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 48, sbW - 24, 44);
-            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 104, sbW - 24, 44);
-            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 160, sbW - 24, 44);
-            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 216, sbW - 24, 44);
-            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 272, sbW - 24, 44);
-            if (itemId === 'settings_save_tab') return pct(12, vp.h - 64, sbW - 24, 44);
+            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 40, sbW - 24, 42);
+            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 92, sbW - 24, 42);
+            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 144, sbW - 24, 42);
+            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 196, sbW - 24, 42);
+            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 248, sbW - 24, 42);
+            if (itemId === 'settings_lang_tab') return pct(12, dragbar + 300, sbW - 24, 42);
+            if (itemId === 'settings_save_tab') return pct(12, vp.h - 62, sbW - 24, 44);
             const areaX = sbW + 30;
             const areaW = Math.min(900, vp.w - sbW - 60);
             if (itemId === 'settings_add_account_btn') return pct(areaX + areaW / 2 - 120, dragbar + 40, 240, 44);
             if (itemId === 'settings_accounts_panel') return pct(areaX, dragbar + 100, areaW, vp.h - dragbar - 130);
-            if (itemId === 'settings_ram_panel') return pct(areaX, dragbar + 60, areaW, 280);
-            if (itemId === 'settings_launch_panel') return pct(areaX, dragbar + 60, areaW, 260);
-            if (itemId === 'settings_mods_panel') return pct(areaX, dragbar + 60, areaW, 420);
-            if (itemId === 'settings_skin_panel') return pct(areaX, dragbar + 60, areaW, 420);
+            if (itemId === 'settings_ram_title') return pct(areaX, dragbar + 60, areaW, 48);
+            if (itemId === 'settings_ram_info') return pct(areaX + 24, dragbar + 120, areaW - 48, 62);
+            if (itemId === 'settings_ram_slider') return pct(areaX + 40, dragbar + 198, areaW - 80, 74);
+            if (itemId === 'settings_ram_stats') return pct(areaX + 40, dragbar + 286, areaW - 80, 72);
+            if (itemId === 'settings_ram_panel') return pct(areaX, dragbar + 48, areaW, 340);
+            if (itemId === 'settings_launch_title') return pct(areaX, dragbar + 70, areaW, 48);
+            if (itemId === 'settings_launch_options') return pct(areaX + 40, dragbar + 136, areaW - 80, 175);
+            if (itemId === 'settings_launch_panel') return pct(areaX, dragbar + 54, areaW, 290);
+            if (itemId === 'settings_mods_title') return pct(areaX, dragbar + 60, areaW, 48);
+            if (itemId === 'settings_mods_info') return pct(areaX + 24, dragbar + 118, areaW - 48, 56);
+            if (itemId === 'settings_mods_list') return pct(areaX + 24, dragbar + 186, areaW - 48, 300);
+            if (itemId === 'settings_mods_panel') return pct(areaX, dragbar + 48, areaW, 460);
+            if (itemId === 'settings_skin_title') return pct(areaX, dragbar + 56, areaW, 48);
+            if (itemId === 'settings_skin_viewer') return pct(areaX + 24, dragbar + 120, areaW * 0.45, 290);
+            if (itemId === 'settings_skin_dropzone') return pct(areaX + areaW * 0.52, dragbar + 140, areaW * 0.43, 240);
+            if (itemId === 'settings_capes_section') return pct(areaX + 24, dragbar + 426, areaW - 48, 108);
+            if (itemId === 'settings_skin_panel') return pct(areaX, dragbar + 44, areaW, 510);
+            if (itemId === 'settings_lang_title') return pct(areaX, dragbar + 84, areaW, 48);
+            if (itemId === 'settings_lang_selector') return pct(areaX + areaW / 2 - 220, dragbar + 152, 440, 128);
+            if (itemId === 'settings_lang_panel') return pct(areaX, dragbar + 60, areaW, 280);
         }
 
         let mX = 0;
@@ -959,6 +1081,7 @@
                 { type: 'image', icon: 'image' },
                 { type: 'video', icon: 'video' },
                 { type: 'advert', icon: 'megaphone' },
+                { type: 'backdrop', icon: 'layers' },
                 { type: 'button', icon: 'external-link' },
                 { type: 'dropdown', icon: 'menu' },
                 { type: 'card', icon: 'layers' },
@@ -1020,6 +1143,7 @@
             image: { text: '', w: 28, h: 24 },
             video: { text: '', w: 27, h: 32 },
             advert: { text: tr('labels.advert_default_msg'), w: 88, h: 6.2 },
+            backdrop: { text: '', w: 5.6, h: 96.4 },
             button: { text: tr('mocks.button_default'), w: 12, h: 7 },
             dropdown: { text: tr('mocks.menu_default'), w: 12, h: 7 },
             card: { text: tr('mocks.card_title'), w: 32, h: 22 },
@@ -1029,6 +1153,7 @@
         const offset = (customCount % 6) * 2.5;
         const isBtn = type === 'button' || type === 'dropdown';
         const isAdvert = type === 'advert';
+        const isBackdrop = type === 'backdrop';
         const customPages = state.layout.custom_pages || [];
 
         const newItem = {
@@ -1039,33 +1164,36 @@
             hideable: true,
             visible: true,
             text: d.text,
+            text_i18n: {},
             layout: {
                 mode: 'free',
-                x: isAdvert ? 7 : clamp(14 + offset, 0, 97.5 - d.w),
-                y: isAdvert ? 90 : clamp(14 + offset, 0, 97 - d.h),
+                x: isAdvert ? 7 : (isBackdrop ? 0 : clamp(14 + offset, 0, 97.5 - d.w)),
+                y: isAdvert ? 90 : (isBackdrop ? 3.6 : clamp(14 + offset, 0, 97 - d.h)),
                 w: d.w,
                 h: d.h,
-                z: 20 + customCount,
+                z: isBackdrop ? 2 : (20 + customCount),
                 order: list.length,
                 align: isBtn || isAdvert ? 'center' : 'left',
             },
             style: {
-                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : (isAdvert ? 'linear-gradient(90deg, rgba(180, 40, 40, 0.92), rgba(140, 25, 25, 0.95))' : ''),
+                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : (isAdvert ? 'linear-gradient(90deg, rgba(180, 40, 40, 0.92), rgba(140, 25, 25, 0.95))' : (isBackdrop ? 'rgba(10, 10, 12, 0.72)' : '')),
                 color: isBtn || isAdvert ? '#ffffff' : '',
-                border_color: isAdvert ? 'rgba(255, 100, 100, 0.25)' : '',
-                border_width: isAdvert ? 1 : 0,
-                radius: 10,
+                border_color: isAdvert ? 'rgba(255, 100, 100, 0.25)' : (isBackdrop ? 'rgba(255, 255, 255, 0.08)' : ''),
+                border_width: (isAdvert || isBackdrop) ? 1 : 0,
+                radius: isBackdrop ? 0 : 10,
                 font_family: '',
                 font_size: isAdvert ? 15 : null,
                 font_weight: isBtn || isAdvert ? '700' : '',
                 opacity: 1,
-                padding: isBtn || isAdvert ? 0 : null,
-                blur: null,
+                padding: isBtn || isAdvert || isBackdrop ? 0 : null,
+                blur: isBackdrop ? 20 : null,
                 shadow: '',
             },
             content: {
                 subtitle: type === 'card' ? tr('mocks.card_subtitle') : '',
+                subtitle_i18n: {},
                 body: type === 'card' ? tr('mocks.card_body') : '',
+                body_i18n: {},
                 url: '',
                 alt: '',
                 object_fit: 'cover',
@@ -1076,6 +1204,7 @@
                 icon_url: '',
                 icon_mode: isBtn ? 'both' : 'default',
                 tooltip: '',
+                tooltip_i18n: {},
                 scroll: true,
                 scroll_speed: 18,
                 menu_dir: 'auto',
@@ -1106,7 +1235,7 @@
         if (pop.radius !== null && pop.radius !== undefined) panel.style.borderRadius = `${Math.round(pop.radius * scale)}px`;
 
         if (pop.show_header !== false) {
-            panel.appendChild(el('div', { className: 'cc-preview-popover-head', textContent: pop.header_text || tr('mocks.select_instance') }));
+            panel.appendChild(el('div', { className: 'cc-preview-popover-head', textContent: getLocText(pop, 'header_text', 'header_text_i18n') || tr('mocks.select_instance') }));
         }
 
         const card = el('div', { className: 'cc-preview-popover-card' });
@@ -1273,28 +1402,126 @@
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
+        if (item.id === 'login_forgot_link' || item.id === 'login_register_link') {
+            box.style.background = s.bg || 'transparent';
+            box.style.color = s.color || theme.accent_color || '#00bd7a';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 12) * scale))}px`;
+            box.style.textDecoration = 'underline';
+            const txt = getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]();
+            box.appendChild(el('span', { textContent: txt }));
+            return box;
+        }
         if (item.id === 'settings_sidebar') {
             box.style.background = s.bg || 'rgba(10, 10, 12, 0.72)';
             box.style.borderRight = `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}`;
             return box;
         }
         if (item.id.startsWith('settings_') && item.id.endsWith('_tab')) {
-            const isActive = item.id === 'settings_accounts_tab';
+            const tabCat = item.id.replace('settings_', '').replace('_tab', '');
+            const isActive = tabCat === state.settingsCategory;
             box.style.background = s.bg || (isActive ? `${theme.accent_color || '#00bd7a'}26` : 'rgba(255,255,255,0.05)');
             box.style.border = `1px solid ${s.border_color || (isActive ? (theme.accent_color || '#00bd7a') : 'rgba(255,255,255,0.09)')}`;
             box.style.color = s.color || (isActive ? '#fff' : 'rgba(255,255,255,0.75)');
+            box.style.cursor = 'pointer';
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
-        if (item.id.startsWith('settings_') && item.id.endsWith('_panel')) {
-            box.style.background = s.bg || theme.card_bg || 'rgba(18, 20, 28, 0.55)';
-            box.style.border = `1px dashed ${s.border_color || 'rgba(255,255,255,0.16)'}`;
-            box.style.color = s.color || 'rgba(240,240,242,0.75)';
+        if (item.id.startsWith('settings_') && item.id.endsWith('_title')) {
+            box.style.background = s.bg || 'transparent';
+            box.style.color = s.color || theme.text_primary || '#f0f0f2';
+            box.style.fontWeight = s.font_weight || '700';
+            box.style.fontSize = `${Math.max(10, Math.round((s.font_size || 22) * scale))}px`;
+            box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]?.() || systemLabel(item) }));
+            return box;
+        }
+        if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info') {
+            box.style.background = s.bg || 'transparent';
+            box.style.color = s.color || theme.text_secondary || '#a0a6b5';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scale))}px`;
+            box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]() }));
+            return box;
+        }
+        if (item.id === 'settings_ram_slider') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.32)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
+            box.style.padding = `${Math.round(10 * scale)}px ${Math.round(18 * scale)}px`;
+            box.appendChild(el('div', { style: { width: '100%', height: `${Math.max(4, Math.round(8 * scale))}px`, borderRadius: '999px', background: 'rgba(255,255,255,0.14)', position: 'relative' } }, [
+                el('div', { style: { position: 'absolute', left: '20%', right: '35%', top: '0', bottom: '0', borderRadius: '999px', background: theme.accent_color || '#00bd7a' } }),
+            ]));
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, marginTop: `${Math.round(6 * scale)}px`, opacity: '0.85' }, textContent: '2 Go — 6 Go' }));
+            return box;
+        }
+        if (item.id === 'settings_ram_stats') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
             box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
+            box.appendChild(el('span', { textContent: tr('mocks.ram_stats') }));
+            return box;
+        }
+        if (item.id === 'settings_launch_options') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
+            box.style.flexDirection = 'row';
+            box.style.gap = `${Math.round(14 * scale)}px`;
+            ['play', 'lock', 'external-link'].forEach((ico) => {
+                const chip = el('div', { style: { width: `${Math.round(52 * scale)}px`, height: `${Math.round(52 * scale)}px`, borderRadius: `${Math.round(12 * scale)}px`, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' } });
+                chip.appendChild(createSvgIcon(ico, Math.round(20 * scale)));
+                box.appendChild(chip);
+            });
+            return box;
+        }
+        if (item.id === 'settings_mods_list') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.26)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
+            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
+            box.appendChild(el('span', { textContent: tr('mocks.mods_list') }));
+            return box;
+        }
+        if (item.id === 'settings_skin_viewer') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.34)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.12)'}`;
+            box.style.gap = `${Math.round(8 * scale)}px`;
+            box.appendChild(createSvgIcon('user', Math.round(48 * scale)));
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.85' }, textContent: tr('mocks.skin_viewer') }));
+            return box;
+        }
+        if (item.id === 'settings_skin_dropzone') {
+            box.style.background = s.bg || 'rgba(255,255,255,0.04)';
+            box.style.border = `2px dashed ${s.border_color || 'rgba(255,255,255,0.22)'}`;
+            box.style.gap = `${Math.round(8 * scale)}px`;
+            box.appendChild(createSvgIcon('download', Math.round(26 * scale)));
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.85' }, textContent: tr('mocks.skin_dropzone') }));
+            return box;
+        }
+        if (item.id === 'settings_capes_section') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
+            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
+            box.appendChild(el('span', { textContent: tr('mocks.capes_section') }));
+            return box;
+        }
+        if (item.id === 'settings_lang_selector') {
+            box.style.background = s.bg || 'rgba(0,0,0,0.34)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.14)'}`;
+            box.style.gap = `${Math.round(8 * scale)}px`;
+            box.style.padding = `${Math.round(12 * scale)}px ${Math.round(18 * scale)}px`;
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.78' }, textContent: tr('mocks.language_desc') }));
+            const langNames = (state.layout.languages || []).map((l) => l.name).slice(0, 3).join(' / ');
+            box.appendChild(el('div', { style: { width: '80%', padding: `${Math.round(8 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(8 * scale)}px`, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', fontSize: `${Math.max(8, Math.round(12 * scale))}px` }, textContent: `🌐 Auto (${langNames}…)` }));
+            return box;
+        }
+        if (item.id.startsWith('settings_') && item.id.endsWith('_panel')) {
+            box.style.background = s.bg || 'rgba(18, 20, 28, 0.25)';
+            box.style.border = `1px dashed ${s.border_color || 'rgba(255,255,255,0.14)'}`;
+            box.style.color = s.color || 'rgba(240,240,242,0.55)';
+            box.style.fontSize = `${Math.max(8, Math.round(10 * scale))}px`;
+            box.style.justifyContent = 'flex-start';
+            box.style.alignItems = 'flex-start';
+            box.style.padding = `${Math.round(6 * scale)}px ${Math.round(10 * scale)}px`;
             box.appendChild(el('span', { textContent: systemLabel(item) }));
             return box;
         }
-        box.appendChild(el('span', { textContent: item.text || systemLabel(item) }));
+        box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || systemLabel(item) }));
         return box;
     }
 
@@ -1321,8 +1548,76 @@
 
         canvasOverlay.style.background = `rgba(0, 0, 0, ${clamp(theme.bg_overlay_opacity ?? 0.4, 0, 0.95)})`;
 
+        let contextBar = root.querySelector('#cc-context-bar');
+        if (!contextBar) {
+            const stageWrap = root.querySelector('.cc-builder-stage-wrap');
+            const vpOuter = root.querySelector('.cc-builder-viewport-outer');
+            if (stageWrap && vpOuter) {
+                contextBar = el('div', { id: 'cc-context-bar', className: 'd-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2 border-bottom bg-body-tertiary' });
+                stageWrap.insertBefore(contextBar, vpOuter);
+            }
+        }
+        if (contextBar) {
+            contextBar.innerHTML = '';
+            const leftGrp = el('div', { className: 'd-flex align-items-center gap-1 flex-wrap' });
+            if (state.activePageId === 'settings') {
+                leftGrp.appendChild(el('span', { className: 'small text-muted me-1 fw-semibold', textContent: `${tr('sections.settings_category')} :` }));
+                SETTINGS_CATEGORIES.forEach((cat) => {
+                    leftGrp.appendChild(el('button', {
+                        type: 'button',
+                        className: `btn btn-sm ${state.settingsCategory === cat ? 'btn-primary' : 'btn-outline-secondary'}`,
+                        textContent: tr(`labels.cat_${cat}`),
+                        onclick: () => {
+                            state.settingsCategory = cat;
+                            state.selectedElementId = null;
+                            renderCanvas();
+                            renderLeftPanel();
+                            renderRightPanel();
+                        },
+                    }));
+                });
+            } else if (state.activePageId === 'login') {
+                leftGrp.appendChild(el('span', { className: 'small text-muted me-1 fw-semibold', textContent: `${tr('sections.login_auth_preview')} :` }));
+                ['azuriom', 'microsoft', 'both'].forEach((m) => {
+                    leftGrp.appendChild(el('button', {
+                        type: 'button',
+                        className: `btn btn-sm ${state.previewAuthMode === m ? 'btn-primary' : 'btn-outline-secondary'}`,
+                        textContent: tr(`labels.auth_${m}`),
+                        onclick: () => {
+                            state.previewAuthMode = m;
+                            renderCanvas();
+                        },
+                    }));
+                });
+            }
+            contextBar.appendChild(leftGrp);
+
+            const langGrp = el('div', { className: 'd-flex align-items-center gap-1' });
+            langGrp.appendChild(el('span', { className: 'small text-muted fw-semibold', textContent: `${tr('labels.edit_lang')} :` }));
+            const langSel = el('select', {
+                className: 'form-select form-select-sm',
+                style: { width: 'auto', minWidth: '130px' },
+                onchange: (e) => {
+                    state.editLang = e.target.value;
+                    renderCanvas();
+                    renderRightPanel();
+                },
+            }, [
+                el('option', { value: '', textContent: tr('labels.edit_lang_base'), selected: state.editLang === '' }),
+                ...(state.layout.languages || []).map((l) => el('option', {
+                    value: l.code,
+                    textContent: `${l.name} (${l.code})`,
+                    selected: state.editLang === l.code,
+                })),
+            ]);
+            langGrp.appendChild(langSel);
+            contextBar.appendChild(langGrp);
+        }
+
+        const homeEls = state.layout.elements?.home || [];
+        const hasBackdropNavbar = Boolean(state.layout.explicit_nav || homeEls.some((i) => i && i.type === 'backdrop'));
         const sbPos = theme.sidebar_position || 'left';
-        const showGuide = state.activePageId === 'home' && sbPos !== 'none';
+        const showGuide = state.activePageId === 'home' && sbPos !== 'none' && !hasBackdropNavbar;
         if (canvasSidebarGuide) {
             canvasSidebarGuide.className = `cc-canvas-sidebar-guide pos-${sbPos}`;
             canvasSidebarGuide.style.display = showGuide ? 'block' : 'none';
@@ -1357,12 +1652,12 @@
 
         if (activePageLabel) {
             activePageLabel.textContent = customPage
-                ? tr('screens.label_page', { title: customPage.title })
+                ? tr('screens.label_page', { title: getLocText(customPage, 'title', 'title_i18n') || customPage.title })
                 : tr(`screens.label_${state.activePageId}`);
         }
 
         canvasSurface.innerHTML = '';
-        const list = getCurrentElements();
+        const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
 
         list.forEach((item) => {
             ensureContent(item);
@@ -1373,13 +1668,13 @@
             const node = el('div', {
                 className: `cc-canvas-el${isSelected ? ' selected' : ''}${item.visible === false ? ' hidden-el' : ''}`,
                 'data-el-id': item.id,
-                title: item.content?.tooltip || '',
+                title: getLocText(item.content, 'tooltip', 'tooltip_i18n') || '',
             });
             node.style.left = `${rect.x}%`;
             node.style.top = `${rect.y}%`;
             node.style.width = `${rect.w}%`;
             node.style.height = `${rect.h}%`;
-            node.style.zIndex = String(item.layout?.z || 5);
+            node.style.zIndex = String(item.type === 'backdrop' ? Math.min(Number(item.layout?.z || 2), 4) : (item.layout?.z || 5));
             const radiusPx = s.radius !== null && s.radius !== undefined ? s.radius : (theme.border_radius ?? 12);
             node.style.borderRadius = `${Math.round(radiusPx * scale)}px`;
             node.style.opacity = String(clamp(s.opacity ?? 1, 0.1, 1));
@@ -1396,6 +1691,15 @@
                 if (item.id === 'instance_selector' && isSelected && state.previewPopover) {
                     node.appendChild(renderPopoverPreview(item, theme, rect));
                 }
+            } else if (item.type === 'backdrop') {
+                const inner = el('div', { className: 'cc-canvas-el-inner' });
+                inner.style.background = s.bg || 'rgba(10, 10, 12, 0.72)';
+                inner.style.border = `${s.border_width > 0 ? s.border_width : 1}px solid ${s.border_color || 'rgba(255, 255, 255, 0.08)'}`;
+                inner.style.borderRadius = `${Math.round(radiusPx * scale)}px`;
+                const blur = s.blur !== null && s.blur !== undefined ? s.blur : theme.glass_blur;
+                if (blur > 0) inner.style.backdropFilter = `blur(${Math.round(blur * scale)}px)`;
+                if (s.shadow && SHADOW_MAP[s.shadow]) inner.style.boxShadow = SHADOW_MAP[s.shadow];
+                node.appendChild(inner);
             } else if (item.type === 'button' || item.type === 'dropdown') {
                 const inner = el('div', { className: 'cc-canvas-el-inner' });
                 inner.style.background = s.bg || theme.accent_color || '#00bd7a';
@@ -1474,12 +1778,13 @@
                 } else if (item.type === 'divider') {
                     inner.appendChild(el('div', { style: { width: '100%', height: '2px', borderRadius: '2px', background: s.color || theme.accent_color || '#00bd7a' } }));
                 } else if (item.type === 'card') {
-                    inner.appendChild(el('strong', { textContent: item.text || systemLabel(item) }));
-                    if (item.content?.subtitle) {
-                        inner.appendChild(el('span', { style: { opacity: '0.8', fontSize: '0.86em' }, textContent: item.content.subtitle }));
+                    inner.appendChild(el('strong', { textContent: getLocText(item, 'text', 'text_i18n') || systemLabel(item) }));
+                    const subTxt = getLocText(item.content, 'subtitle', 'subtitle_i18n');
+                    if (subTxt) {
+                        inner.appendChild(el('span', { style: { opacity: '0.8', fontSize: '0.86em' }, textContent: subTxt }));
                     }
                 } else {
-                    inner.appendChild(el('span', { textContent: item.text || systemLabel(item) }));
+                    inner.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || systemLabel(item) }));
                 }
                 node.appendChild(inner);
             }
@@ -1695,9 +2000,9 @@
         container.appendChild(field(tr('labels.popover_header'), el('input', {
             type: 'text',
             className: 'form-control form-control-sm',
-            value: pop.header_text || '',
+            value: getLocText(pop, 'header_text', 'header_text_i18n'),
             placeholder: tr('mocks.select_instance'),
-            oninput: (e) => { pop.header_text = e.target.value; state.dirty = true; renderCanvas(); },
+            oninput: (e) => { setLocText(pop, 'header_text', 'header_text_i18n', e.target.value); renderCanvas(); },
         })));
 
         container.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
@@ -1841,26 +2146,29 @@
             }),
         ]));
 
-        // Hide useless Display Text input for avatar/role/money/containers/media
-        const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || NO_TEXT_INPUT_IDS.has(item.id);
+        // Hide useless Display Text input for avatar/role/money/containers/media/backdrop
+        const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
+        const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
         if (!hideTextInput) {
-            rightBody.appendChild(field(tr('labels.display_text'), el('input', {
+            rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, el('input', {
                 type: 'text',
                 className: 'form-control form-control-sm',
-                value: item.text || '',
+                value: getLocText(item, 'text', 'text_i18n'),
                 placeholder: DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder'),
-                oninput: (e) => { item.text = e.target.value; state.dirty = true; renderCanvas(); },
+                oninput: (e) => { setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
             })));
         }
 
-        // Hover Tooltip input available for ALL elements!
-        rightBody.appendChild(field(tr('labels.tooltip_text'), el('input', {
-            type: 'text',
-            className: 'form-control form-control-sm',
-            value: c.tooltip || '',
-            placeholder: tr('labels.tooltip_placeholder'),
-            oninput: (e) => { c.tooltip = e.target.value; state.dirty = true; renderCanvas(); },
-        })));
+        // Hover Tooltip input available for ALL elements (except pure backdrop)!
+        if (item.type !== 'backdrop') {
+            rightBody.appendChild(field(`${tr('labels.tooltip_text')}${langSuffix}`, el('input', {
+                type: 'text',
+                className: 'form-control form-control-sm',
+                value: getLocText(c, 'tooltip', 'tooltip_i18n'),
+                placeholder: tr('labels.tooltip_placeholder'),
+                oninput: (e) => { setLocText(c, 'tooltip', 'tooltip_i18n', e.target.value); renderCanvas(); },
+            })));
+        }
 
         if (!item.protected) {
             rightBody.appendChild(field(tr('labels.layer_name'), el('input', {
@@ -1904,8 +2212,8 @@
         } else if (item.type === 'video') {
             rightBody.appendChild(field(tr('labels.video_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: c.url || '', placeholder: 'https://www.youtube.com/watch?v=...', onchange: (e) => { pushHistory(); c.url = e.target.value; renderCanvas(); } })));
         } else if (item.type === 'card') {
-            rightBody.appendChild(field(tr('labels.subtitle'), el('input', { type: 'text', className: 'form-control form-control-sm', value: c.subtitle || '', oninput: (e) => { c.subtitle = e.target.value; state.dirty = true; renderCanvas(); } })));
-            rightBody.appendChild(field(tr('labels.body_text'), el('textarea', { className: 'form-control form-control-sm', rows: '3', oninput: (e) => { c.body = e.target.value; state.dirty = true; } }, [document.createTextNode(c.body || '')])));
+            rightBody.appendChild(field(tr('labels.subtitle'), el('input', { type: 'text', className: 'form-control form-control-sm', value: getLocText(c, 'subtitle', 'subtitle_i18n'), oninput: (e) => { setLocText(c, 'subtitle', 'subtitle_i18n', e.target.value); renderCanvas(); } })));
+            rightBody.appendChild(field(tr('labels.body_text'), el('textarea', { className: 'form-control form-control-sm', rows: '3', oninput: (e) => { setLocText(c, 'body', 'body_i18n', e.target.value); } }, [document.createTextNode(getLocText(c, 'body', 'body_i18n'))])));
         } else if (item.type === 'button') {
             rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.click_action') }));
             rightBody.appendChild(field(tr('labels.action'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.action_type = e.target.value; renderRightPanel(); } }, [
@@ -2046,7 +2354,7 @@
 
     function renderPageInspector(page) {
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.page_props') }));
-        rightBody.appendChild(field(tr('labels.page_title'), el('input', { type: 'text', className: 'form-control form-control-sm', value: page.title || '', onchange: (e) => { pushHistory(); page.title = e.target.value.slice(0, 60) || 'Page'; renderAll(); } })));
+        rightBody.appendChild(field(tr('labels.page_title'), el('input', { type: 'text', className: 'form-control form-control-sm', value: getLocText(page, 'title', 'title_i18n'), onchange: (e) => { pushHistory(); setLocText(page, 'title', 'title_i18n', e.target.value.slice(0, 60) || 'Page'); renderAll(); } })));
         rightBody.appendChild(field(`${tr('labels.default_icon')} (${iconLabel(page.icon)})`, iconPicker(page.icon || 'file-text', (chosen) => { pushHistory(); page.icon = chosen === 'none' ? 'file-text' : chosen; renderLeftPanel(); renderRightPanel(); })));
         rightBody.appendChild(colorField(tr('labels.bg_color'), page.bg_color || '', (v) => { pushHistory(); page.bg_color = v; renderCanvas(); }));
         rightBody.appendChild(field(tr('labels.bg_image_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: page.bg_image || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); page.bg_image = e.target.value; renderCanvas(); } })));
@@ -2152,20 +2460,81 @@
             }, [document.createTextNode(tr('buttons.realign'))]),
         ]));
 
+        const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.languages') }));
+        rightBody.appendChild(field(tr('labels.default_launcher_lang'), el('select', {
+            className: 'form-select form-select-sm',
+            onchange: (e) => { pushHistory(); state.layout.default_language = e.target.value; },
+        }, [
+            el('option', { value: 'auto', textContent: tr('labels.lang_auto'), selected: (state.layout.default_language || 'auto') === 'auto' }),
+            ...(state.layout.languages || []).map((l) => el('option', { value: l.code, textContent: `${l.name} (${l.code})`, selected: state.layout.default_language === l.code })),
+        ])));
+
+        const langChips = el('div', { className: 'd-flex flex-wrap gap-1 mb-2' });
+        (state.layout.languages || []).forEach((l, idx) => {
+            const chip = el('span', { className: `badge d-inline-flex align-items-center gap-1 ${state.editLang === l.code ? 'bg-primary' : 'bg-secondary-subtle text-body'}` }, [
+                el('span', {
+                    style: { cursor: 'pointer' },
+                    textContent: `${l.name} (${l.code})`,
+                    onclick: () => { state.editLang = l.code; renderCanvas(); renderRightPanel(); },
+                }),
+                ...(state.layout.languages.length > 1 ? [el('button', {
+                    type: 'button',
+                    className: 'btn-close btn-close-white',
+                    style: { fontSize: '0.55rem' },
+                    title: tr('buttons.remove'),
+                    onclick: () => {
+                        pushHistory();
+                        state.layout.languages.splice(idx, 1);
+                        if (state.editLang === l.code) state.editLang = '';
+                        renderCanvas();
+                        renderRightPanel();
+                    },
+                })] : []),
+            ]);
+            langChips.appendChild(chip);
+        });
+        rightBody.appendChild(langChips);
+
+        const newCodeIn = el('input', { type: 'text', className: 'form-control form-control-sm', placeholder: tr('labels.lang_code'), style: { width: '90px' } });
+        const newNameIn = el('input', { type: 'text', className: 'form-control form-control-sm', placeholder: tr('labels.lang_name') });
+        rightBody.appendChild(el('div', { className: 'd-flex gap-1 mb-1' }, [
+            newCodeIn,
+            newNameIn,
+            el('button', {
+                type: 'button',
+                className: 'btn btn-sm btn-outline-primary flex-shrink-0',
+                title: tr('buttons.add_lang'),
+                textContent: '+',
+                onclick: () => {
+                    const code = newCodeIn.value.trim().toLowerCase().replace('_', '-');
+                    if (!/^[a-z]{2}(-[a-z]{2})?$/.test(code)) return;
+                    if (!Array.isArray(state.layout.languages)) state.layout.languages = [];
+                    if (state.layout.languages.some((x) => x.code === code)) return;
+                    pushHistory();
+                    state.layout.languages.push({ code, name: newNameIn.value.trim() || code.toUpperCase() });
+                    state.editLang = code;
+                    renderCanvas();
+                    renderRightPanel();
+                },
+            }),
+        ]));
+        rightBody.appendChild(el('div', { className: 'small text-muted mb-2', textContent: tr('labels.lang_hint') }));
+
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.splash_screen') }));
-        rightBody.appendChild(field(tr('labels.splash_msg'), el('input', {
+        rightBody.appendChild(field(`${tr('labels.splash_msg')}${langSuffix}`, el('input', {
             type: 'text',
             className: 'form-control form-control-sm',
-            value: theme.splash || '',
+            value: getLocText(theme, 'splash', 'splash_i18n'),
             placeholder: tr('labels.splash_placeholder'),
-            oninput: (e) => { theme.splash = e.target.value; state.dirty = true; },
+            oninput: (e) => { setLocText(theme, 'splash', 'splash_i18n', e.target.value); },
         })));
-        rightBody.appendChild(field(tr('labels.splash_author'), el('input', {
+        rightBody.appendChild(field(`${tr('labels.splash_author')}${langSuffix}`, el('input', {
             type: 'text',
             className: 'form-control form-control-sm',
-            value: theme.splash_author || '',
+            value: getLocText(theme, 'splash_author', 'splash_author_i18n'),
             placeholder: 'CentralCorp',
-            oninput: (e) => { theme.splash_author = e.target.value; state.dirty = true; },
+            oninput: (e) => { setLocText(theme, 'splash_author', 'splash_author_i18n', e.target.value); },
         })));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.global_theme') }));
@@ -2176,7 +2545,7 @@
         rightBody.appendChild(colorField(tr('labels.card_border'), theme.card_border, (v) => { pushHistory(); theme.card_border = v || 'rgba(255, 255, 255, 0.1)'; renderCanvas(); }));
         rightBody.appendChild(colorField(tr('labels.text_primary'), theme.text_primary, (v) => { pushHistory(); theme.text_primary = v || '#f0f0f2'; renderCanvas(); }));
         rightBody.appendChild(colorField(tr('labels.text_secondary'), theme.text_secondary, (v) => { pushHistory(); theme.text_secondary = v || '#a0a6b5'; renderCanvas(); }));
-        rightBody.appendChild(colorField(tr('labels.sidebar_bg'), theme.sidebar_bg, (v) => { pushHistory(); theme.sidebar_bg = v || 'rgba(14, 16, 22, 0.82)'; renderCanvas(); }));
+        rightBody.appendChild(el('div', { className: 'small text-muted p-2 rounded border mb-2', textContent: tr('labels.navbar_hint') }));
 
         rightBody.appendChild(field(tr('labels.font'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); theme.font_family = e.target.value; renderCanvas(); } }, ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: theme.font_family === f })))));
 

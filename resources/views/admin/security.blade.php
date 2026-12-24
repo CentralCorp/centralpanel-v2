@@ -72,6 +72,13 @@
                         <input type="text" class="form-control form-control-sm" name="maintenance_bypass_roles_text"
                                value="{{ implode(', ', $globalExtraRoles) }}"
                                placeholder="{{ __('messages.security.bypass_roles_extra_placeholder') }}">
+                        @if(!empty($panelBypassRoles))
+                            <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Rôle(s) panel avec bypass actif dans la gestion des grades : <strong>{{ implode(', ', $panelBypassRoles) }}</strong>.
+                                <a href="{{ route('admin.roles') }}" class="alert-link ms-1">Modifier les rôles</a>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="mb-4">

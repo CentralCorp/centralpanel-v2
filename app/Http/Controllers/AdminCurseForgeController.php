@@ -24,7 +24,8 @@ class AdminCurseForgeController extends Controller
         $activeInstance->ensureDirectoriesExist();
 
         $installed = $this->curseForge->getInstalledMods($activeInstance);
-        $hasApiKey = $this->curseForge->hasApiKey();
+        $apiKeyInfo = $this->curseForge->getApiKeyDetails();
+        $hasApiKey = $apiKeyInfo['key'] !== null;
         $mcVersion = $this->curseForge->resolveInstanceMcVersion($activeInstance);
         $resolvedLoader = $this->curseForge->resolveInstanceLoader($activeInstance);
         $rawLoader = strtolower(trim((string) ($activeInstance->loader_type ?: 'vanilla')));
@@ -34,6 +35,7 @@ class AdminCurseForgeController extends Controller
             'activeInstance',
             'installed',
             'hasApiKey',
+            'apiKeyInfo',
             'mcVersion',
             'resolvedLoader',
             'rawLoader',

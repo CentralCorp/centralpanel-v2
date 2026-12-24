@@ -161,8 +161,13 @@ class MicrosoftAuthParityTest extends TestCase
             ->assertJsonPath('uuid', 'abcdef0123456789abcdef0123456789')
             ->assertJsonPath('username', 'riptiaz')
             ->assertJsonPath('money', 1250)
-            ->assertJsonPath('maintenance_bypass', true)
+            ->assertJsonPath('maintenance_bypass', false)
             ->assertJsonPath('role.name', 'Admin');
+
+        $adminRole->update(['bypass_maintenance' => true]);
+        $this->postJson('/utils/auth/microsoft/sync', [
+            'access_token' => 'riptiaz-mc-token',
+        ])->assertOk()->assertJsonPath('maintenance_bypass', true);
 
         $this->assertStringContainsString('/storage/backgrounds/', (string) $syncResp->json('role.background'));
 

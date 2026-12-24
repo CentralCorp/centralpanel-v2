@@ -16,8 +16,9 @@ class AdminSecurityController extends Controller
         $securityOptions = PanelOptions::security();
         $activeInstance = ActiveInstance::current();
         $availableRoles = $this->collectAvailableRoleNames();
+        $panelBypassRoles = PanelRole::where('bypass_maintenance', true)->pluck('name')->all();
 
-        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles'));
+        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles'));
     }
 
     public function update(Request $request)
