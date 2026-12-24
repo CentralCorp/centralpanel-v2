@@ -24,6 +24,16 @@ class LauncherLayout
     public const MAX_TEXT_LENGTH = 4000;
     public const MAX_LABEL_LENGTH = 120;
     public const MAX_URL_LENGTH = 1000;
+    public const MAX_MENU_ITEMS = 15;
+
+    /** @var array<int, string> */
+    public const ALLOWED_SIDEBAR_POSITIONS = [
+        'left',
+        'right',
+        'top',
+        'bottom',
+        'none',
+    ];
 
     /** @var array<int, string> */
     public const ALLOWED_FONTS = [
@@ -39,6 +49,13 @@ class LauncherLayout
 
     /** @var array<int, string> */
     public const ALLOWED_ICONS = [
+        'none',
+        'play',
+        'settings',
+        'layers',
+        'user',
+        'login',
+        'microsoft',
         'home',
         'info',
         'book',
@@ -57,7 +74,31 @@ class LauncherLayout
         'sparkles',
         'file-text',
         'link',
+        'menu',
+        'chevron-down',
+        'discord',
+        'shopping-cart',
+        'wallet',
+        'map',
+        'help-circle',
+        'download',
+        'external-link',
+        'sword',
+        'pickaxe',
+        'crown',
+        'bell',
+        'lock',
+        'mail',
+        'terminal',
+        'folder',
+        'refresh',
     ];
+
+    /** @var array<int, string> */
+    public const ALLOWED_ICON_MODES = ['default', 'icon', 'text', 'both'];
+
+    /** @var array<int, string> */
+    public const ALLOWED_DROPDOWN_DIRS = ['auto', 'down', 'up', 'left', 'right'];
 
     /** @var array<int, string> */
     public const ALLOWED_CUSTOM_TYPES = [
@@ -65,6 +106,7 @@ class LauncherLayout
         'image',
         'video',
         'button',
+        'dropdown',
         'card',
         'divider',
     ];
@@ -114,6 +156,7 @@ class LauncherLayout
                 'login' => self::defaultLoginElements(),
             ],
             'custom_pages' => [],
+            'explicit_nav' => true,
         ];
     }
 
@@ -174,20 +217,15 @@ class LauncherLayout
                         'text' => 'Bienvenue sur notre serveur',
                         'layout' => self::makeLayout('flow', 4, 4, 92, 26, 5, 0, 'left'),
                         'style' => self::makeStyle('rgba(245, 158, 11, 0.14)', '#fef3c7', 'rgba(245, 158, 11, 0.35)', 1, 14, 'Outfit', 26, '700', 1, 24, 12, 'soft'),
-                        'content' => [
+                        'content' => self::emptyContent([
                             'subtitle' => 'Découvrez nos règles, événements et liens utiles.',
                             'body' => 'Cette page est 100% statique et sécurisée : modifiez librement le texte, ajoutez des images ou des vidéos depuis le panel.',
-                            'url' => '',
-                            'alt' => '',
-                            'object_fit' => 'cover',
-                            'video_kind' => 'youtube',
-                            'action_type' => 'url',
-                            'action_target' => '',
-                        ],
+                        ]),
                     ],
                 ],
             ],
         ];
+        $hero['elements']['home'][] = self::makePageNavButton('page_infos', 'Informations', 'info', 95.2, 62, 18);
 
         return [
             ['key' => 'default', 'name' => $default['preset_name'], 'preset' => $default],
@@ -197,22 +235,46 @@ class LauncherLayout
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private static function makePageNavButton(string $pageId, string $title, string $icon, float $x, float $y, int $z = 18): array
+    {
+        return [
+            'id' => 'btn_' . $pageId,
+            'type' => 'button',
+            'label' => 'Page : ' . $title,
+            'protected' => false,
+            'hideable' => true,
+            'visible' => true,
+            'text' => $title,
+            'layout' => self::makeLayout('free', $x, $y, 3.6, 6.2, $z, 50, 'center'),
+            'style' => self::makeStyle('', '', '', 1, 10, '', null, '600', 1.0, 0, null, ''),
+            'content' => self::emptyContent([
+                'action_type' => 'page',
+                'action_target' => $pageId,
+                'icon' => $icon,
+                'icon_mode' => 'icon',
+            ]),
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private static function defaultHomeElements(): array
     {
         return [
-            self::systemElement('player_avatar', 'Avatar joueur', true, true, '', self::makeLayout('default', 1, 3, 6, 10, 10, 0, 'center')),
-            self::systemElement('player_role', 'Grade / Rôle', true, true, '', self::makeLayout('default', 1, 14, 6, 5, 10, 1, 'center')),
-            self::systemElement('player_money', 'Points / Monnaie', true, true, '', self::makeLayout('default', 1, 20, 6, 5, 10, 2, 'center')),
-            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1, 34, 6, 10, 12, 3, 'center')),
-            self::systemElement('play_button', 'Bouton Jouer', true, false, '', self::makeLayout('default', 1, 47, 6, 12, 15, 4, 'center')),
-            self::systemElement('settings_button', 'Bouton Paramètres', true, false, '', self::makeLayout('default', 1, 88, 6, 9, 10, 5, 'center')),
-            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 9, 4, 61, 78, 5, 6, 'left')),
-            self::systemElement('maintenance_notice', 'Avis de maintenance', true, true, '', self::makeLayout('default', 72, 4, 26, 12, 8, 7, 'left')),
-            self::systemElement('server_status', 'Statut du serveur', true, true, '', self::makeLayout('default', 72, 18, 26, 18, 5, 8, 'left')),
-            self::systemElement('video_widget', 'Widget Vidéo', true, true, '', self::makeLayout('default', 72, 38, 26, 44, 5, 9, 'left')),
-            self::systemElement('advert_banner', 'Bannière d\'annonce', true, true, '', self::makeLayout('default', 9, 85, 89, 11, 5, 10, 'center')),
+            self::systemElement('player_avatar', 'Avatar joueur', true, true, '', self::makeLayout('default', 1.1, 6.4, 3.4, 6.1, 10, 0, 'center')),
+            self::systemElement('player_role', 'Grade / Rôle', true, true, '', self::makeLayout('default', 0.4, 13.5, 4.8, 3.2, 10, 1, 'center')),
+            self::systemElement('player_money', 'Points / Monnaie', true, true, '', self::makeLayout('default', 0.4, 17.5, 4.8, 3.2, 10, 2, 'center')),
+            self::systemElement('instance_selector', 'Sélecteur d\'instance', true, false, '', self::makeLayout('default', 1.1, 41.5, 3.4, 6.1, 12, 3, 'center'), ['icon' => 'layers', 'icon_mode' => 'icon']),
+            self::systemElement('play_button', 'Bouton Jouer', true, false, '', self::makeLayout('default', 0.9, 50.0, 3.8, 6.7, 15, 4, 'center'), ['icon' => 'play', 'icon_mode' => 'icon']),
+            self::systemElement('settings_button', 'Bouton Paramètres', true, false, '', self::makeLayout('default', 1.1, 89.2, 3.4, 6.1, 10, 5, 'center'), ['icon' => 'settings', 'icon_mode' => 'icon']),
+            self::systemElement('news_section', 'Actualités', true, true, '', self::makeLayout('default', 6.6, 5.3, 64.0, 84.0, 5, 6, 'left')),
+            self::systemElement('maintenance_notice', 'Avis de maintenance', true, true, '', self::makeLayout('default', 71.8, 5.3, 27.0, 8.2, 8, 7, 'left')),
+            self::systemElement('server_status', 'Statut du serveur', true, true, '', self::makeLayout('default', 71.8, 15.0, 27.0, 9.2, 5, 8, 'left')),
+            self::systemElement('video_widget', 'Widget Vidéo', true, true, '', self::makeLayout('default', 71.8, 26.0, 27.0, 34.0, 5, 9, 'left')),
+            self::systemElement('advert_banner', 'Bannière d\'annonce', true, true, '', self::makeLayout('default', 6.6, 91.2, 92.2, 6.2, 5, 10, 'center')),
         ];
     }
 
@@ -222,14 +284,15 @@ class LauncherLayout
     private static function defaultLoginElements(): array
     {
         return [
-            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 30, 12, 40, 14, 10, 0, 'center')),
-            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 30, 28, 40, 34, 10, 1, 'left')),
-            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 32, 56, 36, 9, 12, 2, 'center')),
-            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 30, 68, 40, 18, 10, 3, 'center')),
+            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 33.6, 15.0, 32.8, 16.0, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 33.0, 26.6, 29.0, 10, 1, 'left')),
+            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 56.0, 26.6, 7.2, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
+            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 67.5, 26.6, 13.0, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
         ];
     }
 
     /**
+     * @param  array<string, mixed>  $contentOverrides
      * @return array<string, mixed>
      */
     private static function systemElement(
@@ -238,7 +301,8 @@ class LauncherLayout
         bool $protected,
         bool $hideable,
         string $text,
-        array $layout
+        array $layout,
+        array $contentOverrides = []
     ): array {
         return [
             'id' => $id,
@@ -250,7 +314,7 @@ class LauncherLayout
             'text' => $text,
             'layout' => $layout,
             'style' => self::makeStyle(),
-            'content' => self::emptyContent(),
+            'content' => self::emptyContent($contentOverrides),
         ];
     }
 
@@ -313,11 +377,12 @@ class LauncherLayout
     }
 
     /**
-     * @return array<string, string>
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
      */
-    private static function emptyContent(): array
+    private static function emptyContent(array $overrides = []): array
     {
-        return [
+        return array_merge([
             'subtitle' => '',
             'body' => '',
             'url' => '',
@@ -326,7 +391,12 @@ class LauncherLayout
             'video_kind' => 'youtube',
             'action_type' => 'url',
             'action_target' => '',
-        ];
+            'icon' => '',
+            'icon_url' => '',
+            'icon_mode' => 'default',
+            'menu_dir' => 'auto',
+            'menu_items' => [],
+        ], $overrides);
     }
 
     /**
@@ -359,7 +429,8 @@ class LauncherLayout
         $themeInput = is_array($input['theme'] ?? null) ? $input['theme'] : [];
         $defaultTheme = $default['theme'];
 
-        $sidebarPosition = ($themeInput['sidebar_position'] ?? 'left') === 'right' ? 'right' : 'left';
+        $rawPos = strtolower(trim((string) ($themeInput['sidebar_position'] ?? 'left')));
+        $sidebarPosition = in_array($rawPos, self::ALLOWED_SIDEBAR_POSITIONS, true) ? $rawPos : 'left';
         $fontFamily = in_array($themeInput['font_family'] ?? '', self::ALLOWED_FONTS, true)
             ? (string) $themeInput['font_family']
             : $defaultTheme['font_family'];
@@ -377,7 +448,7 @@ class LauncherLayout
             'border_radius' => self::clampInt($themeInput['border_radius'] ?? $defaultTheme['border_radius'], 0, 48),
             'glass_blur' => self::clampInt($themeInput['glass_blur'] ?? $defaultTheme['glass_blur'], 0, 32),
             'sidebar_bg' => self::sanitizeColor($themeInput['sidebar_bg'] ?? null, $defaultTheme['sidebar_bg']),
-            'sidebar_width' => self::clampInt($themeInput['sidebar_width'] ?? $defaultTheme['sidebar_width'], 56, 120),
+            'sidebar_width' => self::clampInt($themeInput['sidebar_width'] ?? $defaultTheme['sidebar_width'], 48, 140),
             'sidebar_position' => $sidebarPosition,
         ];
 
@@ -395,6 +466,13 @@ class LauncherLayout
         );
 
         $customPages = self::normalizeCustomPages(is_array($input['custom_pages'] ?? null) ? $input['custom_pages'] : []);
+
+        // Legacy v1 presets without explicit_nav used hidden auto-injected sidebar buttons;
+        // materialize them once as real editable buttons on Home so they show up on the canvas.
+        $isExplicitNav = (bool) ($input['explicit_nav'] ?? false);
+        if (!$isExplicitNav && !empty($customPages)) {
+            $homeElements = self::materializeLegacyPageButtons($homeElements, $customPages, $theme);
+        }
 
         // Validate internal page navigation targets against real custom page IDs
         $validPageIds = array_column($customPages, 'id');
@@ -421,7 +499,47 @@ class LauncherLayout
                 'login' => $loginElements,
             ],
             'custom_pages' => $customPages,
+            'explicit_nav' => true,
         ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $homeElements
+     * @param  array<int, array<string, mixed>>  $customPages
+     * @param  array<string, mixed>  $theme
+     * @return array<int, array<string, mixed>>
+     */
+    private static function materializeLegacyPageButtons(array $homeElements, array $customPages, array $theme): array
+    {
+        $referenced = [];
+        foreach ($homeElements as $el) {
+            $c = is_array($el['content'] ?? null) ? $el['content'] : [];
+            if (($el['type'] ?? '') === 'button' && ($c['action_type'] ?? '') === 'page' && !empty($c['action_target'])) {
+                $referenced[(string) $c['action_target']] = true;
+            }
+            if (($el['type'] ?? '') === 'dropdown' && is_array($c['menu_items'] ?? null)) {
+                foreach ($c['menu_items'] as $mi) {
+                    if (is_array($mi) && ($mi['action_type'] ?? '') === 'page' && !empty($mi['action_target'])) {
+                        $referenced[(string) $mi['action_target']] = true;
+                    }
+                }
+            }
+        }
+
+        $pos = $theme['sidebar_position'] ?? 'left';
+        $idx = 0;
+        foreach ($customPages as $page) {
+            $pid = (string) ($page['id'] ?? '');
+            if ($pid === '' || isset($referenced[$pid])) {
+                continue;
+            }
+            $x = $pos === 'right' ? 95.2 : ($pos === 'top' || $pos === 'bottom' ? (35 + $idx * 5) : 1.0);
+            $y = $pos === 'top' ? 4.8 : ($pos === 'bottom' ? 91.5 : (60 + $idx * 7.5));
+            $homeElements[] = self::makePageNavButton($pid, (string) ($page['title'] ?? 'Page'), (string) ($page['icon'] ?? 'file-text'), min(95.0, $x), min(92.0, $y), 18 + $idx);
+            $idx++;
+        }
+
+        return array_values($homeElements);
     }
 
     /**
@@ -539,7 +657,7 @@ class LauncherLayout
                     'text' => self::sanitizePlainText($raw['text'] ?? $def['text'], self::MAX_LABEL_LENGTH),
                     'layout' => self::normalizeLayout(is_array($raw['layout'] ?? null) ? $raw['layout'] : [], $def['layout'], true),
                     'style' => self::normalizeStyle(is_array($raw['style'] ?? null) ? $raw['style'] : []),
-                    'content' => self::normalizeContent(is_array($raw['content'] ?? null) ? $raw['content'] : [], 'system'),
+                    'content' => self::normalizeContent(is_array($raw['content'] ?? null) ? $raw['content'] : [], 'system', $def['content']),
                 ];
                 continue;
             }
@@ -646,9 +764,9 @@ class LauncherLayout
 
         return [
             'mode' => $mode,
-            'x' => self::clampFloat($input['x'] ?? $fallback['x'], 0.0, 95.0),
-            'y' => self::clampFloat($input['y'] ?? $fallback['y'], 0.0, 95.0),
-            'w' => self::clampFloat($input['w'] ?? $fallback['w'], 5.0, 100.0),
+            'x' => self::clampFloat($input['x'] ?? $fallback['x'], 0.0, 97.5),
+            'y' => self::clampFloat($input['y'] ?? $fallback['y'], 0.0, 97.0),
+            'w' => self::clampFloat($input['w'] ?? $fallback['w'], 2.5, 100.0),
             'h' => self::clampFloat($input['h'] ?? $fallback['h'], 3.0, 100.0),
             'z' => self::clampInt($input['z'] ?? $fallback['z'], 1, 100),
             'order' => self::clampInt($input['order'] ?? $fallback['order'], 0, 200),
@@ -695,9 +813,10 @@ class LauncherLayout
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array<string, string>
+     * @param  array<string, mixed>  $fallback
+     * @return array<string, mixed>
      */
-    private static function normalizeContent(array $input, string $type): array
+    private static function normalizeContent(array $input, string $type, array $fallback = []): array
     {
         $objectFit = in_array($input['object_fit'] ?? '', self::ALLOWED_OBJECT_FITS, true)
             ? (string) $input['object_fit']
@@ -732,6 +851,27 @@ class LauncherLayout
             $actionTarget = 'home';
         }
 
+        $rawIcon = isset($input['icon']) ? (string) $input['icon'] : (string) ($fallback['icon'] ?? '');
+        $icon = ($rawIcon === '' || in_array($rawIcon, self::ALLOWED_ICONS, true))
+            ? $rawIcon
+            : (string) ($fallback['icon'] ?? '');
+
+        $iconUrl = self::sanitizeUrl($input['icon_url'] ?? '');
+
+        $rawIconMode = isset($input['icon_mode']) ? (string) $input['icon_mode'] : (string) ($fallback['icon_mode'] ?? 'default');
+        $iconMode = in_array($rawIconMode, self::ALLOWED_ICON_MODES, true)
+            ? $rawIconMode
+            : 'default';
+
+        $rawMenuDir = (string) ($input['menu_dir'] ?? 'auto');
+        $menuDir = in_array($rawMenuDir, self::ALLOWED_DROPDOWN_DIRS, true)
+            ? $rawMenuDir
+            : 'auto';
+
+        $menuItems = ($type === 'dropdown' && is_array($input['menu_items'] ?? null))
+            ? self::normalizeMenuItems($input['menu_items'])
+            : [];
+
         return [
             'subtitle' => self::sanitizePlainText($input['subtitle'] ?? '', 300),
             'body' => self::sanitizePlainText($input['body'] ?? '', self::MAX_TEXT_LENGTH),
@@ -741,7 +881,64 @@ class LauncherLayout
             'video_kind' => $videoKind,
             'action_type' => $actionType,
             'action_target' => $actionTarget,
+            'icon' => $icon,
+            'icon_url' => $iconUrl,
+            'icon_mode' => $iconMode,
+            'menu_dir' => $menuDir,
+            'menu_items' => $menuItems,
         ];
+    }
+
+    /**
+     * @param  array<int, mixed>  $incoming
+     * @return array<int, array<string, string>>
+     */
+    private static function normalizeMenuItems(array $incoming): array
+    {
+        $items = [];
+        $seen = [];
+
+        foreach ($incoming as $raw) {
+            if (count($items) >= self::MAX_MENU_ITEMS || !is_array($raw)) {
+                continue;
+            }
+            $id = self::sanitizeId((string) ($raw['id'] ?? ''));
+            if ($id === '' || isset($seen[$id])) {
+                $id = 'mi_' . (count($items) + 1);
+                while (isset($seen[$id])) {
+                    $id .= '_x';
+                }
+            }
+            $seen[$id] = true;
+
+            $label = self::sanitizePlainText($raw['label'] ?? 'Lien', 80) ?: 'Lien';
+            $rawIcon = (string) ($raw['icon'] ?? '');
+            $icon = ($rawIcon === '' || in_array($rawIcon, self::ALLOWED_ICONS, true)) ? $rawIcon : '';
+            $iconUrl = self::sanitizeUrl($raw['icon_url'] ?? '');
+
+            $actionType = in_array($raw['action_type'] ?? '', self::ALLOWED_ACTION_TYPES, true)
+                ? (string) $raw['action_type']
+                : 'url';
+            $actionTarget = (string) ($raw['action_target'] ?? '');
+            if ($actionType === 'url') {
+                $actionTarget = self::sanitizeUrl($actionTarget);
+            } elseif ($actionType === 'page') {
+                $actionTarget = self::sanitizeId($actionTarget);
+            } else {
+                $actionTarget = 'home';
+            }
+
+            $items[] = [
+                'id' => $id,
+                'label' => $label,
+                'icon' => $icon,
+                'icon_url' => $iconUrl,
+                'action_type' => $actionType,
+                'action_target' => $actionTarget,
+            ];
+        }
+
+        return $items;
     }
 
     /**
@@ -756,6 +953,15 @@ class LauncherLayout
                     $el['content']['action_type'] = 'home';
                     $el['content']['action_target'] = 'home';
                 }
+            }
+            if (!empty($el['content']['menu_items']) && is_array($el['content']['menu_items'])) {
+                foreach ($el['content']['menu_items'] as &$mi) {
+                    if (($mi['action_type'] ?? '') === 'page' && !in_array($mi['action_target'] ?? '', $validPageIds, true)) {
+                        $mi['action_type'] = 'home';
+                        $mi['action_target'] = 'home';
+                    }
+                }
+                unset($mi);
             }
         }
         unset($el);

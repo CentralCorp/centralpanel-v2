@@ -117,7 +117,8 @@ class UiBuilderAndCurseForgeVersionsTest extends TestCase
         $this->assertTrue($homeById->has('settings_button'));
         $this->assertTrue($homeById->get('play_button')['visible']);
         $this->assertSame('LANCER', $homeById->get('play_button')['text']);
-        $this->assertSame(95, (int) $homeById->get('play_button')['layout']['x']);
+        $this->assertSame(97.5, (float) $homeById->get('play_button')['layout']['x']);
+        $this->assertSame(2.5, (float) $homeById->get('play_button')['layout']['w']);
         $this->assertFalse($homeById->has('xss_script'));
 
         $this->assertCount(1, $layout['custom_pages']);
@@ -126,6 +127,85 @@ class UiBuilderAndCurseForgeVersionsTest extends TestCase
         $this->assertSame('', $layout['custom_pages'][0]['elements'][0]['content']['url']);
         $this->assertSame('youtube', $layout['custom_pages'][0]['elements'][1]['content']['video_kind']);
         $this->assertSame('', $layout['custom_pages'][0]['elements'][2]['content']['url']);
+        // Legacy preset without explicit_nav materializes an editable page button on home
+        $this->assertTrue($layout['explicit_nav']);
+        $this->assertTrue($homeById->has('btn_page_rules'));
+        $this->assertSame('page', $homeById->get('btn_page_rules')['content']['action_type']);
+        $this->assertSame('page_rules', $homeById->get('btn_page_rules')['content']['action_target']);
+    }
+
+    public function test_ui_builder_supports_icons_dropdowns_no_sidebar_and_compact_buttons(): void
+    {
+        $this->actingAdmin();
+        OptionsUI::create(['accent_color' => '#00bd7a']);
+
+        $payload = [
+            'version' => 1,
+            'explicit_nav' => true,
+            'preset_name' => 'Studio v2',
+            'theme' => [
+                'sidebar_position' => 'none',
+                'sidebar_width' => 64,
+            ],
+            'elements' => [
+                'home' => [
+                    [
+                        'id' => 'play_button',
+                        'type' => 'system',
+                        'text' => 'Jouer',
+                        'layout' => ['mode' => 'free', 'x' => 44, 'y' => 50, 'w' => 3.5, 'h' => 6],
+                        'content' => ['icon' => 'sword', 'icon_url' => 'https://example.com/play.png', 'icon_mode' => 'both'],
+                    ],
+                    [
+                        'id' => 'menu_links',
+                        'type' => 'dropdown',
+                        'label' => 'Liens utiles',
+                        'text' => 'Liens',
+                        'layout' => ['mode' => 'free', 'x' => 10, 'y' => 10, 'w' => 12, 'h' => 7],
+                        'content' => [
+                            'icon' => 'menu',
+                            'icon_mode' => 'both',
+                            'menu_dir' => 'right',
+                            'menu_items' => [
+                                ['id' => 'site', 'label' => 'Site', 'icon' => 'globe', 'action_type' => 'url', 'action_target' => 'https://example.com'],
+                                ['id' => 'bad', 'label' => '<b>Bad</b>', 'icon' => 'bad_ico', 'action_type' => 'url', 'action_target' => 'javascript:alert(1)'],
+                                ['id' => 'gone_page', 'label' => 'Orphan', 'icon' => 'info', 'action_type' => 'page', 'action_target' => 'does_not_exist'],
+                            ],
+                        ],
+                    ],
+                ],
+                'login' => [],
+            ],
+            'custom_pages' => [
+                ['id' => 'rules', 'title' => 'Règles', 'icon' => 'book', 'elements' => []],
+            ],
+        ];
+
+        $res = $this->postJson(route('admin.ui-builder.save'), ['layout' => $payload]);
+        $res->assertOk();
+        $layout = $res->json('layout');
+
+        $this->assertSame('none', $layout['theme']['sidebar_position']);
+        $homeById = collect($layout['elements']['home'])->keyBy('id');
+        // explicit_nav=true respects user deleting/omitting page buttons
+        $this->assertFalse($homeById->has('btn_rules'));
+
+        $play = $homeById->get('play_button');
+        $this->assertSame(3.5, (float) $play['layout']['w']);
+        $this->assertSame('sword', $play['content']['icon']);
+        $this->assertSame('https://example.com/play.png', $play['content']['icon_url']);
+        $this->assertSame('both', $play['content']['icon_mode']);
+
+        $menu = $homeById->get('menu_links');
+        $this->assertSame('dropdown', $menu['type']);
+        $this->assertSame('right', $menu['content']['menu_dir']);
+        $items = $menu['content']['menu_items'];
+        $this->assertCount(3, $items);
+        $this->assertSame('https://example.com', $items[0]['action_target']);
+        $this->assertSame('Bad', $items[1]['label']);
+        $this->assertSame('', $items[1]['icon']);
+        $this->assertSame('', $items[1]['action_target']);
+        $this->assertSame('home', $items[2]['action_type']);
     }
 
     public function test_ui_builder_export_import_and_reset_cycle(): void
