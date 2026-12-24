@@ -55,7 +55,8 @@
             ['route' => 'admin.ignore', 'icon' => 'bi-slash-circle', 'label' => __('messages.sidebar.ignore'), 'match' => 'admin.ignore*'],
         ],
         __('messages.sidebar.interface') => [
-            ['route' => 'admin.ui', 'icon' => 'bi-window-sidebar', 'label' => __('messages.sidebar.ui'), 'match' => 'admin.ui*'],
+            ['route' => 'admin.ui', 'icon' => 'bi-window-sidebar', 'label' => __('messages.sidebar.ui'), 'match' => 'admin.ui'],
+            ['route' => 'admin.ui-builder', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.ui_builder'), 'match' => 'admin.ui-builder*'],
             ['route' => 'admin.bg', 'icon' => 'bi-image', 'label' => __('messages.sidebar.background'), 'match' => 'admin.bg*'],
             ['route' => 'admin.news', 'icon' => 'bi-newspaper', 'label' => __('messages.sidebar.news'), 'match' => 'admin.news*'],
         ],

@@ -9,6 +9,8 @@ Route::prefix('admin/curseforge')->middleware('auth')->name('admin.curseforge')-
     Route::get('/installed', [AdminCurseForgeController::class, 'installed'])->name('.installed');
     Route::get('/search/mods', [AdminCurseForgeController::class, 'searchMods'])->name('.search.mods');
     Route::get('/search/modpacks', [AdminCurseForgeController::class, 'searchModpacks'])->name('.search.modpacks');
+    Route::get('/mods/{modId}/files', [AdminCurseForgeController::class, 'listModFiles'])->name('.mods.files')->whereNumber('modId');
+    Route::get('/modpacks/{modpackId}/files', [AdminCurseForgeController::class, 'listModpackFiles'])->name('.modpacks.files')->whereNumber('modpackId');
     Route::post('/mods/install', [AdminCurseForgeController::class, 'installMod'])->name('.mods.install');
     Route::post('/modpacks/prepare', [AdminCurseForgeController::class, 'prepareModpack'])->name('.modpacks.prepare');
     Route::post('/modpacks/install-batch', [AdminCurseForgeController::class, 'installModpackBatch'])->name('.modpacks.install-batch');

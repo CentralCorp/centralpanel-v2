@@ -286,6 +286,27 @@
         </div>
     </div>
 </div>
+
+{{-- Manual Compatible Version Picker Modal --}}
+<div class="modal fade" id="cfVersionModal" tabindex="-1" aria-labelledby="cfVersionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cfVersionModalLabel">Versions compatibles</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('messages.common.close') }}"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Par défaut, la dernière version compatible est sélectionnée automatiquement. Choisissez une version précise ci-dessous si vous souhaitez installer une autre révision compatible avec <strong>{{ $mcVersion ?? '?' }}</strong> ({{ $loaderSupported ? ucfirst($resolvedLoader) : '?' }}).
+                </p>
+                <div id="cf-version-modal-body"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ __('messages.common.close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -488,6 +509,9 @@
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             ${updateBtn}
+                            <button type="button" class="btn btn-outline-secondary btn-sm cf-pick-version-btn" data-kind="modpack" data-id="${pack.curseforge_modpack_id}" data-existing-id="${pack.id}" data-name="${escapeHtml(pack.name)}">
+                                <i class="bi bi-list-ul me-1"></i>Versions
+                            </button>
                             <button type="button" class="btn btn-outline-danger btn-sm cf-delete-modpack-btn" data-id="${pack.id}" data-name="${escapeHtml(pack.name)}">
                                 <i class="bi bi-trash"></i> ${escapeHtml(I18N.delete_btn)}
                             </button>
@@ -537,6 +561,9 @@
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             ${updateBtn}
+                            <button type="button" class="btn btn-outline-secondary btn-sm cf-pick-version-btn" data-kind="mod" data-id="${mod.curseforge_mod_id}" data-existing-id="${mod.id}" data-name="${escapeHtml(mod.name)}">
+                                <i class="bi bi-list-ul me-1"></i>Versions
+                            </button>
                             <button type="button" class="btn btn-outline-danger btn-sm cf-delete-mod-btn" data-id="${mod.id}" data-name="${escapeHtml(mod.name)}">
                                 <i class="bi bi-trash"></i> ${escapeHtml(I18N.delete_btn)}
                             </button>
@@ -642,14 +669,24 @@
                                 <span class="small text-muted text-truncate">
                                     ${item.compatible_file ? escapeHtml(item.compatible_file.display_name) : escapeHtml(I18N.no_compatible_version)}
                                 </span>
-                                <button type="button"
-                                    class="btn btn-sm ${canInstall ? 'btn-primary' : 'btn-secondary'} ${btnClass}"
-                                    data-id="${item.id}"
-                                    data-file-id="${fileId}"
-                                    data-name="${escapeHtml(item.name)}"
-                                    ${canInstall ? '' : 'disabled'}>
-                                    <i class="bi bi-download me-1"></i> ${escapeHtml(btnLabel)}
-                                </button>
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                    ${canInstall ? `<button type="button"
+                                        class="btn btn-sm btn-outline-secondary cf-pick-version-btn"
+                                        data-kind="${type}"
+                                        data-id="${item.id}"
+                                        data-name="${escapeHtml(item.name)}"
+                                        title="Choisir une version compatible">
+                                        <i class="bi bi-list-ul"></i>
+                                    </button>` : ''}
+                                    <button type="button"
+                                        class="btn btn-sm ${canInstall ? 'btn-primary' : 'btn-secondary'} ${btnClass}"
+                                        data-id="${item.id}"
+                                        data-file-id="${fileId}"
+                                        data-name="${escapeHtml(item.name)}"
+                                        ${canInstall ? '' : 'disabled'}>
+                                        <i class="bi bi-download me-1"></i> ${escapeHtml(btnLabel)}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1039,8 +1076,144 @@
             } finally {
                 reconcileBtn.disabled = false;
             }
+            return;
+        }
+
+        const pickVerBtn = e.target.closest('.cf-pick-version-btn');
+        if (pickVerBtn) {
+            await openVersionPicker(
+                pickVerBtn.dataset.kind,
+                Number(pickVerBtn.dataset.id),
+                pickVerBtn.dataset.name || '',
+                pickVerBtn.dataset.existingId ? Number(pickVerBtn.dataset.existingId) : null
+            );
+            return;
+        }
+
+        const installPickedBtn = e.target.closest('.cf-install-picked-version-btn');
+        if (installPickedBtn) {
+            const kind = installPickedBtn.dataset.kind;
+            const projectId = Number(installPickedBtn.dataset.projectId);
+            const fileId = Number(installPickedBtn.dataset.fileId);
+            const projectName = installPickedBtn.dataset.name || '';
+            const existingId = installPickedBtn.dataset.existingId ? Number(installPickedBtn.dataset.existingId) : null;
+
+            const modalEl = document.getElementById('cfVersionModal');
+            if (modalEl && window.bootstrap?.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+
+            if (kind === 'modpack') {
+                installPickedBtn.disabled = true;
+                try {
+                    const res = await runChunkedModpackFlow({
+                        modpackId: existingId ? 0 : projectId,
+                        fileId,
+                        existingModpackId: existingId,
+                        packName: projectName,
+                    });
+                    showFeedback(res.message, 'success');
+                    await refreshInstalled();
+                } catch (err) {
+                    showFeedback(err.message, 'danger');
+                } finally {
+                    hideProgressUI();
+                    installPickedBtn.disabled = false;
+                }
+            } else {
+                installPickedBtn.disabled = true;
+                try {
+                    const url = existingId
+                        ? `${routes.updateModBase}/${existingId}/update`
+                        : routes.installMod;
+                    const payload = existingId
+                        ? { file_id: fileId }
+                        : { mod_id: projectId, file_id: fileId };
+                    const res = await apiRequest(url, {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                    });
+                    showFeedback(res.message, 'success');
+                    await refreshInstalled();
+                } catch (err) {
+                    showFeedback(err.message, 'danger');
+                } finally {
+                    installPickedBtn.disabled = false;
+                }
+            }
         }
     });
+
+    async function openVersionPicker(kind, projectId, projectName, existingId = null) {
+        const modalEl = document.getElementById('cfVersionModal');
+        const titleEl = document.getElementById('cfVersionModalLabel');
+        const bodyEl = document.getElementById('cf-version-modal-body');
+        if (!modalEl || !bodyEl) return;
+
+        titleEl.textContent = `Versions compatibles — ${projectName}`;
+        bodyEl.innerHTML = `<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Chargement des versions compatibles...</div>`;
+
+        if (window.bootstrap?.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        const endpoint = kind === 'modpack'
+            ? `${routes.modpacksBase}/${projectId}/files`
+            : `${routes.updateModBase}/${projectId}/files`;
+
+        try {
+            const res = await apiRequest(endpoint);
+            const files = Array.isArray(res.files) ? res.files : [];
+            if (files.length === 0) {
+                bodyEl.innerHTML = `<div class="alert alert-warning mb-0">${escapeHtml(I18N.no_compatible_version)}</div>`;
+                return;
+            }
+
+            const rows = files.map(file => {
+                const rt = file.release_type || 'release';
+                const rtBadge = rt === 'release'
+                    ? 'bg-success-subtle text-success-emphasis'
+                    : rt === 'beta'
+                        ? 'bg-warning-subtle text-warning-emphasis'
+                        : 'bg-secondary-subtle text-secondary-emphasis';
+                const defaultBadge = file.is_default
+                    ? `<span class="badge bg-primary ms-1">Défaut (Dernière compatible)</span>`
+                    : '';
+                const dateStr = file.file_date ? new Date(file.file_date).toLocaleDateString() : '';
+                const sizeStr = file.file_length ? formatSize(file.file_length) : '';
+
+                return `
+                    <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-break">
+                                ${escapeHtml(file.display_name || file.file_name)}
+                                <span class="badge ${rtBadge} ms-1 text-uppercase">${escapeHtml(rt)}</span>
+                                ${defaultBadge}
+                            </div>
+                            <div class="small text-muted">
+                                <code>${escapeHtml(file.file_name)}</code>
+                                ${dateStr ? ' &middot; ' + escapeHtml(dateStr) : ''}
+                                ${sizeStr ? ' &middot; ' + escapeHtml(sizeStr) : ''}
+                            </div>
+                        </div>
+                        <button type="button"
+                            class="btn btn-sm ${file.is_default ? 'btn-primary' : 'btn-outline-primary'} cf-install-picked-version-btn flex-shrink-0"
+                            data-kind="${escapeHtml(kind)}"
+                            data-project-id="${projectId}"
+                            data-existing-id="${existingId || ''}"
+                            data-file-id="${file.id}"
+                            data-name="${escapeHtml(projectName)}">
+                            <i class="bi bi-download me-1"></i>Installer
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            bodyEl.innerHTML = `<div class="list-group list-group-flush">${rows}</div>`;
+        } catch (err) {
+            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(err.message)}</div>`;
+        }
+    }
 
     renderInstalled();
 })();

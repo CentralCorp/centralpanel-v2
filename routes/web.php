@@ -92,6 +92,12 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     Route::get('/ui', [AdminUIController::class, 'show'])->name('admin.ui');
     Route::post('/ui/update', [AdminUIController::class, 'update'])->name('admin.ui.update');
 
+    Route::get('/ui-builder', [App\Http\Controllers\AdminUiBuilderController::class, 'index'])->name('admin.ui-builder');
+    Route::post('/ui-builder/save', [App\Http\Controllers\AdminUiBuilderController::class, 'save'])->name('admin.ui-builder.save');
+    Route::post('/ui-builder/reset', [App\Http\Controllers\AdminUiBuilderController::class, 'reset'])->name('admin.ui-builder.reset');
+    Route::get('/ui-builder/export', [App\Http\Controllers\AdminUiBuilderController::class, 'export'])->name('admin.ui-builder.export');
+    Route::post('/ui-builder/import', [App\Http\Controllers\AdminUiBuilderController::class, 'import'])->name('admin.ui-builder.import');
+
     Route::get('/whitelist', [AdminWhitelistController::class, 'index'])->name('admin.whitelist');
     Route::post('/whitelist', [AdminWhitelistController::class, 'store'])->name('admin.whitelist.store');
     Route::get('/whitelist/fetch-users', [AdminWhitelistController::class, 'fetchUsers'])->name('admin.whitelist.fetchUsers');

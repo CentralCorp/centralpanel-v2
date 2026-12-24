@@ -21,6 +21,7 @@ class OptionsUI extends Model
         'splash',
         'splash_author',
         'accent_color',
+        'launcher_layout_json',
     ];
 
     protected $casts = [

@@ -132,6 +132,41 @@ class AdminCurseForgeController extends Controller
         }
     }
 
+    public function listModFiles(int $modId): JsonResponse
+    {
+        return $this->respondWithCompatibleFiles($modId);
+    }
+
+    public function listModpackFiles(int $modpackId): JsonResponse
+    {
+        return $this->respondWithCompatibleFiles($modpackId);
+    }
+
+    private function respondWithCompatibleFiles(int $projectId): JsonResponse
+    {
+        $activeInstance = ActiveInstance::current();
+        $mcVersion = $this->curseForge->resolveInstanceMcVersion($activeInstance);
+        $loader = $this->curseForge->resolveInstanceLoader($activeInstance);
+
+        try {
+            $files = $this->curseForge->listCompatibleFiles($projectId, $mcVersion, $loader, 50);
+
+            return response()->json([
+                'status' => 'ok',
+                'project_id' => $projectId,
+                'mc_version' => $mcVersion,
+                'loader' => $loader,
+                'default_file_id' => $files[0]['id'] ?? null,
+                'files' => $files,
+            ]);
+        } catch (CurseForgeException $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], $e->statusCode());
+        }
+    }
+
     public function installMod(Request $request): JsonResponse
     {
         $validated = $request->validate([

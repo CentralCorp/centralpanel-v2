@@ -501,6 +501,99 @@ class CurseForgeService
     }
 
     /**
+     * List all strictly compatible files for a CurseForge mod or modpack, sorted newest first.
+     * The first item is flagged as default/latest compatible.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listCompatibleFiles(int $modId, ?string $mcVersion, ?string $loader, int $pageSize = 50): array
+    {
+        $cleanVersion = trim((string) $mcVersion);
+        $normalizedLoader = $this->normalizeLoader($loader);
+        if ($cleanVersion === '' || $normalizedLoader === null) {
+            return [];
+        }
+
+        $safePageSize = max(1, min(50, $pageSize));
+
+        $response = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}/files", [
+            'gameVersion' => $cleanVersion,
+            'modLoaderType' => self::LOADER_MAP[$normalizedLoader],
+            'pageSize' => $safePageSize,
+        ]);
+
+        $payload = $this->decodeResponse($response, "Impossible de récupérer les versions du projet #{$modId}.");
+        $files = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+
+        $compatible = [];
+        foreach ($files as $file) {
+            if (is_array($file) && $this->isFileCompatible($file, $cleanVersion, $normalizedLoader)) {
+                $compatible[] = $file;
+            }
+        }
+
+        // Fallback for older Forge releases where CurseForge omits explicit modLoaderType tags
+        if ($compatible === [] && $normalizedLoader === 'forge') {
+            $fallbackResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}/files", [
+                'gameVersion' => $cleanVersion,
+                'pageSize' => $safePageSize,
+            ]);
+            if ($fallbackResponse->successful()) {
+                $fallbackPayload = $fallbackResponse->json();
+                $fallbackFiles = is_array($fallbackPayload['data'] ?? null) ? $fallbackPayload['data'] : [];
+                foreach ($fallbackFiles as $file) {
+                    if (is_array($file) && $this->isFileCompatible($file, $cleanVersion, $normalizedLoader)) {
+                        $compatible[] = $file;
+                    }
+                }
+            }
+        }
+
+        // Deduplicate by file id
+        $unique = [];
+        foreach ($compatible as $file) {
+            $id = (int) ($file['id'] ?? 0);
+            if ($id > 0 && !isset($unique[$id])) {
+                $unique[$id] = $file;
+            }
+        }
+        $compatible = array_values($unique);
+
+        usort($compatible, static function (array $a, array $b): int {
+            $dateA = strtotime((string) ($a['fileDate'] ?? '')) ?: 0;
+            $dateB = strtotime((string) ($b['fileDate'] ?? '')) ?: 0;
+            if ($dateA !== $dateB) {
+                return $dateB <=> $dateA;
+            }
+
+            return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+        });
+
+        $result = [];
+        foreach ($compatible as $index => $file) {
+            $releaseTypeId = (int) ($file['releaseType'] ?? 1);
+            $releaseType = match ($releaseTypeId) {
+                1 => 'release',
+                2 => 'beta',
+                default => 'alpha',
+            };
+            $summary = $this->formatFileSummary($file);
+            $summary['release_type'] = $releaseType;
+            $summary['release_type_id'] = $releaseTypeId;
+            $summary['file_length'] = (int) ($file['fileLength'] ?? 0);
+            $summary['game_versions'] = array_values(array_filter(
+                is_array($file['gameVersions'] ?? null) ? $file['gameVersions'] : [],
+                'is_string'
+            ));
+            $summary['is_latest_compatible'] = $index === 0;
+            $summary['is_default'] = $index === 0;
+            $result[] = $summary;
+        }
+
+        return $result;
+    }
+
+    /**
      * Resolve download URL for a CurseForge file, with official Edge CDN fallback when downloadUrl is null.
      *
      * @param  array<string, mixed>  $file
