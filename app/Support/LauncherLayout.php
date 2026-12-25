@@ -343,12 +343,13 @@ class LauncherLayout
     private static function defaultLoginElements(): array
     {
         return [
-            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 36.7, 13.0, 26.6, 17.5, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 31.0, 26.6, 24.0, 10, 1, 'left')),
-            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 56.5, 26.6, 7.2, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
-            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 67.5, 26.6, 7.8, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
-            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 77.2, 26.6, 3.6, 12, 4, 'center')),
-            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 81.2, 26.6, 3.6, 12, 5, 'center')),
+            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 36.7, 10.5, 26.6, 15.5, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 27.0, 26.6, 22.0, 10, 1, 'left')),
+            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 50.5, 26.6, 6.8, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
+            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 61.5, 26.6, 6.8, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 70.2, 26.6, 3.4, 12, 4, 'center')),
+            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 73.8, 26.6, 3.4, 12, 5, 'center')),
+            self::systemElement('login_cancel_btn', 'Bouton Annuler', true, false, '', self::makeLayout('default', 42.5, 78.8, 15.0, 4.4, 12, 6, 'center')),
         ];
     }
 

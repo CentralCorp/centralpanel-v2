@@ -317,7 +317,7 @@
             accounts: 'Comptes',
             add_account: 'Ajouter un compte',
             ram_settings: 'RAM',
-            ram_detailed_info: 'Définition de la RAM allouée à votre jeu. Une quantité plus importante améliore les performances, mais évitez de dépasser 50% de la RAM totale de votre PC.\n\n- RAM Maximale : Recommandé 3 Go si vous avez plus de 8 Go, 2 Go si 4 Go ou moins.\n- RAM Minimale : Recommandé 1 Go (ne pas dépasser 3 Go).',
+            ram_detailed_info: 'Définition de la RAM allouée à votre jeu, une quantité plus importante augmentera les performances de votre jeu.\n A noter qu\'il faut éviter de mettre une trop grande quantité sinon cela peut provoquer des pertes de performances sur vos autres applications.\n\n**- RAM Maximale :** Indique la quantité totale de RAM allouée à votre jeu. Il est recommandé de ne pas dépasser 50% de la quantité totale de RAM présente sur votre PC afin qu\'il puisse fonctionner correctement. Si votre ordinateur a plus de 8Go de RAM, nous vous recommandons d\'allouer 3Go. Si votre ordinateur a 4Go ou moins, n\'allouez pas plus de 2Go.\n\n**- RAM Minimale :** Indique la quantité minimale de RAM allouée au démarrage de votre jeu. Il est recommandé de ne pas mettre plus de 3Go pour cette valeur. La valeur typique est de 1Go.',
             total_ram: 'RAM Totale',
             free_ram: 'RAM Disponible',
             ram_unit: 'Go',
@@ -326,7 +326,7 @@
             close_all: 'Fermer le jeu si le launcher est fermé.',
             open_launcher: 'Garder le launcher ouvert après le démarrage du jeu.',
             optional_mods: 'Mods',
-            mods_detailed_info: 'Les mods présents dans cette fenêtre sont optionnels : vous pouvez choisir de les activer ou de les désactiver pour votre jeu.\n\nUn mod marqué « Recommandé » améliore votre expérience de jeu.',
+            mods_detailed_info: 'Explications : Les mods présents dans cette fenêtre sont dits "optionnels", ce qui veut dire qu\'ils ne sont pas obligatoires pour vous connecter au serveur et que vous pouvez choisir de lancer votre jeu avec ou non. Lorsque la case est cochée, cela signifie que le mod sera bien lancé avec le jeu. Sinon, cela veut dire qu\'il est désactivé et que ce mod ne sera pas lancé avec le reste de votre jeu.\n\nSi un mod est marqué comme "recommandé", cela signifie que les développeurs pensent qu\'il est mieux pour votre expérience de jeu que vous le possédiez. Faites défiler la liste pour voir tous les mods optionnels disponibles.',
             no_optional_mods: 'Aucun mod optionnel configuré pour cette instance.',
             recommended: 'Recommandé',
             skin: 'Skin',
@@ -365,7 +365,7 @@
             accounts: 'Accounts',
             add_account: 'Add an account',
             ram_settings: 'RAM',
-            ram_detailed_info: 'Definition of the RAM allocated to your game. Allocating more RAM can improve performance, but avoid allocating too much for your other applications.\n\n- Maximum RAM: Do not exceed 50% of total RAM. Recommended 3GB if >8GB, 2GB if <=4GB.\n- Minimum RAM: Typical value is 1GB (max 3GB recommended).',
+            ram_detailed_info: 'Definition of the RAM allocated to your game. Allocating more RAM can improve your game\'s performance.\n Note that allocating too much RAM can cause performance issues for your other applications.\n\n**- Maximum RAM:** Indicates the total amount of RAM allocated to your game. It is recommended not to exceed 50% of the total RAM available on your PC to ensure proper functioning. If your computer has more than 8GB of RAM, we recommend allocating 3GB. If your computer has 4GB or less, do not allocate more than 2GB.\n\n**- Minimum RAM:** Indicates the minimum amount of RAM allocated when starting your game. It is recommended not to allocate more than 3GB for this value. The typical value is 1GB.',
             total_ram: 'Total RAM',
             free_ram: 'Free RAM',
             ram_unit: 'GB',
@@ -374,7 +374,7 @@
             close_all: 'Close the game if the launcher is closed.',
             open_launcher: 'Keep the launcher open after the game starts.',
             optional_mods: 'Optional Mods',
-            mods_detailed_info: 'Explanation: The mods listed in this window are considered "optional", so you can choose to launch your game with or without them.\n\nIf a mod is marked as "recommended", developers believe it improves your experience.',
+            mods_detailed_info: 'Explanation: The mods listed in this window are considered "optional," meaning they are not required to connect to the server, and you can choose to launch your game with or without them. When the box is checked, it means the mod will be launched with the game. Otherwise, it means the mod is disabled and will not be launched with the rest of your game.\n\nIf a mod is marked as "recommended," it means the developers believe it is better for your gaming experience to have it. Scroll through the list to see all the optional mods available.',
             no_optional_mods: 'No optional mods configured for this instance.',
             recommended: 'Recommended',
             skin: 'Skin',
@@ -395,6 +395,127 @@
             maintenance_active: 'Maintenance in progress.',
         },
     };
+
+    const MULTILINE_RICH_KEYS = new Set([
+        'ram_detailed_info',
+        'mods_detailed_info',
+        'ram_info',
+        'mods_info',
+        'language_desc',
+        'microsoft_auth_subtitle',
+        'no_optional_mods',
+    ]);
+
+    function appendSafeRichText(container, raw) {
+        if (!container) return;
+        container.textContent = '';
+        const src = String(raw ?? '')
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/?(?:b|strong)>/gi, '**')
+            .replace(/<\/?(?:i|em)>/gi, '*')
+            .replace(/<\/?u>/gi, '__')
+            .replace(/<\/?(?:s|del|strike)>/gi, '~~')
+            .replace(/<[^>]*>/g, '');
+
+        const lines = src.split('\n');
+        const tokenRe = /(\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*)/g;
+
+        lines.forEach((line, lineIdx) => {
+            if (lineIdx > 0) container.appendChild(document.createElement('br'));
+            let last = 0;
+            let match;
+            tokenRe.lastIndex = 0;
+            while ((match = tokenRe.exec(line)) !== null) {
+                if (match.index > last) {
+                    container.appendChild(document.createTextNode(line.slice(last, match.index)));
+                }
+                const tok = match[0];
+                let node;
+                if (tok.startsWith('**') && tok.endsWith('**')) {
+                    node = document.createElement('strong');
+                    node.textContent = tok.slice(2, -2);
+                } else if (tok.startsWith('__') && tok.endsWith('__')) {
+                    node = document.createElement('u');
+                    node.textContent = tok.slice(2, -2);
+                } else if (tok.startsWith('~~') && tok.endsWith('~~')) {
+                    node = document.createElement('s');
+                    node.textContent = tok.slice(2, -2);
+                } else {
+                    node = document.createElement('em');
+                    node.textContent = tok.slice(1, -1);
+                }
+                container.appendChild(node);
+                last = match.index + tok.length;
+            }
+            if (last < line.length) {
+                container.appendChild(document.createTextNode(line.slice(last)));
+            }
+        });
+    }
+
+    function createUserDeleteSvg(sizePx) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', String(sizePx));
+        svg.setAttribute('height', String(sizePx));
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const add = (tag, attrs) => {
+            const n = document.createElementNS(NS, tag);
+            Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, String(v)));
+            svg.appendChild(n);
+        };
+        add('path', { d: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2' });
+        add('circle', { cx: 8.5, cy: 7, r: 4 });
+        add('line', { x1: 18, y1: 8, x2: 23, y2: 13 });
+        add('line', { x1: 23, y1: 8, x2: 18, y2: 13 });
+        return svg;
+    }
+
+    function createRichTextareaField(value, placeholder, rows, onInput) {
+        const ta = el('textarea', {
+            className: 'form-control form-control-sm',
+            rows: String(rows || 5),
+            placeholder: placeholder || '',
+            style: { resize: 'vertical', fontFamily: 'inherit', fontSize: '0.8rem', lineHeight: '1.45' },
+            oninput: (e) => onInput(e.target.value),
+        }, [document.createTextNode(value || '')]);
+
+        const wrapSelection = (before, after, insertIfEmpty) => {
+            const start = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? ta.value.length;
+            const selected = ta.value.slice(start, end) || insertIfEmpty || '';
+            const next = ta.value.slice(0, start) + before + selected + after + ta.value.slice(end);
+            ta.value = next;
+            ta.focus();
+            ta.setSelectionRange(start + before.length, start + before.length + selected.length);
+            onInput(ta.value);
+        };
+
+        const mkBtn = (label, title, styleObj, onclick) => el('button', {
+            type: 'button',
+            className: 'btn btn-sm btn-outline-secondary py-0 px-2',
+            title,
+            style: { fontSize: '0.72rem', lineHeight: '1.5', ...styleObj },
+            textContent: label,
+            onclick,
+        });
+
+        const toolbar = el('div', { className: 'd-flex flex-wrap gap-1 mb-1' }, [
+            mkBtn('B', 'Bold (**text**)', { fontWeight: '800' }, () => wrapSelection('**', '**', 'text')),
+            mkBtn('I', 'Italic (*text*)', { fontStyle: 'italic' }, () => wrapSelection('*', '*', 'text')),
+            mkBtn('U', 'Underline (__text__)', { textDecoration: 'underline' }, () => wrapSelection('__', '__', 'text')),
+            mkBtn('S', 'Strike (~~text~~)', { textDecoration: 'line-through' }, () => wrapSelection('~~', '~~', 'text')),
+            mkBtn('•', 'Bullet item', {}, () => wrapSelection('\n- ', '', 'item')),
+            mkBtn('↵', 'New line', {}, () => wrapSelection('\n', '', '')),
+        ]);
+
+        return el('div', {}, [toolbar, ta]);
+    }
 
     const LAUNCHER_STRING_GROUPS = [
         { title: 'Login', keys: ['connect', 'username', 'password', 'login_btn', 'or_divider', 'microsoft_login', 'continue_with_microsoft', 'microsoft_auth_subtitle', 'forgot_password', 'no_account', 'cancel'] },
@@ -505,6 +626,7 @@
         settings_add_account_btn: () => lStr('add_account'),
         login_forgot_link: () => lStr('forgot_password'),
         login_register_link: () => lStr('no_account'),
+        login_cancel_btn: () => lStr('cancel'),
         settings_ram_title: () => lStr('ram_settings'),
         settings_ram_info: () => lStr('ram_detailed_info'),
         settings_launch_title: () => lStr('launcher_loading'),
@@ -678,7 +800,7 @@
             btn.style.height = `${Math.round(26 * s)}px`;
         });
         const cardW = Math.min(420, vp.w - 40);
-        const cardH = Math.min(560, vp.h - 56);
+        const cardH = Math.min(580, vp.h - 56);
         canvasLoginCard.style.width = `${(cardW / vp.w) * 100}%`;
         canvasLoginCard.style.height = `${(cardH / vp.h) * 100}%`;
         canvasLoginCard.style.borderRadius = `${Math.round(24 * s)}px`;
@@ -705,17 +827,18 @@
 
         if (state.activePageId === 'login') {
             const cardW = Math.min(420, vp.w - 40);
-            const cardH = Math.min(560, vp.h - 56);
+            const cardH = Math.min(580, vp.h - 56);
             const cx = (vp.w - cardW) / 2;
             const cy = dragbar + (vp.h - dragbar - cardH) / 2;
-            const innerW = cardW - 80;
-            const ix = cx + 40;
-            if (itemId === 'login_header') return pct(ix, cy + 32, innerW, 122);
-            if (itemId === 'login_azuriom_form') return pct(ix, cy + 162, innerW, 174);
-            if (itemId === 'login_button') return pct(ix, cy + 344, innerW, 52);
-            if (itemId === 'login_microsoft_section') return pct(ix, cy + 422, innerW, 54);
-            if (itemId === 'login_forgot_link') return pct(ix, cy + 488, innerW, 24);
-            if (itemId === 'login_register_link') return pct(ix, cy + 516, innerW, 24);
+            const innerW = cardW - 72;
+            const ix = cx + 36;
+            if (itemId === 'login_header') return pct(ix, cy + 24, innerW, 104);
+            if (itemId === 'login_azuriom_form') return pct(ix, cy + 136, innerW, 160);
+            if (itemId === 'login_button') return pct(ix, cy + 304, innerW, 48);
+            if (itemId === 'login_microsoft_section') return pct(ix, cy + 382, innerW, 48);
+            if (itemId === 'login_forgot_link') return pct(ix, cy + 446, innerW, 24);
+            if (itemId === 'login_register_link') return pct(ix, cy + 474, innerW, 24);
+            if (itemId === 'login_cancel_btn') return pct(cx + (cardW - 160) / 2, cy + 510, 160, 32);
         }
 
         if (state.activePageId === 'settings') {
@@ -1657,6 +1780,14 @@
             box.appendChild(el('span', { textContent: txt }));
             return box;
         }
+        if (item.id === 'login_cancel_btn') {
+            box.style.background = s.bg || 'transparent';
+            box.style.color = s.color || 'rgba(255,255,255,0.52)';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13.5) * scale))}px`;
+            box.style.fontWeight = '500';
+            box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || lStr('cancel') }));
+            return box;
+        }
         if (item.id === 'settings_sidebar') {
             box.style.background = s.bg || 'rgba(10, 10, 12, 0.7)';
             box.style.borderRight = `1px solid ${s.border_color || 'rgba(255,255,255,0.06)'}`;
@@ -1679,6 +1810,8 @@
             box.style.color = s.color || 'rgba(255,255,255,0.75)';
             box.style.fontWeight = '600';
             box.style.fontSize = `${Math.max(9, Math.round((s.font_size || 15) * scale))}px`;
+            box.style.justifyContent = 'center';
+            box.style.alignItems = 'center';
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
@@ -1739,14 +1872,13 @@
                 ]),
                 el('div', {
                     style: {
-                        width: `${Math.round(38 * scale)}px`, height: `${Math.round(38 * scale)}px`,
+                        width: `${Math.round(40 * scale)}px`, height: `${Math.round(40 * scale)}px`,
                         borderRadius: `${Math.round(10 * scale)}px`,
-                        background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)',
+                        background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
                         color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: `${Math.round(14 * scale)}px`, fontWeight: '700',
+                        flexShrink: '0',
                     },
-                    textContent: '×',
-                }),
+                }, [createUserDeleteSvg(Math.round(19 * scale))]),
             ]);
             box.appendChild(mkAccountCard('Riptiaz', 'Azuriom', 'bc3f5da2-2869-4c8f-a18e-6b25f7361655', true));
             return box;
@@ -1760,8 +1892,9 @@
             box.style.justifyContent = 'flex-start';
             box.style.alignItems = 'flex-start';
             box.style.overflow = 'hidden';
-            box.style.whiteSpace = 'pre-line';
-            box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]() }));
+            const richHolder = el('div', { style: { width: '100%' } });
+            appendSafeRichText(richHolder, getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]());
+            box.appendChild(richHolder);
             return box;
         }
         if (item.id === 'settings_ram_slider') {
@@ -2132,7 +2265,7 @@
         if (state.activePageId === 'login' && state.previewAuthMode === 'both') {
             canvasSurface.appendChild(el('div', {
                 style: {
-                    position: 'absolute', left: '36.7%', width: '26.6%', top: '64.9%',
+                    position: 'absolute', left: '36.7%', width: '26.6%', top: '58.6%',
                     display: 'flex', alignItems: 'center', gap: `${Math.round(10 * scale)}px`,
                     pointerEvents: 'none', zIndex: '4',
                     fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600',
@@ -2270,6 +2403,10 @@
                     if (subTxt) {
                         inner.appendChild(el('span', { style: { opacity: '0.8', fontSize: '0.86em' }, textContent: subTxt }));
                     }
+                } else if (item.type === 'text') {
+                    const holder = el('div', { style: { width: '100%' } });
+                    appendSafeRichText(holder, getLocText(item, 'text', 'text_i18n') || systemLabel(item));
+                    inner.appendChild(holder);
                 } else {
                     inner.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || systemLabel(item) }));
                 }
@@ -2662,20 +2799,15 @@
                 matchingKeys.forEach((k) => {
                     const defVal = defaultsDict[k] || LAUNCHER_STRING_DEFAULTS.en[k] || k;
                     const curVal = typeof currentOverrides[k] === 'string' ? currentOverrides[k] : '';
-                    const isLong = defVal.length > 75 || defVal.includes('\n');
+                    const isLong = MULTILINE_RICH_KEYS.has(k) || defVal.length > 75 || defVal.includes('\n');
                     const inputEl = isLong
-                        ? el('textarea', {
-                            className: 'form-control form-control-sm',
-                            rows: '3',
-                            placeholder: defVal,
-                            oninput: (e) => {
-                                const map = ensureStringsMap();
-                                if (e.target.value.trim()) map[k] = e.target.value;
-                                else delete map[k];
-                                state.dirty = true;
-                                renderCanvas();
-                            },
-                        }, [document.createTextNode(curVal)])
+                        ? createRichTextareaField(curVal, defVal, defVal.length > 250 ? 6 : 3, (val) => {
+                            const map = ensureStringsMap();
+                            if (val.trim()) map[k] = val;
+                            else delete map[k];
+                            state.dirty = true;
+                            renderCanvas();
+                        })
                         : el('input', {
                             type: 'text',
                             className: 'form-control form-control-sm',
@@ -2756,13 +2888,24 @@
         const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
         const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
         if (!hideTextInput) {
-            rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, el('input', {
-                type: 'text',
-                className: 'form-control form-control-sm',
-                value: getLocText(item, 'text', 'text_i18n'),
-                placeholder: DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder'),
-                oninput: (e) => { setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
-            })));
+            const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.type === 'text';
+            const defPlaceholder = DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder');
+            if (useRichEditor) {
+                rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, createRichTextareaField(
+                    getLocText(item, 'text', 'text_i18n'),
+                    defPlaceholder,
+                    item.type === 'text' ? 4 : 6,
+                    (val) => { setLocText(item, 'text', 'text_i18n', val); renderCanvas(); }
+                )));
+            } else {
+                rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, el('input', {
+                    type: 'text',
+                    className: 'form-control form-control-sm',
+                    value: getLocText(item, 'text', 'text_i18n'),
+                    placeholder: defPlaceholder,
+                    oninput: (e) => { setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
+                })));
+            }
         }
 
         // Hover Tooltip input available for ALL elements (except pure backdrop)!
@@ -2819,7 +2962,12 @@
             rightBody.appendChild(field(tr('labels.video_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: c.url || '', placeholder: 'https://www.youtube.com/watch?v=...', onchange: (e) => { pushHistory(); c.url = e.target.value; renderCanvas(); } })));
         } else if (item.type === 'card') {
             rightBody.appendChild(field(tr('labels.subtitle'), el('input', { type: 'text', className: 'form-control form-control-sm', value: getLocText(c, 'subtitle', 'subtitle_i18n'), oninput: (e) => { setLocText(c, 'subtitle', 'subtitle_i18n', e.target.value); renderCanvas(); } })));
-            rightBody.appendChild(field(tr('labels.body_text'), el('textarea', { className: 'form-control form-control-sm', rows: '3', oninput: (e) => { setLocText(c, 'body', 'body_i18n', e.target.value); } }, [document.createTextNode(getLocText(c, 'body', 'body_i18n'))])));
+            rightBody.appendChild(field(tr('labels.body_text'), createRichTextareaField(
+                getLocText(c, 'body', 'body_i18n'),
+                '',
+                4,
+                (val) => { setLocText(c, 'body', 'body_i18n', val); renderCanvas(); }
+            )));
         } else if (item.type === 'button') {
             rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.click_action') }));
             rightBody.appendChild(field(tr('labels.action'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.action_type = e.target.value; renderRightPanel(); } }, [

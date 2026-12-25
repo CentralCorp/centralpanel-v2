@@ -350,6 +350,7 @@ return [
         'home_navbar' => 'Barre de navigation',
         'login_forgot_link' => 'Lien Mot de passe oublié',
         'login_register_link' => 'Lien Pas de compte ?',
+        'login_cancel_btn' => 'Bouton Annuler',
         'settings_lang_tab' => 'Onglet Langue',
         'settings_ram_title' => 'Titre RAM',
         'settings_ram_info' => 'Texte info RAM',

@@ -141,7 +141,9 @@ class ApiController extends Controller
                     $ui ? (string) ($ui->splash ?? '') : '',
                     $ui ? (string) ($ui->splash_author ?? '') : ''
                 ),
-                'azauth' => $general ? $general->azuriom_url : null,
+                'azauth' => $general && $general->azuriom_url ? rtrim($general->azuriom_url, '/') : null,
+                'register_url' => $general && $general->azuriom_url ? rtrim($general->azuriom_url, '/') . '/user/register' : null,
+                'password_reset_url' => $general && $general->azuriom_url ? rtrim($general->azuriom_url, '/') . '/user/password/reset' : null,
                 'rpc_activation' => $rpc ? (bool) $rpc->rpc_activation : true,
                 'rpc_id' => $rpc ? $rpc->rpc_id : '114425717056158109',
                 'rpc_details' => $rpc ? $rpc->rpc_details : 'Dans le launcher',
