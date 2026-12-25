@@ -1212,15 +1212,35 @@
         const showText = mode === 'text' || mode === 'both' || !showIcon;
         const textValue = item.text || (item.type === 'system' ? defaultText : (item.label || tr('mocks.button_default')));
 
-        const baseFont = s.font_size || (isSaveTab ? 12 : (isSettingsTab ? 12.5 : 13));
+        const isAddAcc = item.id === 'settings_add_account_btn';
+        const isLoginBtn = item.id === 'login_button';
+        const isMsBtn = item.id === 'login_microsoft_section';
+        const isCancelBtn = item.id === 'login_cancel_btn';
+        const isSmallHomeBtn = item.id === 'settings_button' || item.id === 'instance_selector';
+
+        const defaultFont = isSaveTab ? 12
+            : (isSettingsTab ? 12.5
+                : (isLoginBtn ? 14
+                    : (isMsBtn ? 13.5
+                        : (isCancelBtn ? 12.5
+                            : (isAddAcc ? 13
+                                : (isSmallHomeBtn ? 12 : 13))))));
+        const defaultWeight = isSaveTab ? '600'
+            : (isSettingsTab ? '500'
+                : (isCancelBtn ? '500'
+                    : (isMsBtn || isAddAcc || isSmallHomeBtn ? '600' : '700')));
+        const baseFont = s.font_size || defaultFont;
         const iconSize = Math.max(10, Math.round((s.font_size ? s.font_size * 1.1 : (isSettingsTab ? 15 : 19)) * scaleFactor));
         const wrap = el('div', { className: `cc-preview-btn${isSettingsTab ? ' is-single-line' : ''}` });
         wrap.style.fontSize = `${Math.max(8, Math.round(baseFont * scaleFactor))}px`;
-        wrap.style.fontWeight = s.font_weight || (isSaveTab ? '600' : (isSettingsTab ? '500' : '700'));
+        wrap.style.fontWeight = s.font_weight || defaultWeight;
         if (isSettingsTab) {
             wrap.style.gap = `${Math.max(3, Math.round((isSaveTab ? 6 : 7) * scaleFactor))}px`;
             wrap.style.padding = `0 ${Math.max(4, Math.round((isSaveTab ? 8 : 10) * scaleFactor))}px`;
             if (!isSaveTab) wrap.style.justifyContent = 'flex-start';
+        } else {
+            wrap.style.gap = `${Math.max(3, Math.round(6 * scaleFactor))}px`;
+            wrap.style.padding = `${Math.max(2, Math.round(4 * scaleFactor))}px ${Math.max(4, Math.round((isLoginBtn || isMsBtn ? 10 : 8) * scaleFactor))}px`;
         }
 
         if (showIcon) {
