@@ -95,6 +95,7 @@
             <div class="cc-builder-panel-tabs">
                 <button type="button" class="cc-builder-panel-tab active" data-right-tab="element"><i class="bi bi-sliders me-1"></i>{{ __('ui_builder.tabs.element') }}</button>
                 <button type="button" class="cc-builder-panel-tab" data-right-tab="theme"><i class="bi bi-droplet me-1"></i>{{ __('ui_builder.tabs.theme') }}</button>
+                <button type="button" class="cc-builder-panel-tab" data-right-tab="texts"><i class="bi bi-translate me-1"></i>{{ __('ui_builder.tabs.texts') }}</button>
             </div>
             <div class="cc-builder-panel-body" id="cc-right-body"></div>
         </aside>

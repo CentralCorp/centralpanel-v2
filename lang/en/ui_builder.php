@@ -7,6 +7,7 @@ return [
         'presets' => 'Presets',
         'element' => 'Element',
         'theme' => 'Theme',
+        'texts' => 'Texts',
     ],
     'toolbar' => [
         'undo' => 'Undo (Ctrl+Z)',
@@ -45,6 +46,7 @@ return [
         'languages' => 'Languages & translations',
         'settings_category' => 'Settings category',
         'login_auth_preview' => 'Authentication mode preview',
+        'launcher_texts' => 'Launcher texts & translations',
 
     ],
     'labels' => [
@@ -162,6 +164,10 @@ return [
         'popover_show_dot' => 'Show active dot',
         'protected_hint' => 'Essential element: you can edit its style, icon, and position, but not delete it.',
         'add_static_note' => '100% static and secure: no scripts or raw HTML allowed.',
+        'texts_hint' => 'Override any native launcher text for the selected language. Leave empty to use the built-in translation.',
+        'texts_select_lang' => 'Editing language',
+        'texts_reset' => 'Reset',
+        'texts_search' => 'Filter texts...',
         'color_placeholder' => 'default / #hex / rgba()',
         'preview_fidelity' => 'True preview :w×:h — Bar: :pos',
         'bar_none_short' => 'None (free)',

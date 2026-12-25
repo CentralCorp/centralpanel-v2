@@ -297,30 +297,221 @@
         return item.content;
     }
 
+    const LAUNCHER_STRING_DEFAULTS = {
+        fr: {
+            connect: 'Connectez vous',
+            username: 'Pseudo',
+            password: 'Mot de passe',
+            login_btn: 'Se connecter',
+            or_divider: 'OU',
+            microsoft_login: 'Se connecter avec Microsoft',
+            continue_with_microsoft: 'Continuer avec Microsoft',
+            microsoft_auth_subtitle: 'Connectez-vous avec votre compte officiel Minecraft / Xbox Game Pass.',
+            forgot_password: 'Mot de passe oublié ?',
+            no_account: 'Pas de compte ?',
+            cancel: 'Annuler',
+            play: 'Jouer',
+            settings: 'Paramètres',
+            instances: 'Instances',
+            select_instance: 'Sélectionner une instance',
+            accounts: 'Comptes',
+            add_account: 'Ajouter un compte',
+            ram_settings: 'RAM',
+            ram_detailed_info: 'Définition de la RAM allouée à votre jeu. Une quantité plus importante améliore les performances, mais évitez de dépasser 50% de la RAM totale de votre PC.\n\n- RAM Maximale : Recommandé 3 Go si vous avez plus de 8 Go, 2 Go si 4 Go ou moins.\n- RAM Minimale : Recommandé 1 Go (ne pas dépasser 3 Go).',
+            total_ram: 'RAM Totale',
+            free_ram: 'RAM Disponible',
+            ram_unit: 'Go',
+            launcher_loading: 'Lancement',
+            close_launcher: 'Fermer le launcher après le démarrage du jeu.',
+            close_all: 'Fermer le jeu si le launcher est fermé.',
+            open_launcher: 'Garder le launcher ouvert après le démarrage du jeu.',
+            optional_mods: 'Mods',
+            mods_detailed_info: 'Les mods présents dans cette fenêtre sont optionnels : vous pouvez choisir de les activer ou de les désactiver pour votre jeu.\n\nUn mod marqué « Recommandé » améliore votre expérience de jeu.',
+            no_optional_mods: 'Aucun mod optionnel configuré pour cette instance.',
+            recommended: 'Recommandé',
+            skin: 'Skin',
+            skin_of: 'Skin de',
+            skin_drag_rotate: 'Glissez pour pivoter l\'aperçu 3D',
+            skin_model_classic: 'Classique (4px)',
+            skin_model_slim: 'Fin / Alex (3px)',
+            dropzone_drag: 'Glissez votre skin ici',
+            dropzone_click: 'ou cliquez pour choisir',
+            dropzone_requirements: 'PNG • 64x64 pixels',
+            official_capes: 'Capes officielles',
+            language: 'Langue',
+            language_desc: 'Choisissez la langue du launcher (automatique selon votre PC par défaut).',
+            save: 'Sauvegarder',
+            welcome_message: 'Bienvenue dans le launcher CentralCorp',
+            developed_by: 'Développé par CentralCorp',
+            checking_updates: 'Recherche de mise à jour',
+            maintenance_active: 'Maintenance en cours.',
+        },
+        en: {
+            connect: 'Connect',
+            username: 'Username',
+            password: 'Password',
+            login_btn: 'Sign in',
+            or_divider: 'OR',
+            microsoft_login: 'Sign in with Microsoft',
+            continue_with_microsoft: 'Continue with Microsoft',
+            microsoft_auth_subtitle: 'Sign in with your official Minecraft / Xbox Game Pass account.',
+            forgot_password: 'Forgot password?',
+            no_account: 'No account?',
+            cancel: 'Cancel',
+            play: 'Play',
+            settings: 'Settings',
+            instances: 'Instances',
+            select_instance: 'Select an instance',
+            accounts: 'Accounts',
+            add_account: 'Add an account',
+            ram_settings: 'RAM',
+            ram_detailed_info: 'Definition of the RAM allocated to your game. Allocating more RAM can improve performance, but avoid allocating too much for your other applications.\n\n- Maximum RAM: Do not exceed 50% of total RAM. Recommended 3GB if >8GB, 2GB if <=4GB.\n- Minimum RAM: Typical value is 1GB (max 3GB recommended).',
+            total_ram: 'Total RAM',
+            free_ram: 'Free RAM',
+            ram_unit: 'GB',
+            launcher_loading: 'Launch',
+            close_launcher: 'Close the launcher after the game starts.',
+            close_all: 'Close the game if the launcher is closed.',
+            open_launcher: 'Keep the launcher open after the game starts.',
+            optional_mods: 'Optional Mods',
+            mods_detailed_info: 'Explanation: The mods listed in this window are considered "optional", so you can choose to launch your game with or without them.\n\nIf a mod is marked as "recommended", developers believe it improves your experience.',
+            no_optional_mods: 'No optional mods configured for this instance.',
+            recommended: 'Recommended',
+            skin: 'Skin',
+            skin_of: 'Skin of',
+            skin_drag_rotate: 'Drag to rotate 3D preview',
+            skin_model_classic: 'Classic (4px)',
+            skin_model_slim: 'Slim / Alex (3px)',
+            dropzone_drag: 'Drop your skin here',
+            dropzone_click: 'or click to choose',
+            dropzone_requirements: 'PNG • 64x64 pixels',
+            official_capes: 'Official Capes',
+            language: 'Language',
+            language_desc: 'Choose the launcher language (automatic from your PC by default).',
+            save: 'Save',
+            welcome_message: 'Welcome to the CentralCorp Launcher',
+            developed_by: 'Developed by CentralCorp',
+            checking_updates: 'Checking for updates',
+            maintenance_active: 'Maintenance in progress.',
+        },
+    };
+
+    const LAUNCHER_STRING_GROUPS = [
+        { title: 'Login', keys: ['connect', 'username', 'password', 'login_btn', 'or_divider', 'microsoft_login', 'continue_with_microsoft', 'microsoft_auth_subtitle', 'forgot_password', 'no_account', 'cancel'] },
+        { title: 'Home & Splash', keys: ['play', 'settings', 'instances', 'select_instance', 'maintenance_active', 'welcome_message', 'developed_by', 'checking_updates'] },
+        { title: 'Settings — Tabs', keys: ['accounts', 'ram_settings', 'launcher_loading', 'optional_mods', 'skin', 'language', 'save'] },
+        { title: 'Settings — Accounts', keys: ['add_account'] },
+        { title: 'Settings — RAM', keys: ['ram_detailed_info', 'total_ram', 'free_ram', 'ram_unit'] },
+        { title: 'Settings — Launch', keys: ['close_launcher', 'close_all', 'open_launcher'] },
+        { title: 'Settings — Mods', keys: ['mods_detailed_info', 'no_optional_mods', 'recommended'] },
+        { title: 'Settings — Skin', keys: ['skin_of', 'skin_drag_rotate', 'skin_model_classic', 'skin_model_slim', 'dropzone_drag', 'dropzone_click', 'dropzone_requirements', 'official_capes'] },
+        { title: 'Settings — Language', keys: ['language_desc'] },
+    ];
+
+    function activePreviewLang() {
+        const raw = String(state.editLang || (state.layout?.default_language !== 'auto' ? state.layout?.default_language : '') || CONFIG.locale || 'en').toLowerCase();
+        return raw || 'en';
+    }
+
+    function lStr(key) {
+        const lang = activePreviewLang();
+        const short = lang.split('-')[0];
+        const map = state.layout?.launcher_strings;
+        if (map && typeof map === 'object') {
+            if (map[lang] && typeof map[lang][key] === 'string' && map[lang][key].trim()) return map[lang][key];
+            if (map[short] && typeof map[short][key] === 'string' && map[short][key].trim()) return map[short][key];
+        }
+        const dict = LAUNCHER_STRING_DEFAULTS[short] || LAUNCHER_STRING_DEFAULTS.en;
+        return dict[key] || LAUNCHER_STRING_DEFAULTS.en[key] || key;
+    }
+
+    function createPixelAvatarSvg(sizePx) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 8 8');
+        svg.setAttribute('width', String(sizePx));
+        svg.setAttribute('height', String(sizePx));
+        svg.style.borderRadius = `${Math.max(4, Math.round(sizePx * 0.2))}px`;
+        svg.style.flexShrink = '0';
+        const addRect = (x, y, w, h, fill) => {
+            const r = document.createElementNS(NS, 'rect');
+            r.setAttribute('x', String(x)); r.setAttribute('y', String(y));
+            r.setAttribute('width', String(w)); r.setAttribute('height', String(h));
+            r.setAttribute('fill', fill);
+            svg.appendChild(r);
+        };
+        addRect(0, 0, 8, 8, '#c69c6d');
+        addRect(0, 0, 8, 2, '#4a321f');
+        addRect(0, 2, 1, 1, '#4a321f');
+        addRect(7, 2, 1, 1, '#4a321f');
+        addRect(1, 3, 6, 1, '#111111');
+        addRect(0, 3, 1, 1, '#333333');
+        addRect(7, 3, 1, 1, '#333333');
+        addRect(2, 5, 4, 3, '#6b492c');
+        addRect(3, 5, 2, 1, '#d9b38c');
+        return svg;
+    }
+
+    function createSteveBodySvg(heightPx) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 16 32');
+        svg.setAttribute('height', String(heightPx));
+        svg.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.45))';
+        const addRect = (x, y, w, h, fill) => {
+            const r = document.createElementNS(NS, 'rect');
+            r.setAttribute('x', String(x)); r.setAttribute('y', String(y));
+            r.setAttribute('width', String(w)); r.setAttribute('height', String(h));
+            r.setAttribute('fill', fill);
+            svg.appendChild(r);
+        };
+        // Head
+        addRect(4, 0, 8, 8, '#c69c6d');
+        addRect(4, 0, 8, 2, '#4a321f');
+        addRect(5, 3, 6, 1.5, '#111111');
+        addRect(6, 5, 4, 3, '#6b492c');
+        addRect(7, 5, 2, 1, '#d9b38c');
+        // Torso & jacket
+        addRect(4, 8, 8, 12, '#e5e7eb');
+        addRect(4, 8, 3, 12, '#2d2d30');
+        addRect(9, 8, 3, 12, '#2d2d30');
+        // Arms
+        addRect(0, 8, 4, 12, '#35353a');
+        addRect(0, 18, 4, 2, '#c69c6d');
+        addRect(12, 8, 4, 12, '#35353a');
+        addRect(12, 18, 4, 2, '#c69c6d');
+        // Legs
+        addRect(4, 20, 4, 10, '#2563eb');
+        addRect(8, 20, 4, 10, '#1d4ed8');
+        addRect(4, 30, 4, 2, '#52525b');
+        addRect(8, 30, 4, 2, '#52525b');
+        return svg;
+    }
+
     const DEFAULT_SYSTEM_MOCK_TEXT = {
-        play_button: () => tr('mocks.play'),
-        settings_button: () => tr('mocks.settings'),
-        instance_selector: () => tr('mocks.instances'),
-        login_header: () => tr('mocks.login'),
-        login_button: () => tr('mocks.connect'),
-        login_microsoft_section: () => tr('mocks.microsoft'),
-        settings_accounts_tab: () => tr('mocks.accounts'),
-        settings_ram_tab: () => tr('mocks.ram'),
-        settings_launch_tab: () => tr('mocks.launch'),
-        settings_mods_tab: () => tr('mocks.mods'),
-        settings_skin_tab: () => tr('mocks.skin'),
-        settings_lang_tab: () => tr('mocks.language'),
-        settings_save_tab: () => tr('mocks.save'),
-        settings_add_account_btn: () => tr('mocks.add_account'),
-        login_forgot_link: () => tr('mocks.forgot_password'),
-        login_register_link: () => tr('mocks.no_account'),
-        settings_ram_title: () => tr('mocks.ram'),
-        settings_ram_info: () => tr('mocks.ram_info'),
-        settings_launch_title: () => tr('mocks.launch'),
-        settings_mods_title: () => tr('mocks.mods'),
-        settings_mods_info: () => tr('mocks.mods_info'),
-        settings_skin_title: () => tr('mocks.skin'),
-        settings_lang_title: () => tr('mocks.language'),
+        play_button: () => lStr('play'),
+        settings_button: () => lStr('settings'),
+        instance_selector: () => lStr('instances'),
+        login_header: () => lStr('connect'),
+        login_button: () => lStr('login_btn'),
+        login_microsoft_section: () => (state.previewAuthMode === 'microsoft' ? lStr('microsoft_login') : lStr('continue_with_microsoft')),
+        settings_accounts_tab: () => lStr('accounts'),
+        settings_ram_tab: () => lStr('ram_settings'),
+        settings_launch_tab: () => lStr('launcher_loading'),
+        settings_mods_tab: () => lStr('optional_mods'),
+        settings_skin_tab: () => lStr('skin'),
+        settings_lang_tab: () => lStr('language'),
+        settings_save_tab: () => lStr('save'),
+        settings_add_account_btn: () => lStr('add_account'),
+        login_forgot_link: () => lStr('forgot_password'),
+        login_register_link: () => lStr('no_account'),
+        settings_ram_title: () => lStr('ram_settings'),
+        settings_ram_info: () => lStr('ram_detailed_info'),
+        settings_launch_title: () => lStr('launcher_loading'),
+        settings_mods_title: () => lStr('optional_mods'),
+        settings_mods_info: () => lStr('mods_detailed_info'),
+        settings_skin_title: () => `${lStr('skin_of')} Riptiaz`,
+        settings_lang_title: () => lStr('language'),
     };
 
     const SETTINGS_CATEGORIES = ['accounts', 'ram', 'launch', 'mods', 'skin', 'lang'];
@@ -487,7 +678,7 @@
             btn.style.height = `${Math.round(26 * s)}px`;
         });
         const cardW = Math.min(420, vp.w - 40);
-        const cardH = Math.min(540, vp.h - 56);
+        const cardH = Math.min(560, vp.h - 56);
         canvasLoginCard.style.width = `${(cardW / vp.w) * 100}%`;
         canvasLoginCard.style.height = `${(cardH / vp.h) * 100}%`;
         canvasLoginCard.style.borderRadius = `${Math.round(24 * s)}px`;
@@ -514,53 +705,69 @@
 
         if (state.activePageId === 'login') {
             const cardW = Math.min(420, vp.w - 40);
-            const cardH = Math.min(540, vp.h - 56);
+            const cardH = Math.min(560, vp.h - 56);
             const cx = (vp.w - cardW) / 2;
             const cy = dragbar + (vp.h - dragbar - cardH) / 2;
             const innerW = cardW - 80;
             const ix = cx + 40;
-            if (itemId === 'login_header') return pct(ix, cy + 28, innerW, 92);
-            if (itemId === 'login_azuriom_form') return pct(ix, cy + 132, innerW, 172);
-            if (itemId === 'login_button') return pct(ix, cy + 314, innerW, 48);
-            if (itemId === 'login_microsoft_section') return pct(ix, cy + 374, innerW, 74);
-            if (itemId === 'login_forgot_link') return pct(ix, cy + 464, innerW / 2 - 6, 30);
-            if (itemId === 'login_register_link') return pct(ix + innerW / 2 + 6, cy + 464, innerW / 2 - 6, 30);
+            if (itemId === 'login_header') return pct(ix, cy + 32, innerW, 122);
+            if (itemId === 'login_azuriom_form') return pct(ix, cy + 162, innerW, 174);
+            if (itemId === 'login_button') return pct(ix, cy + 344, innerW, 52);
+            if (itemId === 'login_microsoft_section') return pct(ix, cy + 422, innerW, 54);
+            if (itemId === 'login_forgot_link') return pct(ix, cy + 488, innerW, 24);
+            if (itemId === 'login_register_link') return pct(ix, cy + 516, innerW, 24);
         }
 
         if (state.activePageId === 'settings') {
             const sbW = 160;
             if (itemId === 'settings_sidebar') return pct(0, dragbar, sbW, vp.h - dragbar);
-            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 40, sbW - 24, 42);
-            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 92, sbW - 24, 42);
-            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 144, sbW - 24, 42);
-            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 196, sbW - 24, 42);
-            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 248, sbW - 24, 42);
-            if (itemId === 'settings_lang_tab') return pct(12, dragbar + 300, sbW - 24, 42);
-            if (itemId === 'settings_save_tab') return pct(12, vp.h - 62, sbW - 24, 44);
-            const areaX = sbW + 30;
-            const areaW = Math.min(900, vp.w - sbW - 60);
-            if (itemId === 'settings_add_account_btn') return pct(areaX + areaW / 2 - 120, dragbar + 40, 240, 44);
-            if (itemId === 'settings_accounts_panel') return pct(areaX, dragbar + 100, areaW, vp.h - dragbar - 130);
-            if (itemId === 'settings_ram_title') return pct(areaX, dragbar + 60, areaW, 48);
-            if (itemId === 'settings_ram_info') return pct(areaX + 24, dragbar + 120, areaW - 48, 62);
-            if (itemId === 'settings_ram_slider') return pct(areaX + 40, dragbar + 198, areaW - 80, 74);
-            if (itemId === 'settings_ram_stats') return pct(areaX + 40, dragbar + 286, areaW - 80, 72);
-            if (itemId === 'settings_ram_panel') return pct(areaX, dragbar + 48, areaW, 340);
-            if (itemId === 'settings_launch_title') return pct(areaX, dragbar + 70, areaW, 48);
-            if (itemId === 'settings_launch_options') return pct(areaX + 40, dragbar + 136, areaW - 80, 175);
-            if (itemId === 'settings_launch_panel') return pct(areaX, dragbar + 54, areaW, 290);
-            if (itemId === 'settings_mods_title') return pct(areaX, dragbar + 60, areaW, 48);
-            if (itemId === 'settings_mods_info') return pct(areaX + 24, dragbar + 118, areaW - 48, 56);
-            if (itemId === 'settings_mods_list') return pct(areaX + 24, dragbar + 186, areaW - 48, 300);
-            if (itemId === 'settings_mods_panel') return pct(areaX, dragbar + 48, areaW, 460);
-            if (itemId === 'settings_skin_title') return pct(areaX, dragbar + 56, areaW, 48);
-            if (itemId === 'settings_skin_viewer') return pct(areaX + 24, dragbar + 120, areaW * 0.45, 290);
-            if (itemId === 'settings_skin_dropzone') return pct(areaX + areaW * 0.52, dragbar + 140, areaW * 0.43, 240);
-            if (itemId === 'settings_capes_section') return pct(areaX + 24, dragbar + 426, areaW - 48, 108);
-            if (itemId === 'settings_skin_panel') return pct(areaX, dragbar + 44, areaW, 510);
-            if (itemId === 'settings_lang_title') return pct(areaX, dragbar + 84, areaW, 48);
-            if (itemId === 'settings_lang_selector') return pct(areaX + areaW / 2 - 220, dragbar + 152, 440, 128);
-            if (itemId === 'settings_lang_panel') return pct(areaX, dragbar + 60, areaW, 280);
+            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 64, sbW - 24, 44);
+            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 120, sbW - 24, 44);
+            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 176, sbW - 24, 44);
+            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 232, sbW - 24, 44);
+            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 288, sbW - 24, 44);
+            if (itemId === 'settings_lang_tab') return pct(12, dragbar + 344, sbW - 24, 44);
+            if (itemId === 'settings_save_tab') return pct(12, vp.h - 64, sbW - 24, 44);
+
+            const contentCenterX = sbW + (vp.w - sbW) / 2;
+            const accW = Math.min(500, vp.w - sbW - 80);
+            if (itemId === 'settings_add_account_btn') return pct(contentCenterX - accW / 2, dragbar + 68, accW, 50);
+            if (itemId === 'settings_accounts_panel') return pct(contentCenterX - accW / 2, dragbar + 138, accW, 380);
+
+            const ramW = Math.min(600, vp.w - sbW - 80);
+            const ramX = contentCenterX - ramW / 2;
+            if (itemId === 'settings_ram_title') return pct(ramX, dragbar + 54, ramW, 36);
+            if (itemId === 'settings_ram_panel') return pct(ramX, dragbar + 104, ramW, 430);
+            if (itemId === 'settings_ram_info') return pct(ramX + 24, dragbar + 126, ramW - 48, 224);
+            if (itemId === 'settings_ram_slider') return pct(ramX + 55, dragbar + 366, ramW - 110, 66);
+            if (itemId === 'settings_ram_stats') return pct(ramX + 55, dragbar + 448, ramW - 110, 56);
+
+            const launchW = Math.min(600, vp.w - sbW - 80);
+            const launchX = contentCenterX - launchW / 2;
+            if (itemId === 'settings_launch_title') return pct(launchX, dragbar + 84, launchW, 36);
+            if (itemId === 'settings_launch_panel') return pct(launchX, dragbar + 70, launchW, 240);
+            if (itemId === 'settings_launch_options') return pct(launchX + 30, dragbar + 138, launchW - 60, 148);
+
+            const modsW = Math.min(700, vp.w - sbW - 80);
+            const modsX = contentCenterX - modsW / 2;
+            if (itemId === 'settings_mods_title') return pct(modsX, dragbar + 52, modsW, 36);
+            if (itemId === 'settings_mods_panel') return pct(modsX, dragbar + 102, modsW, 456);
+            if (itemId === 'settings_mods_info') return pct(modsX + 20, dragbar + 120, modsW - 40, 148);
+            if (itemId === 'settings_mods_list') return pct(modsX + 20, dragbar + 284, modsW - 40, 250);
+
+            const skinW = Math.min(700, vp.w - sbW - 80);
+            const skinX = contentCenterX - skinW / 2;
+            if (itemId === 'settings_skin_title') return pct(skinX, dragbar + 48, skinW, 36);
+            if (itemId === 'settings_skin_panel') return pct(skinX, dragbar + 36, skinW, 560);
+            if (itemId === 'settings_skin_viewer') return pct(contentCenterX - 282, dragbar + 106, 319, 326);
+            if (itemId === 'settings_skin_dropzone') return pct(contentCenterX + 62, dragbar + 132, 220, 200);
+            if (itemId === 'settings_capes_section') return pct(contentCenterX - 330, dragbar + 462, 660, 112);
+
+            const langW = Math.min(480, vp.w - sbW - 80);
+            const langX = contentCenterX - langW / 2;
+            if (itemId === 'settings_lang_title') return pct(langX, dragbar + 84, langW, 36);
+            if (itemId === 'settings_lang_panel') return pct(langX, dragbar + 68, langW, 250);
+            if (itemId === 'settings_lang_selector') return pct(langX, dragbar + 138, langW, 148);
         }
 
         let mX = 0;
@@ -1374,150 +1581,409 @@
             ]));
             return box;
         }
+        const accent = theme.accent_color || '#00bd7a';
+        const unit = lStr('ram_unit');
         if (item.id === 'login_header') {
-            box.appendChild(renderButtonContent(item, scale * 1.15));
+            box.style.gap = `${Math.round(10 * scale)}px`;
+            box.style.color = s.color || theme.text_primary || '#f0f0f2';
+            const c = item.content || {};
+            if (state.previewAuthMode === 'microsoft' && (!c.icon || c.icon === 'default')) {
+                const msHero = createSvgIcon('microsoft', Math.round(52 * scale));
+                if (msHero) box.appendChild(msHero);
+            } else {
+                const iconEl = createSvgIcon(c.icon && c.icon !== 'none' ? c.icon : 'user', Math.round(48 * scale));
+                if (iconEl) {
+                    iconEl.style.color = s.color || accent;
+                    iconEl.style.filter = `drop-shadow(0 ${Math.round(4 * scale)}px ${Math.round(12 * scale)}px ${accent}66)`;
+                    box.appendChild(iconEl);
+                }
+            }
+            box.appendChild(el('span', {
+                style: {
+                    fontSize: `${Math.max(12, Math.round((s.font_size || 26) * scale))}px`,
+                    fontWeight: s.font_weight || '700',
+                    color: s.color || '#ffffff',
+                    letterSpacing: '-0.3px',
+                },
+                textContent: getLocText(item, 'text', 'text_i18n') || lStr('connect'),
+            }));
             return box;
         }
         if (item.id === 'login_azuriom_form') {
-            box.style.gap = `${Math.round(8 * scale)}px`;
-            box.style.padding = `${Math.round(6 * scale)}px`;
-            const mkInput = (lbl) => el('div', {
-                style: { width: '100%', padding: `${Math.round(9 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(10 * scale)}px`, background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.12)', fontSize: `${Math.max(8, Math.round(11 * scale))}px`, color: 'rgba(255,255,255,0.55)', textAlign: 'left' },
-                textContent: lbl,
-            });
-            box.appendChild(mkInput(tr('mocks.email')));
-            box.appendChild(mkInput('••••••••'));
+            box.style.gap = `${Math.round(14 * scale)}px`;
+            box.style.padding = `${Math.round(2 * scale)}px 0`;
+            box.style.justifyContent = 'center';
+            const mkField = (lbl) => el('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', gap: `${Math.round(6 * scale)}px`, textAlign: 'left' } }, [
+                el('span', {
+                    style: { fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600', letterSpacing: '0.8px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.62)' },
+                    textContent: lbl,
+                }),
+                el('div', {
+                    style: { width: '100%', height: `${Math.max(24, Math.round(48 * scale))}px`, borderRadius: `${Math.round(14 * scale)}px`, background: 'rgba(0,0,0,0.32)', border: '1px solid rgba(255,255,255,0.1)', boxSizing: 'border-box' },
+                }),
+            ]);
+            box.appendChild(mkField(lStr('username')));
+            box.appendChild(mkField(lStr('password')));
             return box;
         }
-        if (item.id === 'login_button' || item.id === 'settings_save_tab' || item.id === 'settings_add_account_btn') {
-            box.style.background = s.bg || theme.accent_color || '#00bd7a';
-            box.style.color = s.color || '#ffffff';
+        if (item.id === 'login_button') {
+            box.style.background = s.bg || `linear-gradient(180deg, ${accent} 0%, ${accent}dd 100%)`;
+            box.style.color = s.color || '#0a0a0a';
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
+            box.style.fontWeight = s.font_weight || '700';
+            box.style.letterSpacing = '1px';
+            box.style.textTransform = 'uppercase';
+            box.style.fontSize = `${Math.max(9, Math.round((s.font_size || 15) * scale))}px`;
+            box.style.boxShadow = `0 ${Math.round(6 * scale)}px ${Math.round(18 * scale)}px ${accent}55`;
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
         if (item.id === 'login_microsoft_section') {
-            box.style.background = s.bg || 'rgba(255,255,255,0.08)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.16)'}`;
+            box.style.background = s.bg || (state.previewAuthMode === 'microsoft' ? 'linear-gradient(180deg, #0078d4 0%, #005a9e 100%)' : 'rgba(255,255,255,0.06)');
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.14)'}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
             box.style.color = s.color || '#ffffff';
+            box.style.fontWeight = '600';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 14) * scale))}px`;
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
         if (item.id === 'login_forgot_link' || item.id === 'login_register_link') {
             box.style.background = s.bg || 'transparent';
-            box.style.color = s.color || theme.accent_color || '#00bd7a';
-            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 12) * scale))}px`;
-            box.style.textDecoration = 'underline';
+            box.style.color = s.color || 'rgba(255,255,255,0.62)';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scale))}px`;
+            box.style.fontWeight = '500';
             const txt = getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]();
             box.appendChild(el('span', { textContent: txt }));
             return box;
         }
         if (item.id === 'settings_sidebar') {
-            box.style.background = s.bg || 'rgba(10, 10, 12, 0.72)';
-            box.style.borderRight = `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}`;
+            box.style.background = s.bg || 'rgba(10, 10, 12, 0.7)';
+            box.style.borderRight = `1px solid ${s.border_color || 'rgba(255,255,255,0.06)'}`;
+            return box;
+        }
+        if (item.id === 'settings_save_tab') {
+            box.style.background = s.bg || `linear-gradient(180deg, ${accent} 0%, ${accent}dd 100%)`;
+            box.style.border = '1px solid transparent';
+            box.style.borderRadius = `${Math.round((s.radius ?? 10) * scale)}px`;
+            box.style.color = s.color || '#0a0a0a';
+            box.style.fontWeight = '600';
+            box.style.boxShadow = `0 ${Math.round(2 * scale)}px ${Math.round(10 * scale)}px ${accent}44`;
+            box.appendChild(renderButtonContent(item, scale));
+            return box;
+        }
+        if (item.id === 'settings_add_account_btn') {
+            box.style.background = s.bg || 'rgba(255,255,255,0.03)';
+            box.style.border = `${Math.max(1, Math.round(2 * scale))}px dashed ${s.border_color || 'rgba(255,255,255,0.22)'}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 12) * scale)}px`;
+            box.style.color = s.color || 'rgba(255,255,255,0.75)';
+            box.style.fontWeight = '600';
+            box.style.fontSize = `${Math.max(9, Math.round((s.font_size || 15) * scale))}px`;
+            box.appendChild(renderButtonContent(item, scale));
             return box;
         }
         if (item.id.startsWith('settings_') && item.id.endsWith('_tab')) {
             const tabCat = item.id.replace('settings_', '').replace('_tab', '');
             const isActive = tabCat === state.settingsCategory;
-            box.style.background = s.bg || (isActive ? `${theme.accent_color || '#00bd7a'}26` : 'rgba(255,255,255,0.05)');
-            box.style.border = `1px solid ${s.border_color || (isActive ? (theme.accent_color || '#00bd7a') : 'rgba(255,255,255,0.09)')}`;
-            box.style.color = s.color || (isActive ? '#fff' : 'rgba(255,255,255,0.75)');
+            box.style.background = s.bg || (isActive ? `${accent}26` : 'rgba(255,255,255,0.04)');
+            box.style.border = `1px solid ${s.border_color || (isActive ? accent : 'rgba(255,255,255,0.08)')}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 10) * scale)}px`;
+            box.style.color = s.color || (isActive ? '#fff' : 'rgba(255,255,255,0.7)');
+            if (isActive) box.style.boxShadow = `0 0 ${Math.round(18 * scale)}px ${accent}44`;
             box.style.cursor = 'pointer';
+            box.style.justifyContent = 'flex-start';
+            box.style.padding = `0 ${Math.round(12 * scale)}px`;
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
         if (item.id.startsWith('settings_') && item.id.endsWith('_title')) {
             box.style.background = s.bg || 'transparent';
-            box.style.color = s.color || theme.text_primary || '#f0f0f2';
-            box.style.fontWeight = s.font_weight || '700';
-            box.style.fontSize = `${Math.max(10, Math.round((s.font_size || 22) * scale))}px`;
+            box.style.color = s.color || '#ffffff';
+            box.style.fontWeight = s.font_weight || '600';
+            box.style.fontSize = `${Math.max(10, Math.round((s.font_size || 18) * scale))}px`;
             box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]?.() || systemLabel(item) }));
+            return box;
+        }
+        if (item.id === 'settings_accounts_panel') {
+            box.style.background = s.bg || 'transparent';
+            box.style.justifyContent = 'flex-start';
+            box.style.alignItems = 'stretch';
+            box.style.gap = `${Math.round(12 * scale)}px`;
+            const mkAccountCard = (name, provider, uuid, active) => el('div', {
+                style: {
+                    display: 'flex', alignItems: 'center', gap: `${Math.round(14 * scale)}px`,
+                    height: `${Math.round(80 * scale)}px`, padding: `0 ${Math.round(16 * scale)}px`,
+                    borderRadius: `${Math.round(14 * scale)}px`,
+                    background: 'rgba(0,0,0,0.32)',
+                    border: `${active ? Math.max(1, Math.round(2 * scale)) : 1}px solid ${active ? accent : 'rgba(255,255,255,0.1)'}`,
+                    boxShadow: active ? `0 0 ${Math.round(22 * scale)}px ${accent}33` : 'none',
+                },
+            }, [
+                createPixelAvatarSvg(Math.round(50 * scale)),
+                el('div', { style: { flex: '1', minWidth: '0', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: `${Math.round(3 * scale)}px` } }, [
+                    el('strong', { style: { fontSize: `${Math.max(9, Math.round(16 * scale))}px`, color: '#fff' }, textContent: name }),
+                    el('div', { style: { display: 'flex', alignItems: 'center', gap: `${Math.round(6 * scale)}px`, fontSize: `${Math.max(7, Math.round(11 * scale))}px`, color: 'rgba(255,255,255,0.52)' } }, [
+                        el('span', {
+                            style: {
+                                padding: `${Math.round(1 * scale)}px ${Math.round(6 * scale)}px`,
+                                borderRadius: `${Math.round(5 * scale)}px`,
+                                background: provider === 'Microsoft' ? 'rgba(5,166,240,0.18)' : `${accent}26`,
+                                border: `1px solid ${provider === 'Microsoft' ? 'rgba(5,166,240,0.4)' : `${accent}55`}`,
+                                color: provider === 'Microsoft' ? '#5cc8ff' : accent,
+                                fontWeight: '600',
+                            },
+                            textContent: provider,
+                        }),
+                        el('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, textContent: uuid }),
+                    ]),
+                ]),
+                el('div', {
+                    style: {
+                        width: `${Math.round(38 * scale)}px`, height: `${Math.round(38 * scale)}px`,
+                        borderRadius: `${Math.round(10 * scale)}px`,
+                        background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)',
+                        color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: `${Math.round(14 * scale)}px`, fontWeight: '700',
+                    },
+                    textContent: '×',
+                }),
+            ]);
+            box.appendChild(mkAccountCard('Riptiaz', 'Azuriom', 'bc3f5da2-2869-4c8f-a18e-6b25f7361655', true));
             return box;
         }
         if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info') {
             box.style.background = s.bg || 'transparent';
-            box.style.color = s.color || theme.text_secondary || '#a0a6b5';
+            box.style.color = s.color || 'rgba(255,255,255,0.78)';
             box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scale))}px`;
+            box.style.lineHeight = '1.5';
+            box.style.textAlign = 'left';
+            box.style.justifyContent = 'flex-start';
+            box.style.alignItems = 'flex-start';
+            box.style.overflow = 'hidden';
+            box.style.whiteSpace = 'pre-line';
             box.appendChild(el('span', { textContent: getLocText(item, 'text', 'text_i18n') || DEFAULT_SYSTEM_MOCK_TEXT[item.id]() }));
             return box;
         }
         if (item.id === 'settings_ram_slider') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.32)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
-            box.style.padding = `${Math.round(10 * scale)}px ${Math.round(18 * scale)}px`;
-            box.appendChild(el('div', { style: { width: '100%', height: `${Math.max(4, Math.round(8 * scale))}px`, borderRadius: '999px', background: 'rgba(255,255,255,0.14)', position: 'relative' } }, [
-                el('div', { style: { position: 'absolute', left: '20%', right: '35%', top: '0', bottom: '0', borderRadius: '999px', background: theme.accent_color || '#00bd7a' } }),
-            ]));
-            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, marginTop: `${Math.round(6 * scale)}px`, opacity: '0.85' }, textContent: '2 Go — 6 Go' }));
+            box.style.background = s.bg || 'transparent';
+            box.style.padding = `${Math.round(16 * scale)}px ${Math.round(12 * scale)}px 0`;
+            const track = el('div', { style: { width: '100%', height: `${Math.max(3, Math.round(4 * scale))}px`, borderRadius: '999px', background: 'rgba(255,255,255,0.16)', position: 'relative' } }, [
+                el('div', { style: { position: 'absolute', left: '12%', width: '28%', top: '0', bottom: '0', borderRadius: '999px', background: accent } }),
+            ]);
+            const mkThumb = (leftPct, label) => el('div', {
+                style: {
+                    position: 'absolute', left: leftPct, top: '50%', transform: 'translate(-50%, -50%)',
+                    width: `${Math.max(12, Math.round(20 * scale))}px`, height: `${Math.max(12, Math.round(20 * scale))}px`,
+                    borderRadius: '50%', background: '#ffffff',
+                    border: `${Math.max(2, Math.round(3 * scale))}px solid ${accent}`,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.35)',
+                },
+            }, [
+                el('span', {
+                    style: {
+                        position: 'absolute', bottom: 'calc(100% + 5px)', left: '50%', transform: 'translateX(-50%)',
+                        whiteSpace: 'nowrap', fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600', color: accent,
+                    },
+                    textContent: label,
+                }),
+            ]);
+            track.appendChild(mkThumb('12%', `2 ${unit}`));
+            track.appendChild(mkThumb('40%', `4 ${unit}`));
+            box.appendChild(track);
             return box;
         }
         if (item.id === 'settings_ram_stats') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
-            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
-            box.appendChild(el('span', { textContent: tr('mocks.ram_stats') }));
+            box.style.background = s.bg || 'transparent';
+            box.style.color = s.color || 'rgba(255,255,255,0.68)';
+            box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scale))}px`;
+            box.style.lineHeight = '1.5';
+            box.style.gap = `${Math.round(2 * scale)}px`;
+            box.appendChild(el('span', { textContent: `16 ${unit} RAM` }));
+            box.appendChild(el('span', { textContent: `6.5 ${unit} ${lStr('free_ram')}` }));
             return box;
         }
         if (item.id === 'settings_launch_options') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
+            box.style.background = s.bg || 'transparent';
             box.style.flexDirection = 'row';
-            box.style.gap = `${Math.round(14 * scale)}px`;
-            ['play', 'lock', 'external-link'].forEach((ico) => {
-                const chip = el('div', { style: { width: `${Math.round(52 * scale)}px`, height: `${Math.round(52 * scale)}px`, borderRadius: `${Math.round(12 * scale)}px`, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' } });
-                chip.appendChild(createSvgIcon(ico, Math.round(20 * scale)));
+            box.style.gap = `${Math.round(30 * scale)}px`;
+            const opts = [
+                { icon: 'minus', active: true, tip: lStr('close_launcher') },
+                { icon: 'x-circle', active: false, tip: lStr('close_all') },
+                { icon: 'restore', active: false, tip: lStr('open_launcher') },
+            ];
+            const mkLaunchGlyph = (kind, sz) => {
+                const NS = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(NS, 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('width', String(sz));
+                svg.setAttribute('height', String(sz));
+                svg.setAttribute('fill', 'none');
+                svg.setAttribute('stroke', 'currentColor');
+                svg.setAttribute('stroke-width', '2.6');
+                svg.setAttribute('stroke-linecap', 'round');
+                svg.setAttribute('stroke-linejoin', 'round');
+                if (kind === 'minus') {
+                    const l = document.createElementNS(NS, 'line');
+                    l.setAttribute('x1', '5'); l.setAttribute('y1', '12'); l.setAttribute('x2', '19'); l.setAttribute('y2', '12');
+                    svg.appendChild(l);
+                } else if (kind === 'x-circle') {
+                    const c = document.createElementNS(NS, 'circle');
+                    c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '9');
+                    const l1 = document.createElementNS(NS, 'line');
+                    l1.setAttribute('x1', '9'); l1.setAttribute('y1', '9'); l1.setAttribute('x2', '15'); l1.setAttribute('y2', '15');
+                    const l2 = document.createElementNS(NS, 'line');
+                    l2.setAttribute('x1', '15'); l2.setAttribute('y1', '9'); l2.setAttribute('x2', '9'); l2.setAttribute('y2', '15');
+                    svg.appendChild(c); svg.appendChild(l1); svg.appendChild(l2);
+                } else {
+                    const r1 = document.createElementNS(NS, 'rect');
+                    r1.setAttribute('x', '4'); r1.setAttribute('y', '8'); r1.setAttribute('width', '12'); r1.setAttribute('height', '12'); r1.setAttribute('rx', '2');
+                    const r2 = document.createElementNS(NS, 'path');
+                    r2.setAttribute('d', 'M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2');
+                    svg.appendChild(r1); svg.appendChild(r2);
+                }
+                return svg;
+            };
+            opts.forEach((o) => {
+                const chip = el('div', {
+                    title: o.tip,
+                    style: {
+                        width: `${Math.round(110 * scale)}px`, height: `${Math.round(110 * scale)}px`,
+                        borderRadius: `${Math.round(18 * scale)}px`,
+                        background: o.active ? `${accent}2b` : 'rgba(0,0,0,0.32)',
+                        border: `${Math.max(1, Math.round(2 * scale))}px solid ${o.active ? accent : 'rgba(255,255,255,0.12)'}`,
+                        color: o.active ? accent : 'rgba(255,255,255,0.62)',
+                        boxShadow: o.active ? `0 0 ${Math.round(26 * scale)}px ${accent}55` : 'none',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    },
+                }, [mkLaunchGlyph(o.icon, Math.round(36 * scale))]);
                 box.appendChild(chip);
             });
             return box;
         }
         if (item.id === 'settings_mods_list') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.26)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
-            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
-            box.appendChild(el('span', { textContent: tr('mocks.mods_list') }));
+            box.style.background = s.bg || 'rgba(0,0,0,0.22)';
+            box.style.borderRadius = `${Math.round(10 * scale)}px`;
+            box.style.padding = `${Math.round(10 * scale)}px`;
+            box.style.justifyContent = 'flex-start';
+            box.style.alignItems = 'stretch';
+            box.style.gap = `${Math.round(10 * scale)}px`;
+            const mkModCard = (name, desc, rec, on) => el('div', {
+                style: {
+                    display: 'flex', alignItems: 'center', gap: `${Math.round(14 * scale)}px`,
+                    padding: `${Math.round(12 * scale)}px`,
+                    borderRadius: `${Math.round(12 * scale)}px`,
+                    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
+                },
+            }, [
+                el('div', { style: { width: `${Math.round(48 * scale)}px`, height: `${Math.round(48 * scale)}px`, borderRadius: `${Math.round(10 * scale)}px`, background: `${accent}22`, border: `1px solid ${accent}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: '0', color: accent } }, [createSvgIcon('layers', Math.round(22 * scale))]),
+                el('div', { style: { flex: '1', minWidth: '0', textAlign: 'left' } }, [
+                    el('div', { style: { display: 'flex', alignItems: 'center', gap: `${Math.round(8 * scale)}px` } }, [
+                        el('strong', { style: { fontSize: `${Math.max(8, Math.round(14 * scale))}px`, color: '#fff' }, textContent: name }),
+                        ...(rec ? [el('span', { style: { fontSize: `${Math.max(6, Math.round(10 * scale))}px`, padding: `${Math.round(2 * scale)}px ${Math.round(7 * scale)}px`, borderRadius: `${Math.round(5 * scale)}px`, background: `${accent}2b`, border: `1px solid ${accent}`, color: accent }, textContent: lStr('recommended') })] : []),
+                    ]),
+                    el('div', { style: { fontSize: `${Math.max(7, Math.round(11 * scale))}px`, color: 'rgba(255,255,255,0.58)', marginTop: `${Math.round(3 * scale)}px` }, textContent: desc }),
+                ]),
+                el('div', { style: { width: `${Math.round(42 * scale)}px`, height: `${Math.round(24 * scale)}px`, borderRadius: '999px', background: on ? `${accent}44` : 'rgba(239,68,68,0.28)', border: `1px solid ${on ? accent : 'rgba(239,68,68,0.5)'}`, position: 'relative', flexShrink: '0' } }, [
+                    el('div', { style: { position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: on ? `calc(100% - ${Math.round(20 * scale)}px)` : `${Math.round(2 * scale)}px`, width: `${Math.round(18 * scale)}px`, height: `${Math.round(18 * scale)}px`, borderRadius: '50%', background: on ? accent : '#fff' } }),
+                ]),
+            ]);
+            box.appendChild(mkModCard('Sodium', 'High-performance rendering optimization mod.', true, true));
+            box.appendChild(mkModCard('Xaero\'s Minimap', 'Lightweight in-game minimap and waypoints.', false, false));
             return box;
         }
         if (item.id === 'settings_skin_viewer') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.34)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.12)'}`;
-            box.style.gap = `${Math.round(8 * scale)}px`;
-            box.appendChild(createSvgIcon('user', Math.round(48 * scale)));
-            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.85' }, textContent: tr('mocks.skin_viewer') }));
+            box.style.background = 'transparent';
+            box.style.gap = `${Math.round(10 * scale)}px`;
+            box.appendChild(el('div', {
+                style: {
+                    width: '100%', flex: '1', minHeight: '0',
+                    borderRadius: `${Math.round(14 * scale)}px`,
+                    background: s.bg || 'rgba(0,0,0,0.34)',
+                    border: `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`,
+                    boxShadow: `0 ${Math.round(8 * scale)}px ${Math.round(24 * scale)}px rgba(0,0,0,0.3)`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                },
+            }, [createSteveBodySvg(Math.round(196 * scale))]));
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(7, Math.round(11 * scale))}px`, color: 'rgba(255,255,255,0.48)' }, textContent: lStr('skin_drag_rotate') }));
+            box.appendChild(el('div', {
+                style: {
+                    display: 'inline-flex', gap: `${Math.round(4 * scale)}px`, padding: `${Math.round(3 * scale)}px`,
+                    borderRadius: `${Math.round(10 * scale)}px`, background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)',
+                },
+            }, [
+                el('span', { style: { padding: `${Math.round(6 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(7 * scale)}px`, background: accent, color: '#0a0a0a', fontWeight: '600', fontSize: `${Math.max(7, Math.round(11 * scale))}px` }, textContent: lStr('skin_model_classic') }),
+                el('span', { style: { padding: `${Math.round(6 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(7 * scale)}px`, color: 'rgba(255,255,255,0.68)', fontWeight: '500', fontSize: `${Math.max(7, Math.round(11 * scale))}px` }, textContent: lStr('skin_model_slim') }),
+            ]));
             return box;
         }
         if (item.id === 'settings_skin_dropzone') {
-            box.style.background = s.bg || 'rgba(255,255,255,0.04)';
-            box.style.border = `2px dashed ${s.border_color || 'rgba(255,255,255,0.22)'}`;
-            box.style.gap = `${Math.round(8 * scale)}px`;
-            box.appendChild(createSvgIcon('download', Math.round(26 * scale)));
-            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.85' }, textContent: tr('mocks.skin_dropzone') }));
+            box.style.background = s.bg || 'rgba(0,0,0,0.4)';
+            box.style.border = `${Math.max(1, Math.round(2 * scale))}px dashed ${s.border_color || 'rgba(255,255,255,0.2)'}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
+            box.style.gap = `${Math.round(6 * scale)}px`;
+            box.style.padding = `${Math.round(14 * scale)}px`;
+            const ic = createSvgIcon('download', Math.round(34 * scale));
+            if (ic) { ic.style.color = 'rgba(255,255,255,0.45)'; box.appendChild(ic); }
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(14 * scale))}px`, fontWeight: '600', color: 'rgba(255,255,255,0.88)' }, textContent: lStr('dropzone_drag') }));
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(7, Math.round(12 * scale))}px`, color: 'rgba(255,255,255,0.5)' }, textContent: lStr('dropzone_click') }));
+            box.appendChild(el('span', {
+                style: {
+                    marginTop: `${Math.round(6 * scale)}px`,
+                    padding: `${Math.round(5 * scale)}px ${Math.round(12 * scale)}px`,
+                    borderRadius: '999px', background: `${accent}26`, color: accent,
+                    fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '500',
+                },
+                textContent: lStr('dropzone_requirements'),
+            }));
             return box;
         }
         if (item.id === 'settings_capes_section') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.28)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.1)'}`;
-            box.style.fontSize = `${Math.max(8, Math.round(12 * scale))}px`;
-            box.appendChild(el('span', { textContent: tr('mocks.capes_section') }));
+            box.style.background = s.bg || 'rgba(0,0,0,0.3)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
+            box.style.padding = `${Math.round(12 * scale)}px ${Math.round(18 * scale)}px`;
+            box.style.alignItems = 'flex-start';
+            box.style.justifyContent = 'flex-start';
+            box.style.gap = `${Math.round(8 * scale)}px`;
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(7, Math.round(12 * scale))}px`, fontWeight: '600', color: 'rgba(255,255,255,0.82)' }, textContent: `${lStr('official_capes')} (Microsoft)` }));
+            box.appendChild(el('div', { style: { display: 'flex', gap: `${Math.round(10 * scale)}px` } }, [
+                el('div', { style: { width: `${Math.round(74 * scale)}px`, height: `${Math.round(56 * scale)}px`, borderRadius: `${Math.round(8 * scale)}px`, background: `${accent}22`, border: `1px solid ${accent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `${Math.max(6, Math.round(10 * scale))}px`, color: '#fff' }, textContent: 'Migrator' }),
+                el('div', { style: { width: `${Math.round(74 * scale)}px`, height: `${Math.round(56 * scale)}px`, borderRadius: `${Math.round(8 * scale)}px`, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `${Math.max(6, Math.round(10 * scale))}px`, color: 'rgba(255,255,255,0.68)' }, textContent: 'Vanilla' }),
+            ]));
             return box;
         }
         if (item.id === 'settings_lang_selector') {
-            box.style.background = s.bg || 'rgba(0,0,0,0.34)';
-            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.14)'}`;
-            box.style.gap = `${Math.round(8 * scale)}px`;
-            box.style.padding = `${Math.round(12 * scale)}px ${Math.round(18 * scale)}px`;
-            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(11 * scale))}px`, opacity: '0.78' }, textContent: tr('mocks.language_desc') }));
-            const langNames = (state.layout.languages || []).map((l) => l.name).slice(0, 3).join(' / ');
-            box.appendChild(el('div', { style: { width: '80%', padding: `${Math.round(8 * scale)}px ${Math.round(12 * scale)}px`, borderRadius: `${Math.round(8 * scale)}px`, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', fontSize: `${Math.max(8, Math.round(12 * scale))}px` }, textContent: `🌐 Auto (${langNames}…)` }));
+            box.style.background = s.bg || 'rgba(0,0,0,0.32)';
+            box.style.border = `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}`;
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
+            box.style.gap = `${Math.round(14 * scale)}px`;
+            box.style.padding = `${Math.round(20 * scale)}px ${Math.round(26 * scale)}px`;
+            box.appendChild(el('span', { style: { fontSize: `${Math.max(8, Math.round(13 * scale))}px`, color: 'rgba(255,255,255,0.75)', lineHeight: '1.5' }, textContent: lStr('language_desc') }));
+            const curLangLabel = activePreviewLang().toUpperCase();
+            box.appendChild(el('div', {
+                style: {
+                    width: '82%', padding: `${Math.round(11 * scale)}px ${Math.round(16 * scale)}px`,
+                    borderRadius: `${Math.round(10 * scale)}px`, background: 'rgba(12,14,22,0.85)',
+                    border: '1px solid rgba(255,255,255,0.14)', color: '#f0f0f2',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    fontSize: `${Math.max(8, Math.round(14 * scale))}px`, fontWeight: '500',
+                },
+            }, [
+                el('span', { textContent: `Auto (${curLangLabel})` }),
+                el('span', { style: { opacity: '0.7' }, textContent: '⌄' }),
+            ]));
             return box;
         }
         if (item.id.startsWith('settings_') && item.id.endsWith('_panel')) {
-            box.style.background = s.bg || 'rgba(18, 20, 28, 0.25)';
-            box.style.border = `1px dashed ${s.border_color || 'rgba(255,255,255,0.14)'}`;
-            box.style.color = s.color || 'rgba(240,240,242,0.55)';
-            box.style.fontSize = `${Math.max(8, Math.round(10 * scale))}px`;
+            const isCardPanel = item.id === 'settings_ram_panel' || item.id === 'settings_mods_panel';
+            box.style.background = s.bg || (isCardPanel ? 'rgba(0,0,0,0.3)' : 'transparent');
+            box.style.border = isCardPanel ? `1px solid ${s.border_color || 'rgba(255,255,255,0.08)'}` : '1px dashed rgba(255,255,255,0.1)';
+            box.style.borderRadius = `${Math.round((s.radius ?? 14) * scale)}px`;
+            box.style.color = 'rgba(240,240,242,0.35)';
+            box.style.fontSize = `${Math.max(7, Math.round(10 * scale))}px`;
             box.style.justifyContent = 'flex-start';
             box.style.alignItems = 'flex-start';
-            box.style.padding = `${Math.round(6 * scale)}px ${Math.round(10 * scale)}px`;
+            box.style.padding = `${Math.round(5 * scale)}px ${Math.round(9 * scale)}px`;
             box.appendChild(el('span', { textContent: systemLabel(item) }));
             return box;
         }
@@ -1649,6 +2115,12 @@
         }
 
         canvasLoginCard.style.display = state.activePageId === 'login' ? 'block' : 'none';
+        if (state.activePageId === 'login') {
+            canvasLoginCard.style.background = theme.card_bg || 'rgba(10, 10, 12, 0.7)';
+            canvasLoginCard.style.backdropFilter = `blur(${clamp(theme.glass_blur ?? 20, 0, 32)}px)`;
+            canvasLoginCard.style.webkitBackdropFilter = `blur(${clamp(theme.glass_blur ?? 20, 0, 32)}px)`;
+            canvasLoginCard.style.borderColor = theme.card_border || 'rgba(255, 255, 255, 0.12)';
+        }
 
         if (activePageLabel) {
             activePageLabel.textContent = customPage
@@ -1657,6 +2129,21 @@
         }
 
         canvasSurface.innerHTML = '';
+        if (state.activePageId === 'login' && state.previewAuthMode === 'both') {
+            canvasSurface.appendChild(el('div', {
+                style: {
+                    position: 'absolute', left: '36.7%', width: '26.6%', top: '64.9%',
+                    display: 'flex', alignItems: 'center', gap: `${Math.round(10 * scale)}px`,
+                    pointerEvents: 'none', zIndex: '4',
+                    fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600',
+                    color: 'rgba(255,255,255,0.45)', letterSpacing: '1px',
+                },
+            }, [
+                el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
+                el('span', { textContent: lStr('or_divider') }),
+                el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
+            ]));
+        }
         const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
 
         list.forEach((item) => {
@@ -2112,11 +2599,130 @@
         }, [el('i', { className: 'bi bi-plus-lg me-1' }), document.createTextNode(`${tr('buttons.add_link')} (${items.length}/15)`)]));
     }
 
+    function renderTextsInspector() {
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.launcher_texts') }));
+        rightBody.appendChild(el('p', { className: 'small text-muted mb-2', textContent: tr('labels.texts_hint') }));
+
+        const langs = Array.isArray(state.layout.languages) && state.layout.languages.length
+            ? state.layout.languages
+            : [{ code: 'fr', name: 'Français' }, { code: 'en', name: 'English' }];
+        const activeCode = state.editLang || (state.layout.default_language && state.layout.default_language !== 'auto' ? state.layout.default_language : (CONFIG.locale === 'fr' ? 'fr' : 'en'));
+        const langSel = el('select', {
+            className: 'form-select form-select-sm mb-2',
+            onchange: (e) => {
+                state.editLang = e.target.value;
+                renderCanvas();
+                renderRightPanel();
+            },
+        }, langs.map((l) => el('option', { value: l.code, textContent: `${l.name} (${l.code})`, selected: l.code === activeCode })));
+        rightBody.appendChild(field(tr('labels.texts_select_lang'), langSel));
+
+        const filterInput = el('input', {
+            type: 'search',
+            className: 'form-control form-control-sm mb-2',
+            placeholder: tr('labels.texts_search'),
+            value: state.textsFilter || '',
+            oninput: (e) => {
+                state.textsFilter = e.target.value.toLowerCase();
+                renderTextsList();
+            },
+        });
+        rightBody.appendChild(filterInput);
+
+        const listHost = el('div', { className: 'd-flex flex-column gap-2' });
+        rightBody.appendChild(listHost);
+
+        const ensureStringsMap = () => {
+            if (!state.layout.launcher_strings || typeof state.layout.launcher_strings !== 'object') {
+                state.layout.launcher_strings = {};
+            }
+            if (!state.layout.launcher_strings[activeCode] || typeof state.layout.launcher_strings[activeCode] !== 'object') {
+                state.layout.launcher_strings[activeCode] = {};
+            }
+            return state.layout.launcher_strings[activeCode];
+        };
+
+        const renderTextsList = () => {
+            listHost.innerHTML = '';
+            const q = (state.textsFilter || '').trim().toLowerCase();
+            const short = activeCode.split('-')[0];
+            const defaultsDict = LAUNCHER_STRING_DEFAULTS[short] || LAUNCHER_STRING_DEFAULTS.en;
+            const currentOverrides = (state.layout.launcher_strings && state.layout.launcher_strings[activeCode]) || {};
+
+            LAUNCHER_STRING_GROUPS.forEach((group) => {
+                const matchingKeys = group.keys.filter((k) => {
+                    if (!q) return true;
+                    const defVal = String(defaultsDict[k] || '').toLowerCase();
+                    const curVal = String(currentOverrides[k] || '').toLowerCase();
+                    return k.toLowerCase().includes(q) || group.title.toLowerCase().includes(q) || defVal.includes(q) || curVal.includes(q);
+                });
+                if (!matchingKeys.length) return;
+
+                listHost.appendChild(el('div', { className: 'cc-builder-section-label mt-1', textContent: group.title }));
+                matchingKeys.forEach((k) => {
+                    const defVal = defaultsDict[k] || LAUNCHER_STRING_DEFAULTS.en[k] || k;
+                    const curVal = typeof currentOverrides[k] === 'string' ? currentOverrides[k] : '';
+                    const isLong = defVal.length > 75 || defVal.includes('\n');
+                    const inputEl = isLong
+                        ? el('textarea', {
+                            className: 'form-control form-control-sm',
+                            rows: '3',
+                            placeholder: defVal,
+                            oninput: (e) => {
+                                const map = ensureStringsMap();
+                                if (e.target.value.trim()) map[k] = e.target.value;
+                                else delete map[k];
+                                state.dirty = true;
+                                renderCanvas();
+                            },
+                        }, [document.createTextNode(curVal)])
+                        : el('input', {
+                            type: 'text',
+                            className: 'form-control form-control-sm',
+                            placeholder: defVal,
+                            value: curVal,
+                            oninput: (e) => {
+                                const map = ensureStringsMap();
+                                if (e.target.value.trim()) map[k] = e.target.value;
+                                else delete map[k];
+                                state.dirty = true;
+                                renderCanvas();
+                            },
+                        });
+                    const rowHeader = el('div', { className: 'd-flex align-items-center justify-content-between gap-1 mb-1' }, [
+                        el('code', { className: 'small text-muted', textContent: k }),
+                        ...(curVal ? [el('button', {
+                            type: 'button',
+                            className: 'btn btn-link btn-sm p-0 text-decoration-none',
+                            style: { fontSize: '0.7rem' },
+                            textContent: tr('labels.texts_reset'),
+                            onclick: () => {
+                                pushHistory();
+                                const map = ensureStringsMap();
+                                delete map[k];
+                                state.dirty = true;
+                                renderCanvas();
+                                renderTextsList();
+                            },
+                        })] : []),
+                    ]);
+                    listHost.appendChild(el('div', {}, [rowHeader, inputEl]));
+                });
+            });
+        };
+
+        renderTextsList();
+    }
+
     function renderRightPanel() {
         rightBody.innerHTML = '';
 
         if (state.rightTab === 'theme') {
             renderThemeInspector();
+            return;
+        }
+        if (state.rightTab === 'texts') {
+            renderTextsInspector();
             return;
         }
 
@@ -2539,7 +3145,6 @@
 
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.global_theme') }));
         rightBody.appendChild(colorField(tr('labels.accent_color'), theme.accent_color, (v) => { pushHistory(); theme.accent_color = v || '#00bd7a'; renderCanvas(); }));
-        rightBody.appendChild(colorField(tr('labels.bg_main'), theme.bg_color, (v) => { pushHistory(); theme.bg_color = v || '#0e1015'; renderCanvas(); }));
         rightBody.appendChild(field(tr('labels.bg_image_global'), el('input', { type: 'url', className: 'form-control form-control-sm', value: theme.bg_image || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); theme.bg_image = e.target.value; renderCanvas(); } })));
         rightBody.appendChild(colorField(tr('labels.card_bg'), theme.card_bg, (v) => { pushHistory(); theme.card_bg = v || 'rgba(18, 20, 28, 0.78)'; renderCanvas(); }));
         rightBody.appendChild(colorField(tr('labels.card_border'), theme.card_border, (v) => { pushHistory(); theme.card_border = v || 'rgba(255, 255, 255, 0.1)'; renderCanvas(); }));

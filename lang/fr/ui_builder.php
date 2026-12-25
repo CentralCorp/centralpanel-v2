@@ -7,6 +7,7 @@ return [
         'presets' => 'Presets',
         'element' => 'Élément',
         'theme' => 'Thème',
+        'texts' => 'Textes',
     ],
     'toolbar' => [
         'undo' => 'Annuler (Ctrl+Z)',
@@ -45,6 +46,7 @@ return [
         'languages' => 'Langues & traductions',
         'settings_category' => 'Catégorie des paramètres',
         'login_auth_preview' => 'Aperçu du mode d\'authentification',
+        'launcher_texts' => 'Textes & traductions du launcher',
 
     ],
     'labels' => [
@@ -162,6 +164,10 @@ return [
         'popover_show_dot' => 'Afficher le point actif',
         'protected_hint' => 'Élément essentiel : vous pouvez modifier son style, son icône et sa position, mais pas le supprimer.',
         'add_static_note' => '100% statique et sécurisé : aucun script ni HTML brut autorisé.',
+        'texts_hint' => 'Surchargez n\'importe quel texte natif du launcher pour la langue sélectionnée. Laissez vide pour utiliser la traduction intégrée.',
+        'texts_select_lang' => 'Langue d\'édition',
+        'texts_reset' => 'Réinitialiser',
+        'texts_search' => 'Filtrer les textes...',
         'color_placeholder' => 'défaut / #hex / rgba()',
         'preview_fidelity' => 'Aperçu fidèle :w×:h — Barre : :pos',
         'bar_none_short' => 'Aucune (libre)',
