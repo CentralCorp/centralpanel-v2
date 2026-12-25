@@ -492,11 +492,16 @@
     border: 0;
     border-radius: inherit;
     padding: calc(4px * var(--cc-s)) calc(8px * var(--cc-s));
-    font-weight: 700;
     line-height: 1.15;
     text-align: center;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+}
+
+.cc-preview-btn.is-single-line > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .cc-preview-btn-img {

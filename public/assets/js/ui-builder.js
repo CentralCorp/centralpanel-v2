@@ -799,10 +799,13 @@
             btn.style.width = `${Math.round(30 * s)}px`;
             btn.style.height = `${Math.round(26 * s)}px`;
         });
+        const dragbarPx = 26;
         const cardW = Math.min(420, vp.w - 40);
         const cardH = Math.min(580, vp.h - 56);
+        const cardCy = dragbarPx + (vp.h - dragbarPx - cardH) / 2;
         canvasLoginCard.style.width = `${(cardW / vp.w) * 100}%`;
         canvasLoginCard.style.height = `${(cardH / vp.h) * 100}%`;
+        canvasLoginCard.style.top = `${((cardCy + cardH / 2) / vp.h) * 100}%`;
         canvasLoginCard.style.borderRadius = `${Math.round(24 * s)}px`;
     }
 
@@ -828,69 +831,71 @@
         if (state.activePageId === 'login') {
             const cardW = Math.min(420, vp.w - 40);
             const cardH = Math.min(580, vp.h - 56);
+            const sY = cardH / 580;
             const cx = (vp.w - cardW) / 2;
             const cy = dragbar + (vp.h - dragbar - cardH) / 2;
             const innerW = cardW - 72;
             const ix = cx + 36;
-            if (itemId === 'login_header') return pct(ix, cy + 24, innerW, 104);
-            if (itemId === 'login_azuriom_form') return pct(ix, cy + 136, innerW, 160);
-            if (itemId === 'login_button') return pct(ix, cy + 304, innerW, 48);
-            if (itemId === 'login_microsoft_section') return pct(ix, cy + 382, innerW, 48);
-            if (itemId === 'login_forgot_link') return pct(ix, cy + 446, innerW, 24);
-            if (itemId === 'login_register_link') return pct(ix, cy + 474, innerW, 24);
-            if (itemId === 'login_cancel_btn') return pct(cx + (cardW - 160) / 2, cy + 510, 160, 32);
+            if (itemId === 'login_header') return pct(ix, cy + 24 * sY, innerW, 104 * sY);
+            if (itemId === 'login_azuriom_form') return pct(ix, cy + 136 * sY, innerW, 160 * sY);
+            if (itemId === 'login_button') return pct(ix, cy + 304 * sY, innerW, 48 * sY);
+            if (itemId === 'login_microsoft_section') return pct(ix, cy + 382 * sY, innerW, 48 * sY);
+            if (itemId === 'login_forgot_link') return pct(ix, cy + 446 * sY, innerW, 24 * sY);
+            if (itemId === 'login_register_link') return pct(ix, cy + 474 * sY, innerW, 24 * sY);
+            if (itemId === 'login_cancel_btn') return pct(cx + (cardW - 160) / 2, cy + 510 * sY, 160, 32 * sY);
         }
 
         if (state.activePageId === 'settings') {
             const sbW = 160;
+            const sy = Math.min(1, (vp.h - dragbar) / (720 - dragbar));
             if (itemId === 'settings_sidebar') return pct(0, dragbar, sbW, vp.h - dragbar);
-            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 64, sbW - 24, 44);
-            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 120, sbW - 24, 44);
-            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 176, sbW - 24, 44);
-            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 232, sbW - 24, 44);
-            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 288, sbW - 24, 44);
-            if (itemId === 'settings_lang_tab') return pct(12, dragbar + 344, sbW - 24, 44);
-            if (itemId === 'settings_save_tab') return pct(12, vp.h - 64, sbW - 24, 44);
+            if (itemId === 'settings_accounts_tab') return pct(12, dragbar + 64 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_ram_tab') return pct(12, dragbar + 120 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_launch_tab') return pct(12, dragbar + 176 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_mods_tab') return pct(12, dragbar + 232 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_skin_tab') return pct(12, dragbar + 288 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_lang_tab') return pct(12, dragbar + 344 * sy, sbW - 24, 44 * Math.max(0.84, sy));
+            if (itemId === 'settings_save_tab') return pct(12, vp.h - 20 - 44 * Math.max(0.84, sy), sbW - 24, 44 * Math.max(0.84, sy));
 
             const contentCenterX = sbW + (vp.w - sbW) / 2;
             const accW = Math.min(500, vp.w - sbW - 80);
-            if (itemId === 'settings_add_account_btn') return pct(contentCenterX - accW / 2, dragbar + 68, accW, 50);
-            if (itemId === 'settings_accounts_panel') return pct(contentCenterX - accW / 2, dragbar + 138, accW, 380);
+            if (itemId === 'settings_add_account_btn') return pct(contentCenterX - accW / 2, dragbar + 68 * sy, accW, 50);
+            if (itemId === 'settings_accounts_panel') return pct(contentCenterX - accW / 2, dragbar + 138 * sy, accW, 380 * sy);
 
             const ramW = Math.min(600, vp.w - sbW - 80);
             const ramX = contentCenterX - ramW / 2;
-            if (itemId === 'settings_ram_title') return pct(ramX, dragbar + 54, ramW, 36);
-            if (itemId === 'settings_ram_panel') return pct(ramX, dragbar + 104, ramW, 430);
-            if (itemId === 'settings_ram_info') return pct(ramX + 24, dragbar + 126, ramW - 48, 224);
-            if (itemId === 'settings_ram_slider') return pct(ramX + 55, dragbar + 366, ramW - 110, 66);
-            if (itemId === 'settings_ram_stats') return pct(ramX + 55, dragbar + 448, ramW - 110, 56);
+            if (itemId === 'settings_ram_title') return pct(ramX, dragbar + 54 * sy, ramW, 36);
+            if (itemId === 'settings_ram_panel') return pct(ramX, dragbar + 104 * sy, ramW, 430 * sy);
+            if (itemId === 'settings_ram_info') return pct(ramX + 24, dragbar + 126 * sy, ramW - 48, 224 * sy);
+            if (itemId === 'settings_ram_slider') return pct(ramX + 55, dragbar + 366 * sy, ramW - 110, 66 * sy);
+            if (itemId === 'settings_ram_stats') return pct(ramX + 55, dragbar + 448 * sy, ramW - 110, 56 * sy);
 
             const launchW = Math.min(600, vp.w - sbW - 80);
             const launchX = contentCenterX - launchW / 2;
-            if (itemId === 'settings_launch_title') return pct(launchX, dragbar + 84, launchW, 36);
-            if (itemId === 'settings_launch_panel') return pct(launchX, dragbar + 70, launchW, 240);
-            if (itemId === 'settings_launch_options') return pct(launchX + 30, dragbar + 138, launchW - 60, 148);
+            if (itemId === 'settings_launch_title') return pct(launchX, dragbar + 84 * sy, launchW, 36);
+            if (itemId === 'settings_launch_panel') return pct(launchX, dragbar + 70 * sy, launchW, 240 * sy);
+            if (itemId === 'settings_launch_options') return pct(launchX + 30, dragbar + 138 * sy, launchW - 60, 148 * sy);
 
             const modsW = Math.min(700, vp.w - sbW - 80);
             const modsX = contentCenterX - modsW / 2;
-            if (itemId === 'settings_mods_title') return pct(modsX, dragbar + 52, modsW, 36);
-            if (itemId === 'settings_mods_panel') return pct(modsX, dragbar + 102, modsW, 456);
-            if (itemId === 'settings_mods_info') return pct(modsX + 20, dragbar + 120, modsW - 40, 148);
-            if (itemId === 'settings_mods_list') return pct(modsX + 20, dragbar + 284, modsW - 40, 250);
+            if (itemId === 'settings_mods_title') return pct(modsX, dragbar + 52 * sy, modsW, 36);
+            if (itemId === 'settings_mods_panel') return pct(modsX, dragbar + 102 * sy, modsW, 456 * sy);
+            if (itemId === 'settings_mods_info') return pct(modsX + 20, dragbar + 120 * sy, modsW - 40, 148 * sy);
+            if (itemId === 'settings_mods_list') return pct(modsX + 20, dragbar + 284 * sy, modsW - 40, 250 * sy);
 
             const skinW = Math.min(700, vp.w - sbW - 80);
             const skinX = contentCenterX - skinW / 2;
-            if (itemId === 'settings_skin_title') return pct(skinX, dragbar + 48, skinW, 36);
-            if (itemId === 'settings_skin_panel') return pct(skinX, dragbar + 36, skinW, 560);
-            if (itemId === 'settings_skin_viewer') return pct(contentCenterX - 282, dragbar + 106, 319, 326);
-            if (itemId === 'settings_skin_dropzone') return pct(contentCenterX + 62, dragbar + 132, 220, 200);
-            if (itemId === 'settings_capes_section') return pct(contentCenterX - 330, dragbar + 462, 660, 112);
+            if (itemId === 'settings_skin_title') return pct(skinX, dragbar + 48 * sy, skinW, 36);
+            if (itemId === 'settings_skin_panel') return pct(skinX, dragbar + 36 * sy, skinW, 560 * sy);
+            if (itemId === 'settings_skin_viewer') return pct(contentCenterX - 282, dragbar + 106 * sy, 319, 326 * sy);
+            if (itemId === 'settings_skin_dropzone') return pct(contentCenterX + 62, dragbar + 132 * sy, 220, 200 * sy);
+            if (itemId === 'settings_capes_section') return pct(contentCenterX - 330, dragbar + 462 * sy, 660, 112 * sy);
 
             const langW = Math.min(480, vp.w - sbW - 80);
             const langX = contentCenterX - langW / 2;
-            if (itemId === 'settings_lang_title') return pct(langX, dragbar + 84, langW, 36);
-            if (itemId === 'settings_lang_panel') return pct(langX, dragbar + 68, langW, 250);
-            if (itemId === 'settings_lang_selector') return pct(langX, dragbar + 138, langW, 148);
+            if (itemId === 'settings_lang_title') return pct(langX, dragbar + 84 * sy, langW, 36);
+            if (itemId === 'settings_lang_panel') return pct(langX, dragbar + 68 * sy, langW, 250 * sy);
+            if (itemId === 'settings_lang_selector') return pct(langX, dragbar + 138 * sy, langW, 148 * sy);
         }
 
         let mX = 0;
@@ -1195,6 +1200,7 @@
         const effectiveIconUrl = safeHttpUrl(c.icon_url || '');
         const effectiveIcon = c.icon === 'none' ? '' : (c.icon || defaultIcon);
         const isSettingsTab = item.id?.startsWith('settings_') && item.id?.endsWith('_tab');
+        const isSaveTab = item.id === 'settings_save_tab';
         const mode = c.icon_mode && c.icon_mode !== 'default'
             ? c.icon_mode
             : (item.id === 'login_button' ? 'text'
@@ -1206,9 +1212,16 @@
         const showText = mode === 'text' || mode === 'both' || !showIcon;
         const textValue = item.text || (item.type === 'system' ? defaultText : (item.label || tr('mocks.button_default')));
 
-        const iconSize = Math.max(10, Math.round((s.font_size ? s.font_size * 1.1 : (isSettingsTab ? 16 : 19)) * scaleFactor));
-        const wrap = el('div', { className: 'cc-preview-btn' });
-        wrap.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scaleFactor))}px`;
+        const baseFont = s.font_size || (isSaveTab ? 12 : (isSettingsTab ? 12.5 : 13));
+        const iconSize = Math.max(10, Math.round((s.font_size ? s.font_size * 1.1 : (isSettingsTab ? 15 : 19)) * scaleFactor));
+        const wrap = el('div', { className: `cc-preview-btn${isSettingsTab ? ' is-single-line' : ''}` });
+        wrap.style.fontSize = `${Math.max(8, Math.round(baseFont * scaleFactor))}px`;
+        wrap.style.fontWeight = s.font_weight || (isSaveTab ? '600' : (isSettingsTab ? '500' : '700'));
+        if (isSettingsTab) {
+            wrap.style.gap = `${Math.max(3, Math.round((isSaveTab ? 6 : 7) * scaleFactor))}px`;
+            wrap.style.padding = `0 ${Math.max(4, Math.round((isSaveTab ? 8 : 10) * scaleFactor))}px`;
+            if (!isSaveTab) wrap.style.justifyContent = 'flex-start';
+        }
 
         if (showIcon) {
             if (effectiveIconUrl) {
@@ -1825,7 +1838,6 @@
             if (isActive) box.style.boxShadow = `0 0 ${Math.round(18 * scale)}px ${accent}44`;
             box.style.cursor = 'pointer';
             box.style.justifyContent = 'flex-start';
-            box.style.padding = `0 ${Math.round(12 * scale)}px`;
             box.appendChild(renderButtonContent(item, scale));
             return box;
         }
@@ -2263,19 +2275,38 @@
 
         canvasSurface.innerHTML = '';
         if (state.activePageId === 'login' && state.previewAuthMode === 'both') {
-            canvasSurface.appendChild(el('div', {
-                style: {
-                    position: 'absolute', left: '36.7%', width: '26.6%', top: '58.6%',
-                    display: 'flex', alignItems: 'center', gap: `${Math.round(10 * scale)}px`,
-                    pointerEvents: 'none', zIndex: '4',
-                    fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600',
-                    color: 'rgba(255,255,255,0.45)', letterSpacing: '1px',
-                },
-            }, [
-                el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
-                el('span', { textContent: lStr('or_divider') }),
-                el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
-            ]));
+            const loginEls = getCurrentElements();
+            const loginDetached = loginEls.some((it) =>
+                it && (it.id === 'login_azuriom_form' || it.id === 'login_button' || it.id === 'login_microsoft_section')
+                && it.layout?.mode === 'free'
+            );
+            if (!loginDetached) {
+                const dragbarPx = 26;
+                const cardW = Math.min(420, vp.w - 40);
+                const cardH = Math.min(580, vp.h - 56);
+                const sY = cardH / 580;
+                const cy = dragbarPx + (vp.h - dragbarPx - cardH) / 2;
+                const innerW = cardW - 72;
+                const ix = (vp.w - cardW) / 2 + 36;
+                const midY = cy + 367 * sY;
+                canvasSurface.appendChild(el('div', {
+                    style: {
+                        position: 'absolute',
+                        left: `${(ix / vp.w) * 100}%`,
+                        width: `${(innerW / vp.w) * 100}%`,
+                        top: `${(midY / vp.h) * 100}%`,
+                        transform: 'translateY(-50%)',
+                        display: 'flex', alignItems: 'center', gap: `${Math.round(10 * scale)}px`,
+                        pointerEvents: 'none', zIndex: '4',
+                        fontSize: `${Math.max(7, Math.round(11 * scale))}px`, fontWeight: '600',
+                        color: 'rgba(255,255,255,0.45)', letterSpacing: '1px',
+                    },
+                }, [
+                    el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
+                    el('span', { textContent: lStr('or_divider') }),
+                    el('div', { style: { flex: '1', height: '1px', background: 'rgba(255,255,255,0.12)' } }),
+                ]));
+            }
         }
         const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
 
