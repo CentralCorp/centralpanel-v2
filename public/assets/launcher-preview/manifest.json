@@ -1,0 +1,29 @@
+{
+  "files": {
+    "index.html": "21b4ce2607294cf7393f3b60342cd7cf21e57d421a7fd8ee501d19b147192471",
+    "preview-runtime.js": "f7a0a0aa38d3805d5801a4ff838ec1a0a07f2087d000f198e3af39b66ef9d0f2",
+    "panels/home.html": "fff27c2a848b9d30b84c57094feb6f896338cd545eea41e11800d835c2e9c6e3",
+    "panels/login.html": "69ca98af27c3c37d95c04216174e93c3e447447b53b8141553d81e884d3c8cd8",
+    "panels/settings.html": "96a5cf1ef4c2549eba5f0be0d15a675d063f17cf18202c09d6bd28d4c1d791ff",
+    "assets/js/utils/ui-layout.js": "864ec73a5f229a49d6f0fe262966cbd551b547aa5c784331583cfad985b1a51b",
+    "assets/css/font.css": "c793c5d4ef4aa52bfb985ce0f64312a19e655f939c040bbbcbddc3cb2aa9935a",
+    "assets/css/icons-fa.css": "76657d5b6c9527c91a4d0add29f46b3791a06070200d1b14626a186e61bad961",
+    "assets/css/launcher.css": "f77daa43610aa4e15d23a4937528dc7161e308d0b2dafd1e52d2997480006f95",
+    "assets/css/ui-layout.css": "db9c09d3bedf860ec339b94d2c6e6a0cf068a75c918003dda21d36ec019451da",
+    "assets/css/panels/home.css": "362f80494382b39563a4b2bd3299a8cc60264f8beab099007c35a1ba603a54c3",
+    "assets/css/panels/login.css": "72a0e9dfed8801a3b251ed00f385c0968b18c6dc2faf37832d16d47d760186cc",
+    "assets/css/panels/settings.css": "9b315d1984c00473cc1a57112495350a54db0a4e8e75eacde9a045715099fb4d",
+    "assets/fonts/Icons.woff2": "c911f0422b6a0f3574f6d0a67c02f13486ded7fde39e099913a2377cf2cfd021",
+    "assets/fonts/Poppins-Regular.woff2": "bbe2e3174fd579615df230807fa0d5ef9baba8ba2a54236f3c5e1b0b202c15ff",
+    "assets/fonts/Poppins-Bold.woff2": "edbd9b8e69b4ca653d3b49df96bcede860cc01224d1458f944f3010e945f2a53",
+    "assets/images/icon.png": "da44e38bf9c5d79b28553f0e3e6c5b63f2b2a64eaaa374f15edf80500c1f4231",
+    "assets/images/logo/microsoft.svg": "0ef42acf6abb43726fe08e0021bcc080c1f04962cdc8fbc05f7da9d3f02e0590",
+    "assets/images/default/setve.png": "1b95fbc5a4ea9ddd02e5726d6c1fc29446214165daee2f9143a913acedb1dcbf",
+    "assets/images/background/light.jpg": "a58f30d808c90cdb82466d969e5ea330b3ad8ccb7d35c4d79372ff5e657847a2",
+    "assets/translations/de.json": "3fd2086be23e58e7280232f0131c7fdce3622f441c3d8fd46aecafc456f4a993",
+    "assets/translations/en.json": "d8682db794c12ea75f05acf4c31be939928fe7ebe30dd21902931f68267a1882",
+    "assets/translations/es.json": "e8cac4772a81e6cdcfa25d0ceb10d25deb4616a755286fcbb313a9bc740873ae",
+    "assets/translations/fr.json": "12ca0145ea22eb66ba693e57cbb60361101787c8cc961ae3e3ebe27870acaebf",
+    "assets/translations/ru.json": "7f9f6da97907858725e7d58e9d2d10ff042c836f56c4300af047705feb33917d"
+  }
+}

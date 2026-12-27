@@ -319,6 +319,58 @@
     display: block;
 }
 
+.cc-preview-iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: #0e1015;
+    transform-origin: top left;
+    pointer-events: none;
+    z-index: 1;
+    display: none;
+}
+
+.cc-canvas-frame.is-live-iframe .cc-preview-iframe {
+    display: block;
+}
+
+.cc-canvas-frame.is-live-iframe .cc-canvas-overlay,
+.cc-canvas-frame.is-live-iframe .cc-canvas-sidebar-guide,
+.cc-canvas-frame.is-live-iframe .cc-canvas-dragbar,
+.cc-canvas-frame.is-live-iframe .cc-canvas-login-card {
+    display: none !important;
+}
+
+.cc-canvas-frame.is-live-iframe .cc-canvas-surface {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+
+.cc-parity-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.cc-parity-badge.ok {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.cc-parity-badge.warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
 /* Simulated Launcher Top Window Dragbar */
 .cc-canvas-dragbar {
     position: absolute;

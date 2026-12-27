@@ -16,6 +16,7 @@
         'allowedFonts' => $allowedFonts,
         'allowedIcons' => $allowedIcons,
         'authMode' => $authMode ?? 'azuriom',
+        'previewUrl' => asset('assets/launcher-preview/index.html') . '?v=' . rawurlencode(\App\Support\PanelVersion::current()),
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save'),
@@ -59,6 +60,7 @@
             <div class="cc-builder-stage-bar">
                 <div class="d-flex align-items-center gap-2">
                     <strong id="cc-active-page-label">{{ __('ui_builder.screens.label_home') }}</strong>
+                    <span id="cc-parity-badge" class="cc-parity-badge ok" style="display: none;"></span>
                     <span class="cc-builder-status" id="cc-builder-status">{{ __('messages.ui_builder.security_hint') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -83,6 +85,7 @@
             </div>
             <div class="cc-builder-viewport-outer">
                 <div id="cc-canvas-frame" class="cc-canvas-frame show-grid">
+                    <iframe id="cc-preview-iframe" class="cc-preview-iframe" title="Launcher Live Preview" sandbox="allow-scripts allow-same-origin"></iframe>
                     <div id="cc-canvas-overlay" class="cc-canvas-overlay"></div>
                     <div id="cc-canvas-sidebar-guide" class="cc-canvas-sidebar-guide"></div>
                     <div class="cc-canvas-grid"></div>

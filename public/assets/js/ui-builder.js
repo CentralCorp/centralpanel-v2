@@ -745,6 +745,8 @@
     const canvasOverlay = document.getElementById('cc-canvas-overlay');
     const canvasSidebarGuide = document.getElementById('cc-canvas-sidebar-guide');
     const canvasSurface = document.getElementById('cc-canvas-surface');
+    const previewIframe = document.getElementById('cc-preview-iframe');
+    const parityBadge = document.getElementById('cc-parity-badge');
     const statusText = document.getElementById('cc-builder-status');
     const activePageLabel = document.getElementById('cc-active-page-label');
     const undoBtn = document.getElementById('cc-undo-btn');
@@ -755,6 +757,83 @@
     const gridToggle = document.getElementById('cc-grid-toggle');
     const snapToggle = document.getElementById('cc-snap-toggle');
     const guidesToggle = document.getElementById('cc-guides-toggle');
+
+    const useLiveIframe = Boolean(CONFIG.previewUrl && previewIframe);
+    let previewReady = false;
+    let liveRects = {};
+    let liveIssues = [];
+    let draggingItemId = null;
+
+    function updateParityBadge() {
+        if (!parityBadge) return;
+        if (!useLiveIframe || !previewReady) {
+            parityBadge.style.display = 'none';
+            return;
+        }
+        parityBadge.style.display = 'inline-flex';
+        if (!liveIssues.length) {
+            parityBadge.className = 'cc-parity-badge ok';
+            parityBadge.textContent = '1:1 Live';
+            parityBadge.title = 'Real Launcher DOM active — 0 layout/overflow issues detected';
+        } else {
+            parityBadge.className = 'cc-parity-badge warn';
+            parityBadge.textContent = `⚠ ${liveIssues.length}`;
+            parityBadge.title = liveIssues.map((it) => `${it.id}: ${it.type} (${it.detail})`).join('\n');
+        }
+    }
+
+    function postPreviewRender() {
+        if (!useLiveIframe || !previewReady || !previewIframe.contentWindow) return;
+        previewIframe.contentWindow.postMessage({
+            type: 'cc-preview:render',
+            payload: {
+                layout: state.layout,
+                pageId: state.activePageId,
+                authMode: state.previewAuthMode,
+                settingsCategory: state.settingsCategory,
+                previewPopover: state.previewPopover,
+                editLang: state.editLang,
+                showMaintenance: true,
+                showLoginCancel: true,
+                previewDropdownId: state.previewDropdownId,
+            },
+        }, window.location.origin);
+    }
+
+    function postPreviewPatch(id, layoutRect) {
+        if (!useLiveIframe || !previewReady || !previewIframe.contentWindow || !id || !layoutRect) return;
+        previewIframe.contentWindow.postMessage({
+            type: 'cc-preview:patch',
+            payload: {
+                id,
+                layout: { x: layoutRect.x, y: layoutRect.y, w: layoutRect.w, h: layoutRect.h },
+            },
+        }, window.location.origin);
+    }
+
+    if (useLiveIframe) {
+        canvasFrame.classList.add('is-live-iframe');
+        window.addEventListener('message', (ev) => {
+            if (ev.origin !== window.location.origin) return;
+            if (!previewIframe || ev.source !== previewIframe.contentWindow) return;
+            const msg = ev.data;
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'cc-preview:ready') {
+                previewReady = true;
+                postPreviewRender();
+                updateParityBadge();
+            } else if (msg.type === 'cc-preview:rects' && msg.payload) {
+                if (msg.payload.pageId && msg.payload.pageId !== state.activePageId) return;
+                liveRects = msg.payload.rects || {};
+                liveIssues = Array.isArray(msg.payload.issues) ? msg.payload.issues : [];
+                updateParityBadge();
+                if (!draggingItemId) {
+                    renderCanvas(true);
+                }
+            }
+        });
+        previewIframe.src = CONFIG.previewUrl;
+    }
 
     // Simulated dragbar, login card, alignment guides layer, coord readout
     const canvasDragbar = document.createElement('div');
@@ -794,6 +873,11 @@
         const s = currentScale();
         canvasFrame.style.setProperty('--cc-s', String(s.toFixed(4)));
         canvasFrame.style.setProperty('--cc-accent', state.layout.theme?.accent_color || '#00bd7a');
+        if (useLiveIframe && previewIframe) {
+            previewIframe.style.width = `${vp.w}px`;
+            previewIframe.style.height = `${vp.h}px`;
+            previewIframe.style.transform = `scale(${s.toFixed(5)})`;
+        }
         canvasDragbar.style.height = `${Math.round(26 * s)}px`;
         canvasDragbar.querySelectorAll('.cc-canvas-win-btn').forEach((btn) => {
             btn.style.width = `${Math.round(30 * s)}px`;
@@ -953,6 +1037,15 @@
     }
 
     function getVisualRect(item) {
+        if (useLiveIframe && draggingItemId !== item.id && liveRects && liveRects[item.id] && liveRects[item.id].w > 0 && liveRects[item.id].h > 0) {
+            const lr = liveRects[item.id];
+            return {
+                x: clamp(lr.x, 0, 97.5),
+                y: clamp(lr.y, 0, 97.0),
+                w: clamp(lr.w, 1.0, 100),
+                h: clamp(lr.h, 1.0, 100),
+            };
+        }
         if (item.layout && item.layout.mode === 'free') {
             return {
                 x: clamp(item.layout.x, 0, 97.5),
@@ -2156,7 +2249,7 @@
         return box;
     }
 
-    function renderCanvas() {
+    function renderCanvas(skipIframePost = false) {
         const theme = state.layout.theme || {};
         const customPage = getCurrentCustomPage();
         const vp = currentVp();
@@ -2166,6 +2259,10 @@
         canvasFrame.classList.toggle('vp-large', state.viewport === 'large');
         updateCanvasScale();
         const scale = currentScale();
+
+        if (useLiveIframe && !skipIframePost) {
+            postPreviewRender();
+        }
 
         const bgColor = (customPage && customPage.bg_color) || theme.bg_color || '#0e1015';
         const bgImageUrl = safeHttpUrl((customPage && customPage.bg_image) || theme.bg_image || '');
@@ -2294,7 +2391,7 @@
         }
 
         canvasSurface.innerHTML = '';
-        if (state.activePageId === 'login' && state.previewAuthMode === 'both') {
+        if (!useLiveIframe && state.activePageId === 'login' && state.previewAuthMode === 'both') {
             const loginEls = getCurrentElements();
             const loginDetached = loginEls.some((it) =>
                 it && (it.id === 'login_azuriom_form' || it.id === 'login_button' || it.id === 'login_microsoft_section')
@@ -2348,16 +2445,20 @@
             node.style.zIndex = String(item.type === 'backdrop' ? Math.min(Number(item.layout?.z || 2), 4) : (item.layout?.z || 5));
             const radiusPx = s.radius !== null && s.radius !== undefined ? s.radius : (theme.border_radius ?? 12);
             node.style.borderRadius = `${Math.round(radiusPx * scale)}px`;
-            node.style.opacity = String(clamp(s.opacity ?? 1, 0.1, 1));
-            if (s.font_family && FONT_STACKS[s.font_family]) node.style.fontFamily = FONT_STACKS[s.font_family];
-            if (s.font_weight) node.style.fontWeight = s.font_weight;
+            if (!useLiveIframe) {
+                node.style.opacity = String(clamp(s.opacity ?? 1, 0.1, 1));
+                if (s.font_family && FONT_STACKS[s.font_family]) node.style.fontFamily = FONT_STACKS[s.font_family];
+                if (s.font_weight) node.style.fontWeight = s.font_weight;
+            }
 
             node.appendChild(el('span', {
                 className: 'cc-canvas-el-badge',
                 textContent: `${item.protected ? '🔒 ' : ''}${systemLabel(item)}${item.layout?.mode === 'default' ? ' (auto)' : ''}`,
             }));
 
-            if (item.type === 'system') {
+            if (useLiveIframe) {
+                // Real Launcher pixels are rendered inside the scaled iframe below this transparent hitbox.
+            } else if (item.type === 'system') {
                 node.appendChild(renderSystemMockup(item, s, theme));
                 if (item.id === 'instance_selector' && isSelected && state.previewPopover) {
                     node.appendChild(renderPopoverPreview(item, theme, rect));
@@ -2490,6 +2591,7 @@
                     if (!moved) {
                         pushHistory();
                         moved = true;
+                        draggingItemId = item.id;
                         item.layout.mode = 'free';
                         item.layout.x = origRect.x;
                         item.layout.y = origRect.y;
@@ -2505,6 +2607,7 @@
                     item.layout.y = nextY;
                     node.style.left = `${nextX}%`;
                     node.style.top = `${nextY}%`;
+                    postPreviewPatch(item.id, item.layout);
                     renderGuides(snapped.vGuides, snapped.hGuides);
                     coordReadout.textContent = formatCoords(item.layout);
                 };
@@ -2512,6 +2615,7 @@
                 const onUp = () => {
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
+                    draggingItemId = null;
                     clearGuides();
                     renderLeftPanel();
                     renderCanvas();
@@ -2531,6 +2635,7 @@
                 ev.stopPropagation();
                 pushHistory();
                 const origRect = getVisualRect(item);
+                draggingItemId = item.id;
                 item.layout.mode = 'free';
                 item.layout.x = origRect.x;
                 item.layout.y = origRect.y;
@@ -2553,6 +2658,7 @@
                     item.layout.h = nextH;
                     node.style.width = `${nextW}%`;
                     node.style.height = `${nextH}%`;
+                    postPreviewPatch(item.id, item.layout);
                     renderGuides(snapped.vGuides, snapped.hGuides);
                     coordReadout.textContent = formatCoords(item.layout);
                 };
@@ -2560,6 +2666,7 @@
                 const onUp = () => {
                     window.removeEventListener('pointermove', onMove);
                     window.removeEventListener('pointerup', onUp);
+                    draggingItemId = null;
                     clearGuides();
                     renderCanvas();
                     renderRightPanel();
