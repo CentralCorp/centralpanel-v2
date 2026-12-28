@@ -26,6 +26,7 @@
         'authMode' => $authMode ?? 'azuriom',
         'locale' => app()->getLocale(),
         'previewUrl' => asset('assets/launcher-preview/index.html') . '?v=' . rawurlencode($previewVer),
+        'lucideIconsUrl' => asset('assets/launcher-preview/assets/js/utils/lucide-icons.js') . '?v=' . rawurlencode($previewVer),
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save'),

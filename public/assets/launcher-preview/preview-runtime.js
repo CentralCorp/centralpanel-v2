@@ -7,7 +7,7 @@
  */
 'use strict';
 
-import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=acc1ba525516';
+import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=c720e012b5eb';
 
 const SUPPORTED_LANGS = ['fr', 'en', 'es', 'de', 'ru'];
 
@@ -183,7 +183,7 @@ async function loadTranslations(lang, layout) {
     const fileLang = SUPPORTED_LANGS.includes(short) ? short : 'en';
     if (!translationCache.has(fileLang)) {
         try {
-            const res = await fetch(`./assets/translations/${fileLang}.json?v=acc1ba525516`);
+            const res = await fetch(`./assets/translations/${fileLang}.json?v=c720e012b5eb`);
             translationCache.set(fileLang, res.ok ? await res.json() : {});
         } catch {
             translationCache.set(fileLang, {});
@@ -817,6 +817,11 @@ function patchElementRect({ id, layout }) {
                 }
             }
         }
+    } else if (pageId !== 'home' && pageId !== 'login' && pageId !== 'settings' && id === '__page_back__') {
+        const panel = document.querySelector(`.cc-static-page-panel[data-cc-page-id="${CSS.escape(pageId)}"]`);
+        if (panel && target.parentNode !== panel) {
+            panel.appendChild(target);
+        }
     }
     target.classList.add('cc-layout-free-el');
     target.style.left = `${clampVal(layout.x, 0, 97.5)}%`;
@@ -834,9 +839,9 @@ function patchElementRect({ id, layout }) {
 async function mount() {
     if (mounted) return;
     const [homeHtml, loginHtml, settingsHtml] = await Promise.all([
-        fetch('./panels/home.html?v=acc1ba525516').then((r) => r.text()),
-        fetch('./panels/login.html?v=acc1ba525516').then((r) => r.text()),
-        fetch('./panels/settings.html?v=acc1ba525516').then((r) => r.text()),
+        fetch('./panels/home.html?v=c720e012b5eb').then((r) => r.text()),
+        fetch('./panels/login.html?v=c720e012b5eb').then((r) => r.text()),
+        fetch('./panels/settings.html?v=c720e012b5eb').then((r) => r.text()),
     ]);
     originalTemplates = { home: homeHtml, login: loginHtml, settings: settingsHtml };
     mounted = true;

@@ -347,15 +347,61 @@
         github: { fill: true, els: [['path', { d: 'M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.73 18.27.5 12 .5z' }]] },
     };
 
+    const CORE_ICON_SET = new Set(Object.keys(SVG_ICONS));
+    let LUCIDE_CATEGORIES = [['core', Object.keys(SVG_ICONS)]];
+    let LUCIDE_LOADED = false;
+    const ICON_CATEGORY_MAP = new Map();
+    Object.keys(SVG_ICONS).forEach((k) => ICON_CATEGORY_MAP.set(k, ['core']));
+
+    if (CONFIG.lucideIconsUrl) {
+        import(CONFIG.lucideIconsUrl)
+            .then((mod) => {
+                if (mod && mod.LUCIDE_ICONS && typeof mod.LUCIDE_ICONS === 'object') {
+                    // Preserve exact core geometry/fills while adding every Lucide icon
+                    const merged = { ...mod.LUCIDE_ICONS };
+                    CORE_ICON_SET.forEach((k) => { merged[k] = SVG_ICONS[k]; });
+                    Object.assign(SVG_ICONS, merged);
+                }
+                if (mod && Array.isArray(mod.LUCIDE_CATEGORIES)) {
+                    LUCIDE_CATEGORIES = mod.LUCIDE_CATEGORIES;
+                    ICON_CATEGORY_MAP.clear();
+                    LUCIDE_CATEGORIES.forEach(([catId, names]) => {
+                        (names || []).forEach((n) => {
+                            if (!ICON_CATEGORY_MAP.has(n)) ICON_CATEGORY_MAP.set(n, []);
+                            ICON_CATEGORY_MAP.get(n).push(catId);
+                        });
+                    });
+                }
+                LUCIDE_LOADED = true;
+                document.dispatchEvent(new CustomEvent('cc-lucide-loaded'));
+            })
+            .catch(() => {
+                // Keep core offline icons silently if module cannot be fetched
+            });
+    }
+
     function systemLabel(item) {
+        if (item.id === '__page_header__' || item.id === '__page_back__') {
+            return tr(`elements.${item.id}`) !== item.id ? tr(`elements.${item.id}`) : (item.label || item.id);
+        }
         if (item.type === 'system') {
             return tr(`elements.${item.id}`) !== item.id ? tr(`elements.${item.id}`) : (item.label || item.id);
         }
         return item.label || tr(`types.${item.type}`) || item.type;
     }
 
+    function iconCatLabel(catId) {
+        if (catId === 'all') return tr('labels.icon_all');
+        const translated = tr(`icon_cats.${catId}`);
+        if (translated !== catId) return translated;
+        return String(catId || '').replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+    }
+
     function iconLabel(ic) {
-        return tr(`icons.${ic}`) !== ic ? tr(`icons.${ic}`) : ic;
+        const key = `icons.${ic}`;
+        const translated = tr(key);
+        if (translated !== ic && translated !== key) return translated;
+        return String(ic || '').replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
     }
 
     function createSvgIcon(iconName, sizePx) {
@@ -1418,7 +1464,180 @@
         return (state.layout.custom_pages || []).find((p) => p.id === state.activePageId) || null;
     }
 
+    const DEFAULT_PARENT_MAP = {
+        settings_launch_close: 'settings_launch_options',
+        settings_launch_close_all: 'settings_launch_options',
+        settings_launch_open: 'settings_launch_options',
+        login_username_field: 'login_azuriom_form',
+        login_password_field: 'login_azuriom_form',
+        login_header: 'login_card',
+        login_info: 'login_card',
+        login_azuriom_form: 'login_card',
+        login_button: 'login_card',
+        login_forgot_link: 'login_card',
+        login_register_link: 'login_card',
+        login_auth_divider: 'login_card',
+        login_microsoft_desc: 'login_card',
+        login_microsoft_section: 'login_card',
+        login_cancel_btn: 'login_card',
+    };
+
+    function resolveEffectiveParent(item, list) {
+        if (!item || !item.layout || item.isVirtualPagePart) return '';
+        const explicit = String(item.layout.parent_id || '').trim();
+        if (explicit === 'none') return '';
+        if (explicit && explicit !== item.id && list.some((x) => x && x.id === explicit && !x.isVirtualPagePart)) {
+            return explicit;
+        }
+        const def = DEFAULT_PARENT_MAP[item.id] || '';
+        if (def && def !== item.id && list.some((x) => x && x.id === def)) {
+            return def;
+        }
+        return '';
+    }
+
+    function getLinkedDescendants(parentId, list) {
+        const result = [];
+        const visited = new Set([parentId]);
+        const queue = [parentId];
+        while (queue.length > 0) {
+            const cur = queue.shift();
+            list.forEach((cand) => {
+                if (!cand || cand.isVirtualPagePart || visited.has(cand.id)) return;
+                if (resolveEffectiveParent(cand, list) === cur) {
+                    visited.add(cand.id);
+                    result.push(cand);
+                    queue.push(cand.id);
+                }
+            });
+        }
+        return result;
+    }
+
+    function wouldCreateParentCycle(childId, candidateParentId, list) {
+        if (!candidateParentId || candidateParentId === 'none') return false;
+        if (candidateParentId === childId) return true;
+        const descendants = getLinkedDescendants(childId, list);
+        return descendants.some((d) => d.id === candidateParentId);
+    }
+
+    function unlinkElement(item, list) {
+        if (!item || !item.layout) return;
+        const effParent = resolveEffectiveParent(item, list);
+        if (effParent && item.layout.mode !== 'free') {
+            const r = getVisualRect(item);
+            item.layout.mode = 'free';
+            item.layout.x = r.x;
+            item.layout.y = r.y;
+            item.layout.w = r.w;
+            item.layout.h = r.h;
+        }
+        item.layout.parent_id = 'none';
+    }
+
+    function ensureCustomPageMeta(page) {
+        if (!page) return null;
+        if (page.show_header === undefined) page.show_header = true;
+        if (page.show_title === undefined) page.show_title = true;
+        if (!page.header_layout || typeof page.header_layout !== 'object') {
+            page.header_layout = { mode: 'default', x: 2, y: 6.4, w: 96, h: 8, z: 10, order: 0, align: 'left', parent_id: '' };
+        }
+        if (!page.header_style || typeof page.header_style !== 'object') {
+            page.header_style = { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: null, font_weight: '', opacity: 1, padding: null, blur: null, shadow: '' };
+        }
+        if (!page.back_button || typeof page.back_button !== 'object') {
+            page.back_button = {
+                visible: true,
+                text: '',
+                text_i18n: {},
+                icon: 'arrow-left',
+                icon_url: '',
+                icon_mode: 'both',
+                tooltip: '',
+                tooltip_i18n: {},
+                layout: { mode: 'default', x: 84, y: 6, w: 12, h: 5, z: 20, order: 0, align: 'center', parent_id: '' },
+                style: { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: null, font_weight: '', opacity: 1, padding: null, blur: null, shadow: '' },
+            };
+        } else {
+            if (page.back_button.visible === undefined) page.back_button.visible = true;
+            if (page.back_button.icon === undefined) page.back_button.icon = 'arrow-left';
+            if (!page.back_button.icon_mode) page.back_button.icon_mode = 'both';
+            if (!page.back_button.layout || typeof page.back_button.layout !== 'object') {
+                page.back_button.layout = { mode: 'default', x: 84, y: 6, w: 12, h: 5, z: 20, order: 0, align: 'center', parent_id: '' };
+            }
+            if (!page.back_button.style || typeof page.back_button.style !== 'object') {
+                page.back_button.style = { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: null, font_weight: '', opacity: 1, padding: null, blur: null, shadow: '' };
+            }
+        }
+        return page;
+    }
+
+    function getCustomPageVirtualItems(page) {
+        if (!page) return [];
+        ensureCustomPageMeta(page);
+        const items = [];
+        if (page.show_header !== false) {
+            items.push({
+                id: '__page_header__',
+                type: 'card',
+                isVirtualPagePart: true,
+                pageRef: page,
+                label: tr('elements.__page_header__'),
+                protected: false,
+                hideable: true,
+                visible: true,
+                text: '',
+                layout: page.header_layout,
+                style: page.header_style,
+                content: {},
+            });
+        }
+        if (page.back_button.visible !== false) {
+            items.push({
+                id: '__page_back__',
+                type: 'button',
+                isVirtualPagePart: true,
+                pageRef: page,
+                label: tr('elements.__page_back__'),
+                protected: false,
+                hideable: true,
+                visible: true,
+                get text() { return page.back_button.text || ''; },
+                set text(v) { page.back_button.text = v; },
+                get text_i18n() { return page.back_button.text_i18n || (page.back_button.text_i18n = {}); },
+                set text_i18n(v) { page.back_button.text_i18n = v; },
+                layout: page.back_button.layout,
+                style: page.back_button.style,
+                content: page.back_button,
+            });
+        }
+        return items;
+    }
+
+    function hideCustomPageHeader(page) {
+        if (!page) return;
+        ensureCustomPageMeta(page);
+        if (page.back_button.visible !== false && page.back_button.layout.mode !== 'free') {
+            const lr = liveRects && liveRects.__page_back__;
+            if (lr && lr.w > 0 && lr.h > 0) {
+                page.back_button.layout.x = clamp(lr.x, 0, 97.5);
+                page.back_button.layout.y = clamp(lr.y, 0, 97.0);
+                page.back_button.layout.w = clamp(lr.w, 2.5, 100);
+                page.back_button.layout.h = clamp(lr.h, 3.0, 100);
+            }
+            page.back_button.layout.mode = 'free';
+        }
+        page.show_header = false;
+        if (state.selectedElementId === '__page_header__') {
+            state.selectedElementId = page.back_button.visible !== false ? '__page_back__' : null;
+        }
+    }
+
     function getSelectedElement() {
+        const customPage = getCurrentCustomPage();
+        if (customPage && (state.selectedElementId === '__page_header__' || state.selectedElementId === '__page_back__')) {
+            return getCustomPageVirtualItems(customPage).find((v) => v.id === state.selectedElementId) || null;
+        }
         return getCurrentElements().find((item) => item.id === state.selectedElementId) || null;
     }
 
@@ -1681,13 +1900,15 @@
                     pushHistory();
                     const id = uid('page');
                     state.layout.custom_pages = state.layout.custom_pages || [];
-                    const newPage = {
+                    const newPage = ensureCustomPageMeta({
                         id,
                         title: `Page ${state.layout.custom_pages.length + 1}`,
                         icon: 'info',
                         order: state.layout.custom_pages.length,
                         bg_color: '',
                         bg_image: '',
+                        show_header: true,
+                        show_title: true,
                         elements: [{
                             id: uid('el'),
                             type: 'card',
@@ -1696,11 +1917,11 @@
                             hideable: true,
                             visible: true,
                             text: tr('mocks.page_title'),
-                            layout: { mode: 'free', x: 6, y: 10, w: 88, h: 24, z: 5, order: 0, align: 'left' },
+                            layout: { mode: 'free', x: 6, y: 18, w: 88, h: 24, z: 5, order: 0, align: 'left', parent_id: '' },
                             style: { bg: '', color: '', border_color: '', border_width: 0, radius: null, font_family: '', font_size: 22, font_weight: '700', opacity: 1, padding: 16, blur: null, shadow: 'soft' },
                             content: { subtitle: tr('mocks.page_subtitle'), body: tr('mocks.page_body'), url: '', alt: '', object_fit: 'cover', video_kind: 'youtube', action_type: 'url', action_target: '', icon: '', icon_url: '', icon_mode: 'default', tooltip: '', scroll: true, scroll_speed: 18, menu_dir: 'auto', menu_items: [], popover: null },
                         }],
-                    };
+                    });
                     state.layout.custom_pages.push(newPage);
                     const navBtn = createPageNavButtonOnHome(newPage);
                     state.activePageId = 'home';
@@ -1717,10 +1938,96 @@
             ]));
 
             leftBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.layers') }));
-            getCurrentElements().forEach((item) => {
+            const activeCustomPage = getCurrentCustomPage();
+            if (activeCustomPage) {
+                ensureCustomPageMeta(activeCustomPage);
+                [
+                    { id: '__page_header__', icon: 'layout', visible: activeCustomPage.show_header !== false },
+                    { id: '__page_back__', icon: activeCustomPage.back_button.icon || 'arrow-left', visible: activeCustomPage.back_button.visible !== false },
+                ].forEach((vp) => {
+                    leftBody.appendChild(el('div', {
+                        className: `cc-layer-item ${state.selectedElementId === vp.id ? 'active' : ''}`,
+                        onclick: () => {
+                            if (!vp.visible) return;
+                            state.selectedElementId = vp.id;
+                            state.rightTab = 'element';
+                            syncRightTabs();
+                            renderCanvas();
+                            renderLeftPanel();
+                            renderRightPanel();
+                        },
+                    }, [
+                        el('div', { className: 'cc-item-main' }, [
+                            createSvgIcon(vp.icon === 'none' ? 'arrow-left' : vp.icon, 14) || el('i', { className: 'bi bi-layout-text-window' }),
+                            el('span', { className: `cc-item-label${vp.visible ? '' : ' opacity-50'}`, textContent: tr(`elements.${vp.id}`) }),
+                        ]),
+                        el('div', { className: 'cc-item-badges' }, [
+                            el('button', {
+                                type: 'button',
+                                className: 'btn btn-sm btn-link p-0 text-secondary',
+                                title: vp.visible ? tr('buttons.hide') : tr('buttons.show'),
+                                onclick: (e) => {
+                                    e.stopPropagation();
+                                    pushHistory();
+                                    if (vp.id === '__page_header__') {
+                                        if (activeCustomPage.show_header !== false) hideCustomPageHeader(activeCustomPage);
+                                        else activeCustomPage.show_header = true;
+                                    } else {
+                                        activeCustomPage.back_button.visible = !vp.visible;
+                                        if (!activeCustomPage.back_button.visible && state.selectedElementId === '__page_back__') {
+                                            state.selectedElementId = null;
+                                        }
+                                    }
+                                    renderAll();
+                                },
+                            }, [el('i', { className: `bi ${vp.visible ? 'bi-eye' : 'bi-eye-slash'}` })]),
+                        ]),
+                    ]));
+                });
+            }
+
+            const layerItems = getCurrentElements();
+            layerItems.forEach((item) => {
                 const ic = item.protected
                     ? el('i', { className: 'bi bi-lock-fill text-warning' })
                     : (createSvgIcon(item.content?.icon && item.content.icon !== 'none' ? item.content.icon : (item.type === 'dropdown' ? 'menu' : item.type === 'advert' ? 'megaphone' : 'layers'), 14) || el('i', { className: 'bi bi-layers' }));
+                const effParent = resolveEffectiveParent(item, layerItems);
+                const parentObj = effParent ? layerItems.find((x) => x.id === effParent) : null;
+                const childCount = layerItems.filter((x) => resolveEffectiveParent(x, layerItems) === item.id).length;
+                const isExplicitUnlinked = item.layout?.parent_id === 'none' && Boolean(DEFAULT_PARENT_MAP[item.id]);
+                const badges = [];
+                if (childCount > 0) {
+                    badges.push(el('span', {
+                        className: 'badge bg-info-subtle text-info-emphasis cc-layer-link-badge',
+                        title: tr('labels.linked_children'),
+                    }, [el('i', { className: 'bi bi-link-45deg' }), document.createTextNode(String(childCount))]));
+                } else if (parentObj) {
+                    badges.push(el('span', {
+                        className: 'cc-layer-link-badge text-info',
+                        title: tr('labels.linked_to', { name: systemLabel(parentObj) }),
+                    }, [el('i', { className: 'bi bi-link-45deg' })]));
+                } else if (isExplicitUnlinked) {
+                    badges.push(el('span', {
+                        className: 'cc-layer-link-badge text-muted',
+                        title: tr('labels.unlinked_badge'),
+                    }, [el('i', { className: 'bi bi-scissors' })]));
+                }
+                badges.push(
+                    item.hideable
+                        ? el('button', {
+                            type: 'button',
+                            className: 'btn btn-sm btn-link p-0 text-secondary',
+                            title: item.visible ? tr('buttons.hide') : tr('buttons.show'),
+                            onclick: (e) => {
+                                e.stopPropagation();
+                                pushHistory();
+                                item.visible = !item.visible;
+                                renderAll();
+                            },
+                        }, [el('i', { className: `bi ${item.visible ? 'bi-eye' : 'bi-eye-slash'}` })])
+                        : el('i', { className: 'bi bi-pin-angle-fill text-muted', title: tr('mocks.essential_required') })
+                );
+
                 leftBody.appendChild(el('div', {
                     className: `cc-layer-item ${state.selectedElementId === item.id ? 'active' : ''}`,
                     onclick: () => {
@@ -1742,21 +2049,7 @@
                         ic,
                         el('span', { className: 'cc-item-label', textContent: systemLabel(item) }),
                     ]),
-                    el('div', { className: 'cc-item-badges' }, [
-                        item.hideable
-                            ? el('button', {
-                                type: 'button',
-                                className: 'btn btn-sm btn-link p-0 text-secondary',
-                                title: item.visible ? tr('buttons.hide') : tr('buttons.show'),
-                                onclick: (e) => {
-                                    e.stopPropagation();
-                                    pushHistory();
-                                    item.visible = !item.visible;
-                                    renderAll();
-                                },
-                            }, [el('i', { className: `bi ${item.visible ? 'bi-eye' : 'bi-eye-slash'}` })])
-                            : el('i', { className: 'bi bi-pin-angle-fill text-muted', title: tr('mocks.essential_required') }),
-                    ]),
+                    el('div', { className: 'cc-item-badges' }, badges),
                 ]));
             });
         } else if (state.leftTab === 'add') {
@@ -2673,13 +2966,16 @@
             }
         }
         const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
+        if (customPage) {
+            list.push(...getCustomPageVirtualItems(customPage));
+        }
 
-        const CONTAINER_HITBOX_LOW = new Set(['login_card', 'settings_sidebar']);
+        const CONTAINER_HITBOX_LOW = new Set(['login_card', 'settings_sidebar', '__page_header__']);
         const CONTAINER_HITBOX_MID = new Set(['login_azuriom_form', 'login_microsoft_section', 'settings_launch_options']);
 
         list.forEach((item) => {
-            ensureContent(item);
-            if (useLiveIframe && previewReady && draggingItemId !== item.id && item.type === 'system') {
+            if (!item.isVirtualPagePart) ensureContent(item);
+            if (useLiveIframe && previewReady && draggingItemId !== item.id && (item.type === 'system' || item.isVirtualPagePart)) {
                 const lr = liveRects && liveRects[item.id];
                 // Never draw phantom fallback hitboxes at (10%, 10%, 20%, 10%) for hidden/0px/unmeasured real elements
                 if (!lr || (!lr.visible && item.visible !== false)) {
@@ -2869,6 +3165,15 @@
                 const startX = ev.clientX;
                 const startY = ev.clientY;
                 const origRect = getVisualRect(activeItem);
+                const fullPageList = getCurrentElements();
+                const linkedSnaps = activeItem.isVirtualPagePart
+                    ? []
+                    : getLinkedDescendants(activeItem.id, fullPageList).map((child) => ({
+                        item: child,
+                        node: canvasSurface.querySelector(`[data-el-id="${CSS.escape(child.id)}"]`),
+                        origRect: getVisualRect(child),
+                        shouldPersistFree: child.layout?.mode === 'free' || (child.layout?.parent_id && child.layout.parent_id !== 'none'),
+                    }));
                 let moved = false;
                 coordReadout.textContent = formatCoords(origRect);
 
@@ -2885,17 +3190,41 @@
                         activeItem.layout.y = origRect.y;
                         activeItem.layout.w = origRect.w;
                         activeItem.layout.h = origRect.h;
+                        linkedSnaps.forEach((snap) => {
+                            if (snap.shouldPersistFree && snap.item.layout) {
+                                snap.item.layout.mode = 'free';
+                                snap.item.layout.x = snap.origRect.x;
+                                snap.item.layout.y = snap.origRect.y;
+                                snap.item.layout.w = snap.origRect.w;
+                                snap.item.layout.h = snap.origRect.h;
+                            }
+                        });
                     }
                     const rawX = clamp(origRect.x + dx, 0, Math.max(0, 100 - activeItem.layout.w));
                     const rawY = clamp(origRect.y + dy, 0, Math.max(0, 100 - activeItem.layout.h));
                     const snapped = applySmartMoveSnap(rawX, rawY, activeItem.layout.w, activeItem.layout.h, activeItem.id);
                     const nextX = snapped.vGuides.length ? snapped.x : snap(rawX, state.snapToGrid);
                     const nextY = snapped.hGuides.length ? snapped.y : snap(rawY, state.snapToGrid);
+                    const actualDx = nextX - origRect.x;
+                    const actualDy = nextY - origRect.y;
                     activeItem.layout.x = nextX;
                     activeItem.layout.y = nextY;
                     activeNode.style.left = `${nextX}%`;
                     activeNode.style.top = `${nextY}%`;
                     postPreviewPatch(activeItem.id, activeItem.layout);
+                    linkedSnaps.forEach((ls) => {
+                        const cx = clamp(ls.origRect.x + actualDx, 0, Math.max(0, 100 - ls.origRect.w));
+                        const cy = clamp(ls.origRect.y + actualDy, 0, Math.max(0, 100 - ls.origRect.h));
+                        if (ls.node) {
+                            ls.node.style.left = `${cx}%`;
+                            ls.node.style.top = `${cy}%`;
+                        }
+                        if (ls.shouldPersistFree && ls.item.layout) {
+                            ls.item.layout.x = cx;
+                            ls.item.layout.y = cy;
+                            postPreviewPatch(ls.item.id, ls.item.layout);
+                        }
+                    });
                     renderGuides(snapped.vGuides, snapped.hGuides);
                     coordReadout.textContent = formatCoords(activeItem.layout);
                 };
@@ -3040,32 +3369,130 @@
 
     function iconPicker(currentIcon, onSelect) {
         const wrap = el('div', { className: 'cc-icon-picker-wrap' });
+        let selectedCat = 'all';
+        let showAllLimit = false;
+        const allowedSet = new Set(ALLOWED_ICONS);
+
+        const catRow = el('div', { className: 'cc-icon-cat-row' });
+        const catSel = el('select', { className: 'form-select form-select-sm flex-fill', title: tr('labels.icon_category') });
+        const countBadge = el('span', { className: 'badge bg-secondary-subtle text-secondary-emphasis flex-shrink-0' });
+        catRow.appendChild(catSel);
+        catRow.appendChild(countBadge);
+
         const searchIn = el('input', {
             type: 'search',
             className: 'form-control form-control-sm mb-1',
             placeholder: tr('labels.icon_search'),
         });
         const grid = el('div', { className: 'cc-icon-picker-grid' });
-        const renderGrid = (query) => {
-            grid.textContent = '';
-            const q = String(query || '').trim().toLowerCase();
-            ALLOWED_ICONS.forEach((ic) => {
-                const lbl = iconLabel(ic);
-                if (q && !ic.toLowerCase().includes(q) && !lbl.toLowerCase().includes(q)) return;
-                grid.appendChild(el('button', {
-                    type: 'button',
-                    className: `cc-icon-swatch${currentIcon === ic ? ' active' : ''}`,
-                    title: lbl,
-                    onclick: () => onSelect(ic),
-                }, [
-                    ic === 'none'
-                        ? el('span', { style: { fontSize: '11px', fontWeight: '700' }, textContent: '∅' })
-                        : (createSvgIcon(ic, 16) || el('span', { textContent: '?' })),
-                ]));
+
+        const rebuildCats = () => {
+            catSel.textContent = '';
+            const total = ALLOWED_ICONS.length;
+            catSel.appendChild(el('option', { value: 'all', textContent: `${tr('labels.icon_all')} (${total})`, selected: selectedCat === 'all' }));
+            LUCIDE_CATEGORIES.forEach(([catId, names]) => {
+                const validCount = (names || []).filter((n) => allowedSet.has(n)).length;
+                if (!validCount) return;
+                catSel.appendChild(el('option', { value: catId, textContent: `${iconCatLabel(catId)} (${validCount})`, selected: selectedCat === catId }));
             });
         };
-        searchIn.addEventListener('input', () => renderGrid(searchIn.value));
-        renderGrid('');
+
+        const makeSwatch = (ic) => el('button', {
+            type: 'button',
+            className: `cc-icon-swatch${currentIcon === ic ? ' active' : ''}`,
+            title: `${iconLabel(ic)} (${ic})`,
+            onclick: () => onSelect(ic),
+        }, [
+            ic === 'none'
+                ? el('span', { style: { fontSize: '11px', fontWeight: '700' }, textContent: '∅' })
+                : (createSvgIcon(ic, 16) || el('span', { textContent: '?' })),
+        ]);
+
+        const renderGrid = () => {
+            grid.textContent = '';
+            const q = String(searchIn.value || '').trim().toLowerCase();
+            let totalShown = 0;
+
+            if (!q && selectedCat === 'all' && LUCIDE_LOADED && !showAllLimit) {
+                if (allowedSet.has('none')) {
+                    grid.appendChild(makeSwatch('none'));
+                    totalShown += 1;
+                }
+                const cap = 160;
+                let count = 0;
+                for (const [catId, names] of LUCIDE_CATEGORIES) {
+                    const filtered = (names || []).filter((n) => allowedSet.has(n));
+                    if (!filtered.length) continue;
+                    const take = filtered.slice(0, Math.min(filtered.length, cap - count, 21));
+                    if (!take.length) break;
+                    grid.appendChild(el('div', { className: 'cc-icon-cat-header', textContent: `${iconCatLabel(catId)} (${filtered.length})` }));
+                    take.forEach((ic) => { grid.appendChild(makeSwatch(ic)); count += 1; totalShown += 1; });
+                    if (count >= cap) break;
+                }
+                const remaining = ALLOWED_ICONS.length - totalShown;
+                countBadge.textContent = tr('labels.icon_count', { count: ALLOWED_ICONS.length });
+                if (remaining > 0) {
+                    grid.appendChild(el('button', {
+                        type: 'button',
+                        className: 'btn btn-sm btn-outline-secondary cc-icon-picker-more',
+                        textContent: `+ ${remaining} (${tr('labels.icon_all')})`,
+                        onclick: () => { showAllLimit = true; renderGrid(); },
+                    }));
+                }
+                return;
+            }
+
+            if (selectedCat === 'all' && !q) {
+                if (allowedSet.has('none')) { grid.appendChild(makeSwatch('none')); totalShown += 1; }
+                LUCIDE_CATEGORIES.forEach(([catId, names]) => {
+                    const filtered = (names || []).filter((n) => allowedSet.has(n));
+                    if (!filtered.length) return;
+                    grid.appendChild(el('div', { className: 'cc-icon-cat-header', textContent: `${iconCatLabel(catId)} (${filtered.length})` }));
+                    filtered.forEach((ic) => { grid.appendChild(makeSwatch(ic)); totalShown += 1; });
+                });
+                countBadge.textContent = tr('labels.icon_count', { count: totalShown });
+                return;
+            }
+
+            let pool = ALLOWED_ICONS;
+            if (selectedCat !== 'all') {
+                const catEntry = LUCIDE_CATEGORIES.find(([c]) => c === selectedCat);
+                pool = catEntry ? catEntry[1].filter((n) => allowedSet.has(n)) : [];
+            }
+
+            pool.forEach((ic) => {
+                const lbl = iconLabel(ic);
+                const catNames = (ICON_CATEGORY_MAP.get(ic) || []).map((c) => iconCatLabel(c).toLowerCase()).join(' ');
+                if (q && !ic.toLowerCase().includes(q) && !lbl.toLowerCase().includes(q) && !catNames.includes(q)) return;
+                grid.appendChild(makeSwatch(ic));
+                totalShown += 1;
+            });
+            countBadge.textContent = tr('labels.icon_count', { count: totalShown });
+        };
+
+        catSel.addEventListener('change', () => {
+            selectedCat = catSel.value;
+            showAllLimit = false;
+            renderGrid();
+        });
+        searchIn.addEventListener('input', () => {
+            showAllLimit = false;
+            renderGrid();
+        });
+
+        const onLucideLoaded = () => {
+            if (!wrap.isConnected) {
+                document.removeEventListener('cc-lucide-loaded', onLucideLoaded);
+                return;
+            }
+            rebuildCats();
+            renderGrid();
+        };
+        document.addEventListener('cc-lucide-loaded', onLucideLoaded);
+
+        rebuildCats();
+        renderGrid();
+        wrap.appendChild(catRow);
         wrap.appendChild(searchIn);
         wrap.appendChild(grid);
         return wrap;
@@ -3226,23 +3653,24 @@
     }
 
     function renderIconControls(item, container) {
-        const c = ensureContent(item);
+        const c = item.isVirtualPagePart ? (item.content || {}) : ensureContent(item);
         const s = item.style || {};
-        if (item.type !== 'button' && item.type !== 'dropdown' && !SYSTEM_BUTTON_IDS.has(item.id)) return;
+        if (item.type !== 'button' && item.type !== 'dropdown' && !SYSTEM_BUTTON_IDS.has(item.id) && item.id !== '__page_back__') return;
 
         container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.icon_display') }));
         container.appendChild(field(tr('labels.icon_mode'), el('select', {
             className: 'form-select form-select-sm',
             onchange: (e) => { pushHistory(); c.icon_mode = e.target.value; renderCanvas(); },
         }, [
-            el('option', { value: 'default', textContent: tr('labels.icon_mode_default'), selected: c.icon_mode === 'default' }),
+            el('option', { value: 'default', textContent: tr('labels.icon_mode_default'), selected: (c.icon_mode || 'default') === 'default' }),
             el('option', { value: 'icon', textContent: tr('labels.icon_mode_icon'), selected: c.icon_mode === 'icon' }),
             el('option', { value: 'text', textContent: tr('labels.icon_mode_text'), selected: c.icon_mode === 'text' }),
             el('option', { value: 'both', textContent: tr('labels.icon_mode_both'), selected: c.icon_mode === 'both' }),
         ])));
+        container.appendChild(el('p', { className: 'small text-muted mb-2', textContent: tr('labels.icon_display_hint') }));
 
-        const defaultIc = DEFAULT_SYSTEM_ICONS[item.id] || '';
-        const selectedIc = c.icon || defaultIc || 'none';
+        const defaultIc = item.id === '__page_back__' ? 'arrow-left' : (DEFAULT_SYSTEM_ICONS[item.id] || '');
+        const selectedIc = c.icon === '' ? 'none' : (c.icon || defaultIc || 'none');
         container.appendChild(field(`${tr('labels.builtin_icon')} (${iconLabel(selectedIc)})`, iconPicker(selectedIc, (chosen) => {
             pushHistory();
             c.icon = chosen;
@@ -3389,7 +3817,26 @@
                 el('button', { type: 'button', className: 'btn btn-sm btn-outline-danger px-2', title: tr('buttons.remove'), onclick: () => { pushHistory(); items.splice(idx, 1); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-trash' })]),
             ]));
             card.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
-                el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.icon = e.target.value; renderCanvas(); } }, ALLOWED_ICONS.map((ic) => el('option', { value: ic, textContent: iconLabel(ic), selected: (mi.icon || 'none') === ic }))),
+                (() => {
+                    const sel = el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.icon = e.target.value; renderCanvas(); } });
+                    const allowedSet = new Set(ALLOWED_ICONS);
+                    sel.appendChild(el('option', { value: 'none', textContent: iconLabel('none'), selected: (mi.icon || 'none') === 'none' }));
+                    const added = new Set(['none']);
+                    LUCIDE_CATEGORIES.forEach(([catId, names]) => {
+                        const valid = (names || []).filter((n) => allowedSet.has(n));
+                        if (!valid.length) return;
+                        const grp = el('optgroup', { label: iconCatLabel(catId) });
+                        valid.forEach((ic) => {
+                            added.add(ic);
+                            grp.appendChild(el('option', { value: ic, textContent: iconLabel(ic), selected: (mi.icon || 'none') === ic }));
+                        });
+                        sel.appendChild(grp);
+                    });
+                    ALLOWED_ICONS.forEach((ic) => {
+                        if (!added.has(ic)) sel.appendChild(el('option', { value: ic, textContent: iconLabel(ic), selected: (mi.icon || 'none') === ic }));
+                    });
+                    return sel;
+                })(),
                 el('select', {
                     className: 'form-select form-select-sm',
                     onchange: (e) => {
@@ -3581,18 +4028,33 @@
             return;
         }
 
-        const c = ensureContent(item);
+        const isVirtual = Boolean(item.isVirtualPagePart);
+        const c = isVirtual ? (item.content || {}) : ensureContent(item);
 
         rightBody.appendChild(el('div', { className: 'd-flex align-items-center justify-content-between mb-1' }, [
             el('strong', { className: 'small', textContent: systemLabel(item) }),
             el('span', {
                 className: `badge ${item.protected ? 'bg-warning-subtle text-warning-emphasis' : 'bg-info-subtle text-info-emphasis'}`,
-                textContent: item.protected ? tr('labels.essential') : tr(`types.${item.type}`),
+                textContent: item.protected ? tr('labels.essential') : (isVirtual ? tr('sections.page_header') : tr(`types.${item.type}`)),
             }),
         ]));
 
+        if (item.id === '__page_header__' && item.pageRef) {
+            const p = item.pageRef;
+            rightBody.appendChild(el('div', { className: 'form-check form-switch mb-2' }, [
+                el('input', {
+                    type: 'checkbox',
+                    className: 'form-check-input',
+                    id: 'cc-hdr-show-title',
+                    checked: p.show_title !== false,
+                    onchange: (e) => { pushHistory(); p.show_title = e.target.checked; renderAll(); },
+                }),
+                el('label', { className: 'form-check-label small', for: 'cc-hdr-show-title', textContent: tr('labels.show_page_title') }),
+            ]));
+        }
+
         // Hide useless Display Text input for avatar/role/money/containers/media/backdrop
-        const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
+        const hideTextInput = item.id === '__page_header__' || item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
         const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
         if (!hideTextInput) {
             const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'login_microsoft_desc' || item.type === 'text';
@@ -3667,7 +4129,7 @@
             })));
         }
 
-        if (!item.protected) {
+        if (!item.protected && !isVirtual) {
             rightBody.appendChild(field(tr('labels.layer_name'), el('input', {
                 type: 'text',
                 className: 'form-control form-control-sm',
@@ -3677,10 +4139,14 @@
         }
 
         renderIconControls(item, rightBody);
-        renderPopoverInspector(item, rightBody);
-        renderAccountCardInspector(item, rightBody);
+        if (!isVirtual) {
+            renderPopoverInspector(item, rightBody);
+            renderAccountCardInspector(item, rightBody);
+        }
 
-        if (item.type === 'advert') {
+        if (isVirtual) {
+            // Virtual header/back controls handled above & below
+        } else if (item.type === 'advert') {
             rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.advert_options') }));
             rightBody.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
                 el('input', {
@@ -3749,11 +4215,99 @@
             renderDropdownEditor(item, rightBody);
         }
 
-        if (item.hideable) {
+        if (item.hideable && !isVirtual) {
             rightBody.appendChild(el('div', { className: 'form-check form-switch mt-1' }, [
                 el('input', { type: 'checkbox', className: 'form-check-input', id: 'cc-el-visible', checked: item.visible !== false, onchange: (e) => { pushHistory(); item.visible = e.target.checked; renderAll(); } }),
                 el('label', { className: 'form-check-label small', for: 'cc-el-visible', textContent: tr('labels.visible_in_launcher') }),
             ]));
+        } else if (item.id === '__page_back__' && item.pageRef) {
+            const p = item.pageRef;
+            rightBody.appendChild(el('div', { className: 'form-check form-switch mt-1' }, [
+                el('input', { type: 'checkbox', className: 'form-check-input', id: 'cc-el-visible', checked: p.back_button.visible !== false, onchange: (e) => { pushHistory(); p.back_button.visible = e.target.checked; if (!p.back_button.visible) state.selectedElementId = null; renderAll(); } }),
+                el('label', { className: 'form-check-label small', for: 'cc-el-visible', textContent: tr('labels.show_back_btn') }),
+            ]));
+        }
+
+        if (!isVirtual) {
+            const pageList = getCurrentElements();
+            const curParentId = String(item.layout?.parent_id || '');
+            const defaultParentId = DEFAULT_PARENT_MAP[item.id] || '';
+            const hasDefaultParent = Boolean(defaultParentId && pageList.some((x) => x.id === defaultParentId));
+            const effectiveParentId = resolveEffectiveParent(item, pageList);
+            const children = pageList.filter((x) => resolveEffectiveParent(x, pageList) === item.id);
+
+            rightBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.parent_link') }));
+            const parentSel = el('select', {
+                className: 'form-select form-select-sm',
+                onchange: (e) => {
+                    pushHistory();
+                    const nextVal = e.target.value;
+                    if (nextVal === 'none') {
+                        unlinkElement(item, pageList);
+                    } else if (nextVal === '') {
+                        item.layout.parent_id = '';
+                    } else if (!wouldCreateParentCycle(item.id, nextVal, pageList)) {
+                        item.layout.parent_id = nextVal;
+                    }
+                    renderAll();
+                },
+            });
+            const defLabel = hasDefaultParent
+                ? `${tr('labels.parent_default')} — ${systemLabel(pageList.find((x) => x.id === defaultParentId))}`
+                : tr('labels.parent_default');
+            parentSel.appendChild(el('option', { value: '', textContent: defLabel, selected: curParentId === '' }));
+            parentSel.appendChild(el('option', { value: 'none', textContent: tr('labels.parent_none'), selected: curParentId === 'none' }));
+            pageList.forEach((cand) => {
+                if (!cand || cand.id === item.id || wouldCreateParentCycle(item.id, cand.id, pageList)) return;
+                parentSel.appendChild(el('option', {
+                    value: cand.id,
+                    textContent: systemLabel(cand),
+                    selected: curParentId === cand.id,
+                }));
+            });
+            rightBody.appendChild(field(tr('labels.parent_block'), parentSel));
+
+            if (effectiveParentId) {
+                rightBody.appendChild(el('button', {
+                    type: 'button',
+                    className: 'btn btn-sm btn-outline-warning w-100 mb-1',
+                    onclick: () => {
+                        pushHistory();
+                        unlinkElement(item, pageList);
+                        renderAll();
+                    },
+                }, [el('i', { className: 'bi bi-scissors me-1' }), document.createTextNode(tr('buttons.unlink'))]));
+            } else if (hasDefaultParent && curParentId === 'none') {
+                rightBody.appendChild(el('button', {
+                    type: 'button',
+                    className: 'btn btn-sm btn-outline-info w-100 mb-1',
+                    onclick: () => {
+                        pushHistory();
+                        item.layout.parent_id = '';
+                        renderAll();
+                    },
+                }, [el('i', { className: 'bi bi-link-45deg me-1' }), document.createTextNode(tr('buttons.link_default'))]));
+            }
+
+            if (children.length > 0) {
+                rightBody.appendChild(el('div', { className: 'small fw-semibold text-muted mt-1 mb-1', textContent: `${tr('labels.linked_children')} (${children.length})` }));
+                rightBody.appendChild(el('p', { className: 'small text-muted mb-1', textContent: tr('labels.default_parent_hint') }));
+                children.forEach((ch) => {
+                    rightBody.appendChild(el('div', { className: 'cc-linked-child-row mb-1' }, [
+                        el('span', { className: 'text-truncate', textContent: systemLabel(ch) }),
+                        el('button', {
+                            type: 'button',
+                            className: 'btn btn-sm btn-link p-0 text-danger',
+                            title: tr('buttons.unlink'),
+                            onclick: () => {
+                                pushHistory();
+                                unlinkElement(ch, pageList);
+                                renderAll();
+                            },
+                        }, [el('i', { className: 'bi bi-x-lg' })]),
+                    ]));
+                });
+            }
         }
 
         const vr = getVisualRect(item);
@@ -3772,7 +4326,7 @@
                 renderRightPanel();
             },
         }, [
-            el('option', { value: SYSTEM_PAGES.has(state.activePageId) ? 'default' : 'flow', textContent: tr('labels.mode_auto'), selected: item.layout.mode !== 'free' }),
+            el('option', { value: (SYSTEM_PAGES.has(state.activePageId) || isVirtual) ? 'default' : 'flow', textContent: tr('labels.mode_auto'), selected: item.layout.mode !== 'free' }),
             el('option', { value: 'free', textContent: tr('labels.mode_free'), selected: item.layout.mode === 'free' }),
         ])));
 
@@ -3851,7 +4405,19 @@
         statesDetails.appendChild(statesBody);
         rightBody.appendChild(statesDetails);
 
-        if (!item.protected) {
+        if (item.id === '__page_header__' && item.pageRef) {
+            rightBody.appendChild(el('button', {
+                type: 'button',
+                className: 'btn btn-sm btn-outline-danger w-100 mt-2',
+                onclick: () => {
+                    pushHistory();
+                    hideCustomPageHeader(item.pageRef);
+                    renderAll();
+                },
+            }, [el('i', { className: 'bi bi-trash me-1' }), document.createTextNode(tr('buttons.remove_header'))]));
+        } else if (isVirtual) {
+            // Back button visibility is controlled via the switch above
+        } else if (!item.protected) {
             rightBody.appendChild(el('div', { className: 'd-flex gap-2 mt-2' }, [
                 el('button', {
                     type: 'button',
@@ -3889,11 +4455,65 @@
     }
 
     function renderPageInspector(page) {
+        ensureCustomPageMeta(page);
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.page_props') }));
         rightBody.appendChild(field(tr('labels.page_title'), el('input', { type: 'text', className: 'form-control form-control-sm', value: getLocText(page, 'title', 'title_i18n'), onchange: (e) => { pushHistory(); setLocText(page, 'title', 'title_i18n', e.target.value.slice(0, 60) || 'Page'); renderAll(); } })));
         rightBody.appendChild(field(`${tr('labels.default_icon')} (${iconLabel(page.icon)})`, iconPicker(page.icon || 'file-text', (chosen) => { pushHistory(); page.icon = chosen === 'none' ? 'file-text' : chosen; renderLeftPanel(); renderRightPanel(); })));
         rightBody.appendChild(colorField(tr('labels.bg_color'), page.bg_color || '', (v) => { pushHistory(); page.bg_color = v; renderCanvas(); }));
         rightBody.appendChild(field(tr('labels.bg_image_url'), el('input', { type: 'url', className: 'form-control form-control-sm', value: page.bg_image || '', placeholder: 'https://...', onchange: (e) => { pushHistory(); page.bg_image = e.target.value; renderCanvas(); } })));
+
+        rightBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.page_header') }));
+        rightBody.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
+            el('input', {
+                type: 'checkbox',
+                className: 'form-check-input',
+                id: 'cc-page-show-header',
+                checked: page.show_header !== false,
+                onchange: (e) => {
+                    pushHistory();
+                    if (!e.target.checked) hideCustomPageHeader(page);
+                    else page.show_header = true;
+                    renderAll();
+                },
+            }),
+            el('label', { className: 'form-check-label small', for: 'cc-page-show-header', textContent: tr('labels.show_page_header') }),
+        ]));
+        if (page.show_header !== false) {
+            rightBody.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
+                el('input', {
+                    type: 'checkbox',
+                    className: 'form-check-input',
+                    id: 'cc-page-show-title',
+                    checked: page.show_title !== false,
+                    onchange: (e) => { pushHistory(); page.show_title = e.target.checked; renderAll(); },
+                }),
+                el('label', { className: 'form-check-label small', for: 'cc-page-show-title', textContent: tr('labels.show_page_title') }),
+            ]));
+        } else {
+            rightBody.appendChild(el('p', { className: 'small text-muted mb-1', textContent: tr('labels.header_hidden_note') }));
+        }
+        rightBody.appendChild(el('div', { className: 'form-check form-switch mb-2' }, [
+            el('input', {
+                type: 'checkbox',
+                className: 'form-check-input',
+                id: 'cc-page-show-back',
+                checked: page.back_button.visible !== false,
+                onchange: (e) => { pushHistory(); page.back_button.visible = e.target.checked; renderAll(); },
+            }),
+            el('label', { className: 'form-check-label small', for: 'cc-page-show-back', textContent: tr('labels.show_back_btn') }),
+        ]));
+        rightBody.appendChild(el('div', { className: 'd-flex flex-column gap-1 mb-2' }, [
+            page.show_header !== false ? el('button', {
+                type: 'button',
+                className: 'btn btn-sm btn-outline-secondary w-100',
+                onclick: () => { state.selectedElementId = '__page_header__'; renderAll(); },
+            }, [el('i', { className: 'bi bi-layout-text-window me-1' }), document.createTextNode(tr('buttons.edit_page_header'))]) : null,
+            page.back_button.visible !== false ? el('button', {
+                type: 'button',
+                className: 'btn btn-sm btn-outline-primary w-100',
+                onclick: () => { state.selectedElementId = '__page_back__'; renderAll(); },
+            }, [el('i', { className: 'bi bi-arrow-left-circle me-1' }), document.createTextNode(tr('buttons.edit_back_btn'))]) : null,
+        ].filter(Boolean)));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label mt-2', textContent: tr('sections.linked_buttons') }));
         const linked = findButtonsForPage(page.id);
@@ -4127,7 +4747,9 @@
             state.activePageId = 'home';
         }
         const els = getCurrentElements();
-        if (state.selectedElementId && !els.some((it) => it && it.id === state.selectedElementId)) {
+        const customPage = getCurrentCustomPage();
+        const isValidVirtual = customPage && getCustomPageVirtualItems(customPage).some((v) => v.id === state.selectedElementId);
+        if (state.selectedElementId && !isValidVirtual && !els.some((it) => it && it.id === state.selectedElementId)) {
             state.selectedElementId = null;
         }
         if (state.selectedElementId !== 'instance_selector') {
@@ -4153,6 +4775,15 @@
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) return;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undoBtn?.click(); }
         else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redoBtn?.click(); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedElementId === '__page_header__') {
+            const p = getCurrentCustomPage();
+            if (p && p.show_header !== false) {
+                e.preventDefault();
+                pushHistory();
+                hideCustomPageHeader(p);
+                renderAll();
+            }
+        }
     });
 
     canvasSurface.addEventListener('pointerdown', (e) => {
