@@ -75,8 +75,8 @@
                         @if(!empty($panelBypassRoles))
                             <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Rôle(s) panel avec bypass actif dans la gestion des grades : <strong>{{ implode(', ', $panelBypassRoles) }}</strong>.
-                                <a href="{{ route('admin.roles') }}" class="alert-link ms-1">Modifier les rôles</a>
+                                {{ __('messages.security.panel_bypass_roles') }} <strong>{{ implode(', ', $panelBypassRoles) }}</strong>.
+                                <a href="{{ route('admin.roles') }}" class="alert-link ms-1">{{ __('messages.security.edit_roles') }}</a>
                             </div>
                         @endif
                     </div>

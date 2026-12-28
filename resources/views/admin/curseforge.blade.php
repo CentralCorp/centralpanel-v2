@@ -85,17 +85,17 @@
                     </div>
                 </form>
                 <div class="form-text mt-2">
-                    {{ __('messages.curseforge.api_key_help') }} <code>CURSEFORGE_API_KEY</code> (pensez aux guillemets simples <code>'...'</code> si la clé contient <code>$</code>).
+                    {{ __('messages.curseforge.api_key_help') }} <code>CURSEFORGE_API_KEY</code> {{ __('messages.curseforge.api_key_quote_hint') }}
                     @if(!empty($apiKeyInfo['key']))
                         <span class="ms-2 badge {{ !empty($apiKeyInfo['looks_truncated']) ? 'bg-warning text-dark' : 'bg-secondary' }}">
-                            {{ strtoupper($apiKeyInfo['source']) }} &middot; {{ $apiKeyInfo['masked'] }} ({{ $apiKeyInfo['length'] }} car.)
+                            {{ strtoupper($apiKeyInfo['source']) }} &middot; {{ $apiKeyInfo['masked'] }} ({{ __('messages.curseforge.chars_short', ['count' => $apiKeyInfo['length']]) }})
                         </span>
                     @endif
                 </div>
                 @if(!empty($apiKeyInfo['looks_truncated']))
                     <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small">
                         <i class="bi bi-exclamation-triangle me-1"></i>
-                        Cette clé semble tronquée ({{ $apiKeyInfo['length'] }} caractères). Une clé API CurseForge Console standard commence par <code>$2a$10$</code> et fait 60 caractères. Si vous utilisez <code>.env</code>, entourez-la de guillemets simples ou enregistrez-la directement ici.
+                        {{ __('messages.curseforge.key_truncated_warning', ['count' => $apiKeyInfo['length']]) }}
                     </div>
                 @endif
             </div>
@@ -303,12 +303,12 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="cfVersionModalLabel">Versions compatibles</h5>
+                <h5 class="modal-title" id="cfVersionModalLabel">{{ __('messages.curseforge.versions_modal_title') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('messages.common.close') }}"></button>
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-3">
-                    Par défaut, la dernière version compatible est sélectionnée automatiquement. Choisissez une version précise ci-dessous si vous souhaitez installer une autre révision compatible avec <strong>{{ $mcVersion ?? '?' }}</strong> ({{ $loaderSupported ? ucfirst($resolvedLoader) : '?' }}).
+                    {!! __('messages.curseforge.versions_modal_desc', ['mc' => e($mcVersion ?? '?'), 'loader' => e($loaderSupported ? ucfirst($resolvedLoader) : '?')]) !!}
                 </p>
                 <div id="cf-version-modal-body"></div>
             </div>
@@ -686,7 +686,7 @@
                                         data-kind="${type}"
                                         data-id="${item.id}"
                                         data-name="${escapeHtml(item.name)}"
-                                        title="Choisir une version compatible">
+                                        title="{{ __('messages.curseforge.pick_version_title') }}">
                                         <i class="bi bi-list-ul"></i>
                                     </button>` : ''}
                                     <button type="button"
@@ -1161,8 +1161,8 @@
         const bodyEl = document.getElementById('cf-version-modal-body');
         if (!modalEl || !bodyEl) return;
 
-        titleEl.textContent = `Versions compatibles — ${projectName}`;
-        bodyEl.innerHTML = `<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Chargement des versions compatibles...</div>`;
+        titleEl.textContent = `${@json(__('messages.curseforge.versions_modal_title'))} — ${projectName}`;
+        bodyEl.innerHTML = `<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>${escapeHtml(@json(__('messages.curseforge.versions_loading')))}</div>`;
 
         if (window.bootstrap?.Modal) {
             window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -1188,7 +1188,7 @@
                         ? 'bg-warning-subtle text-warning-emphasis'
                         : 'bg-secondary-subtle text-secondary-emphasis';
                 const defaultBadge = file.is_default
-                    ? `<span class="badge bg-primary ms-1">Défaut (Dernière compatible)</span>`
+                    ? `<span class="badge bg-primary ms-1">${escapeHtml(@json(__('messages.curseforge.versions_default_badge')))}</span>`
                     : '';
                 const dateStr = file.file_date ? new Date(file.file_date).toLocaleDateString() : '';
                 const sizeStr = file.file_length ? formatSize(file.file_length) : '';
@@ -1214,7 +1214,7 @@
                             data-existing-id="${existingId || ''}"
                             data-file-id="${file.id}"
                             data-name="${escapeHtml(projectName)}">
-                            <i class="bi bi-download me-1"></i>Installer
+                            <i class="bi bi-download me-1"></i>${escapeHtml(@json(__('messages.curseforge.install')))}
                         </button>
                     </div>
                 `;

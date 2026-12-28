@@ -101,7 +101,7 @@ class SettingsExportController extends Controller
 
         foreach (array_keys($settings['data']) as $table) {
             if (!in_array($table, self::ORDERED_TABLES, true)) {
-                return back()->with('error', __('messages.flash.import_error') . " Table non autorisée : {$table}");
+                return back()->with('error', __('messages.flash.import_error') . ' ' . __('messages.flash.import_unauthorized_table', ['table' => $table]));
             }
         }
 

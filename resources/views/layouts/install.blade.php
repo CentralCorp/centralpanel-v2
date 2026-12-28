@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ $assetVersion }}">
 </head>
 <body class="install-shell d-flex align-items-center justify-content-center py-4">
+    <div class="position-fixed top-0 end-0 m-3" style="z-index: 1050;">
+        @include('partials.lang-switcher', ['id' => 'installLangDropdown'])
+    </div>
     <main class="container">
         <div class="install-card install-card-wide mx-auto">
             <div class="text-center mb-4">

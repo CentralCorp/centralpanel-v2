@@ -384,6 +384,9 @@
         if (item.id === '__page_header__' || item.id === '__page_back__') {
             return tr(`elements.${item.id}`) !== item.id ? tr(`elements.${item.id}`) : (item.label || item.id);
         }
+        if (item.id === 'home_navbar' && (!item.label || item.label === 'Barre de navigation' || item.label === 'Navigation bar')) {
+            return tr('elements.home_navbar') !== 'home_navbar' ? tr('elements.home_navbar') : item.label;
+        }
         if (item.type === 'system') {
             return tr(`elements.${item.id}`) !== item.id ? tr(`elements.${item.id}`) : (item.label || item.id);
         }
@@ -724,27 +727,27 @@
         });
 
         const toolbar = el('div', { className: 'd-flex flex-wrap gap-1 mb-1' }, [
-            mkBtn('B', 'Bold (**text**)', { fontWeight: '800' }, () => wrapSelection('**', '**', 'text')),
-            mkBtn('I', 'Italic (*text*)', { fontStyle: 'italic' }, () => wrapSelection('*', '*', 'text')),
-            mkBtn('U', 'Underline (__text__)', { textDecoration: 'underline' }, () => wrapSelection('__', '__', 'text')),
-            mkBtn('S', 'Strike (~~text~~)', { textDecoration: 'line-through' }, () => wrapSelection('~~', '~~', 'text')),
-            mkBtn('•', 'Bullet item', {}, () => wrapSelection('\n- ', '', 'item')),
-            mkBtn('↵', 'New line', {}, () => wrapSelection('\n', '', '')),
+            mkBtn('B', tr('rich.bold'), { fontWeight: '800' }, () => wrapSelection('**', '**', 'text')),
+            mkBtn('I', tr('rich.italic'), { fontStyle: 'italic' }, () => wrapSelection('*', '*', 'text')),
+            mkBtn('U', tr('rich.underline'), { textDecoration: 'underline' }, () => wrapSelection('__', '__', 'text')),
+            mkBtn('S', tr('rich.strike'), { textDecoration: 'line-through' }, () => wrapSelection('~~', '~~', 'text')),
+            mkBtn('•', tr('rich.bullet'), {}, () => wrapSelection('\n- ', '', 'item')),
+            mkBtn('↵', tr('rich.newline'), {}, () => wrapSelection('\n', '', '')),
         ]);
 
         return el('div', {}, [toolbar, ta]);
     }
 
     const LAUNCHER_STRING_GROUPS = [
-        { title: 'Login', keys: ['connect', 'username', 'password', 'login_btn', 'or_divider', 'microsoft_login', 'continue_with_microsoft', 'microsoft_auth_subtitle', 'forgot_password', 'no_account', 'cancel'] },
-        { title: 'Home & Splash', keys: ['play', 'settings', 'instances', 'select_instance', 'maintenance_active', 'welcome_message', 'developed_by', 'checking_updates'] },
-        { title: 'Settings — Tabs', keys: ['accounts', 'ram_settings', 'launcher_loading', 'optional_mods', 'skin', 'language', 'save'] },
-        { title: 'Settings — Accounts', keys: ['add_account'] },
-        { title: 'Settings — RAM', keys: ['ram_detailed_info', 'total_ram', 'free_ram', 'ram_unit'] },
-        { title: 'Settings — Launch', keys: ['close_launcher', 'close_all', 'open_launcher'] },
-        { title: 'Settings — Mods', keys: ['mods_detailed_info', 'no_optional_mods', 'recommended'] },
-        { title: 'Settings — Skin', keys: ['skin_of', 'skin_drag_rotate', 'skin_model_classic', 'skin_model_slim', 'dropzone_drag', 'dropzone_click', 'dropzone_requirements', 'official_capes'] },
-        { title: 'Settings — Language', keys: ['language_desc'] },
+        { get title() { return tr('string_groups.login'); }, keys: ['connect', 'username', 'password', 'login_btn', 'or_divider', 'microsoft_login', 'continue_with_microsoft', 'microsoft_auth_subtitle', 'forgot_password', 'no_account', 'cancel'] },
+        { get title() { return tr('string_groups.home_splash'); }, keys: ['play', 'settings', 'instances', 'select_instance', 'maintenance_active', 'welcome_message', 'developed_by', 'checking_updates'] },
+        { get title() { return tr('string_groups.settings_tabs'); }, keys: ['accounts', 'ram_settings', 'launcher_loading', 'optional_mods', 'skin', 'language', 'save'] },
+        { get title() { return tr('string_groups.settings_accounts'); }, keys: ['add_account'] },
+        { get title() { return tr('string_groups.settings_ram'); }, keys: ['ram_detailed_info', 'total_ram', 'free_ram', 'ram_unit'] },
+        { get title() { return tr('string_groups.settings_launch'); }, keys: ['close_launcher', 'close_all', 'open_launcher'] },
+        { get title() { return tr('string_groups.settings_mods'); }, keys: ['mods_detailed_info', 'no_optional_mods', 'recommended'] },
+        { get title() { return tr('string_groups.settings_skin'); }, keys: ['skin_of', 'skin_drag_rotate', 'skin_model_classic', 'skin_model_slim', 'dropzone_drag', 'dropzone_click', 'dropzone_requirements', 'official_capes'] },
+        { get title() { return tr('string_groups.settings_language'); }, keys: ['language_desc'] },
     ];
 
     function activePreviewLang() {
@@ -1006,8 +1009,8 @@
         parityBadge.style.display = 'inline-flex';
         if (!liveIssues.length) {
             parityBadge.className = 'cc-parity-badge ok';
-            parityBadge.textContent = '1:1 Live';
-            parityBadge.title = 'Real Launcher DOM active — 0 layout/overflow issues detected';
+            parityBadge.textContent = tr('labels.parity_live');
+            parityBadge.title = tr('labels.parity_live_title');
         } else {
             parityBadge.className = 'cc-parity-badge warn';
             parityBadge.textContent = `⚠ ${liveIssues.length}`;
@@ -2232,7 +2235,7 @@
         }
 
         const body = el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: `${Math.round(3 * scale)}px` } });
-        const title = el('strong', { style: { fontSize: `${Math.max(8, Math.round(12 * scale))}px`, color: pop.title_color || '#f0f0f2' }, textContent: 'Instance Principale' });
+        const title = el('strong', { style: { fontSize: `${Math.max(8, Math.round(12 * scale))}px`, color: pop.title_color || '#f0f0f2' }, textContent: tr('mocks.server_name') });
         body.appendChild(title);
         if (pop.show_desc !== false) {
             body.appendChild(el('span', { style: { fontSize: `${Math.max(7, Math.round(10 * scale))}px`, color: 'rgba(240,240,242,0.58)' }, textContent: 'Modded survival' }));
@@ -2319,7 +2322,7 @@
                 el('div', { className: 'cc-mock-news-card' }, [
                     el('div', { className: 'cc-mock-news-head' }, [
                         el('span', { textContent: item.text || tr('mocks.news_title') }),
-                        el('span', { style: { color: theme.accent_color || '#00bd7a', fontSize: `${Math.round(12 * scale)}px`, fontWeight: '700' }, textContent: '24 DÉC' }),
+                        el('span', { style: { color: theme.accent_color || '#00bd7a', fontSize: `${Math.round(12 * scale)}px`, fontWeight: '700' }, textContent: '24/12' }),
                     ]),
                     el('div', { className: 'cc-mock-news-body', textContent: tr('mocks.news_body') }),
                 ]),
@@ -3750,7 +3753,7 @@
         container.appendChild(colorField(tr('labels.popover_bg'), pop.bg, (v) => { pushHistory(); pop.bg = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_border'), pop.border_color, (v) => { pushHistory(); pop.border_color = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_card_bg'), pop.card_bg, (v) => { pushHistory(); pop.card_bg = v; renderCanvas(); }));
-        container.appendChild(colorField(tr('labels.popover_card_border') || 'Bordure carte instance', pop.card_border || '', (v) => { pushHistory(); pop.card_border = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_card_border'), pop.card_border || '', (v) => { pushHistory(); pop.card_border = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_active_bg'), pop.active_bg, (v) => { pushHistory(); pop.active_bg = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_active_border'), pop.active_border, (v) => { pushHistory(); pop.active_border = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_icon_bg'), pop.icon_bg, (v) => { pushHistory(); pop.icon_bg = v; renderCanvas(); }));
@@ -3887,7 +3890,7 @@
 
         const langs = Array.isArray(state.layout.languages) && state.layout.languages.length
             ? state.layout.languages
-            : [{ code: 'fr', name: 'Français' }, { code: 'en', name: 'English' }];
+            : [{ code: 'en', name: 'English' }, { code: 'fr', name: 'Français' }, { code: 'es', name: 'Español' }, { code: 'de', name: 'Deutsch' }, { code: 'ru', name: 'Русский' }];
         const activeCode = state.editLang || (state.layout.default_language && state.layout.default_language !== 'auto' ? state.layout.default_language : (CONFIG.locale === 'fr' ? 'fr' : 'en'));
         const langSel = el('select', {
             className: 'form-select form-select-sm mb-2',
@@ -4666,13 +4669,13 @@
                 onclick: () => {
                     const code = newCodeIn.value.trim().toLowerCase().replace('_', '-');
                     if (!/^[a-z]{2}(-[a-z]{2})?$/.test(code)) {
-                        langErr.textContent = tr('labels.lang_hint') || 'Format attendu : fr, en, pt-br...';
+                        langErr.textContent = tr('labels.lang_hint');
                         langErr.style.display = 'block';
                         return;
                     }
                     if (!Array.isArray(state.layout.languages)) state.layout.languages = [];
                     if (state.layout.languages.some((x) => x.code === code)) {
-                        langErr.textContent = `${code} existe déjà.`;
+                        langErr.textContent = tr('labels.lang_exists', { code });
                         langErr.style.display = 'block';
                         return;
                     }

@@ -22,15 +22,18 @@
     <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ $assetVersion }}">
 </head>
 <body class="auth-shell d-flex align-items-center justify-content-center py-4">
-    <button class="btn btn-outline-secondary btn-square position-fixed top-0 end-0 m-3"
-            id="themeToggle"
-            type="button"
-            data-bs-toggle="tooltip"
-            data-theme-dark-label="{{ __('messages.navbar.theme_dark') }}"
-            data-theme-light-label="{{ __('messages.navbar.theme_light') }}"
-            aria-label="{{ __('messages.auth.change_theme') }}">
-        <i id="themeIcon" class="bi bi-moon-stars"></i>
-    </button>
+    <div class="position-fixed top-0 end-0 m-3 d-flex align-items-center gap-2" style="z-index: 1050;">
+        @include('partials.lang-switcher', ['id' => 'guestLangDropdown'])
+        <button class="btn btn-outline-secondary btn-square"
+                id="themeToggle"
+                type="button"
+                data-bs-toggle="tooltip"
+                data-theme-dark-label="{{ __('messages.navbar.theme_dark') }}"
+                data-theme-light-label="{{ __('messages.navbar.theme_light') }}"
+                aria-label="{{ __('messages.auth.change_theme') }}">
+            <i id="themeIcon" class="bi bi-moon-stars"></i>
+        </button>
+    </div>
 
     <main class="container">
         <div class="auth-card mx-auto">

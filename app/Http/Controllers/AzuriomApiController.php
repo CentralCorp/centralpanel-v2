@@ -27,7 +27,7 @@ class AzuriomApiController extends Controller
 
         return response()->json([
             'status' => 'error',
-            'message' => 'Impossible de récupérer la liste des serveurs'
+            'message' => __('messages.flash.servers_fetch_error')
         ], $response->status());
     }
 

@@ -1,48 +1,48 @@
 @extends('layouts.install')
 
-@section('title', 'Installation terminée - CentralCorp Panel')
-@section('subtitle', 'Installation terminée')
+@section('title', __('messages.install.success_page_title'))
+@section('subtitle', __('messages.install.success_subtitle'))
 
 @section('content')
 <div class="text-center">
     <div class="panel-title-icon mx-auto mb-3 text-success">
         <i class="bi bi-check-lg"></i>
     </div>
-    <h2 class="h4 fw-bold mb-2">Installation réussie</h2>
-    <p class="text-secondary mb-4">CentralCorp Panel est installé et prêt à être utilisé.</p>
+    <h2 class="h4 fw-bold mb-2">{{ __('messages.install.success_heading') }}</h2>
+    <p class="text-secondary mb-4">{{ __('messages.install.success_message') }}</p>
 </div>
 
 <div class="panel-muted-surface p-3 mb-4">
     <div class="d-flex align-items-center gap-3 mb-3">
         <span class="panel-title-icon"><i class="bi bi-database-check"></i></span>
         <div>
-            <div class="fw-semibold">Base de données configurée</div>
-            <div class="text-secondary small">Créée et initialisée</div>
+            <div class="fw-semibold">{{ __('messages.install.step_db_done') }}</div>
+            <div class="text-secondary small">{{ __('messages.install.step_db_desc') }}</div>
         </div>
     </div>
     <div class="d-flex align-items-center gap-3 mb-3">
         <span class="panel-title-icon"><i class="bi bi-person-check"></i></span>
         <div>
-            <div class="fw-semibold">Compte administrateur créé</div>
-            <div class="text-secondary small">Prêt à l'emploi</div>
+            <div class="fw-semibold">{{ __('messages.install.step_admin_done') }}</div>
+            <div class="text-secondary small">{{ __('messages.install.step_admin_desc') }}</div>
         </div>
     </div>
     <div class="d-flex align-items-center gap-3">
         <span class="panel-title-icon"><i class="bi bi-rocket-takeoff"></i></span>
         <div>
-            <div class="fw-semibold">Panel opérationnel</div>
-            <div class="text-secondary small">Prêt à utiliser</div>
+            <div class="fw-semibold">{{ __('messages.install.step_ready_done') }}</div>
+            <div class="text-secondary small">{{ __('messages.install.step_ready_desc') }}</div>
         </div>
     </div>
 </div>
 
 <a href="{{ url('/') }}" class="btn btn-primary btn-icon w-100 mb-3">
     <i class="bi bi-box-arrow-in-right"></i>
-    Accéder au panel
+    {{ __('messages.install.access_panel') }}
 </a>
 
 <p class="text-secondary small text-center mb-0">
-    Redirection dans <span id="countdown" class="text-primary fw-semibold">5</span>s...
+    {!! __('messages.install.redirect_countdown', ['seconds' => '<span id="countdown" class="text-primary fw-semibold">5</span>']) !!}
 </p>
 @endsection
 

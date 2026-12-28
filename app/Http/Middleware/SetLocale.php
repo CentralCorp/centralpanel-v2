@@ -15,8 +15,10 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (session()->has('locale')) {
-            app()->setLocale(session('locale'));
+        $supported = config('app.supported_locales', ['en', 'fr', 'es', 'de', 'ru']);
+        $candidate = session('locale') ?: $request->cookie('cc_locale');
+        if (is_string($candidate) && in_array($candidate, $supported, true)) {
+            app()->setLocale($candidate);
         }
 
         return $next($request);

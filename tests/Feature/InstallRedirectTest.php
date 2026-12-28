@@ -58,6 +58,28 @@ class InstallRedirectTest extends TestCase
             ->assertOk();
     }
 
+    public function test_language_switch_works_during_install_and_defaults_to_english(): void
+    {
+        $this->markPanelAsNotInstalled();
+
+        $this->get('/install')
+            ->assertOk()
+            ->assertSee('lang="en"', false)
+            ->assertSee('data-bs-toggle="dropdown"', false);
+
+        foreach (['fr', 'es', 'de', 'ru', 'en'] as $locale) {
+            $response = $this->from('/install')->get("/lang/{$locale}");
+            $response->assertRedirect('/install');
+            $response->assertSessionHas('locale', $locale);
+            $response->assertCookie('cc_locale', $locale);
+
+            $this->withSession(['locale' => $locale])
+                ->get('/install')
+                ->assertOk()
+                ->assertSee("lang=\"{$locale}\"", false);
+        }
+    }
+
     private function markPanelAsNotInstalled(): void
     {
         File::delete(storage_path('installed'));

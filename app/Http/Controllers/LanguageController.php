@@ -14,8 +14,11 @@ class LanguageController extends Controller
      */
     public function switch($locale)
     {
-        if (in_array($locale, ['en', 'fr'])) {
-            session(['locale' => $locale]);
+        $supported = config('app.supported_locales', ['en', 'fr', 'es', 'de', 'ru']);
+        $code = strtolower((string) $locale);
+        if (in_array($code, $supported, true)) {
+            session(['locale' => $code]);
+            cookie()->queue(cookie('cc_locale', $code, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
         }
         return redirect()->back();
     }

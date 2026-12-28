@@ -29,6 +29,6 @@ class ForgotPasswordController extends Controller
      */
     public function sendResetLinkEmail(Request $request)
     {
-        return back()->with('error', 'La réinitialisation du mot de passe par email est désactivée.');
+        return back()->with('error', __('messages.auth.password_reset_disabled'));
     }
 }

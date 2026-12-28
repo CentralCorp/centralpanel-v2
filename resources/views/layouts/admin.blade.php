@@ -152,16 +152,7 @@
                     <i id="themeIcon" class="bi bi-moon-stars"></i>
                 </button>
 
-                <div class="dropdown">
-                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle btn-icon" type="button" id="langDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-translate"></i>
-                        {{ strtoupper(app()->getLocale()) }}
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="langDropdown">
-                        <li><a class="dropdown-item" href="{{ route('lang.switch', 'fr') }}">Français</a></li>
-                        <li><a class="dropdown-item" href="{{ route('lang.switch', 'en') }}">English</a></li>
-                    </ul>
-                </div>
+                @include('partials.lang-switcher', ['id' => 'langDropdown'])
 
                 <div class="dropdown">
                     <button class="btn btn-primary btn-sm dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">

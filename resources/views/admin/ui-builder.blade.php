@@ -74,7 +74,7 @@
                     <span class="cc-builder-status" id="cc-builder-status">{{ __('messages.ui_builder.security_hint') }}</span>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Viewport">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="{{ __('ui_builder.labels.viewport') }}">
                         <button type="button" class="btn btn-outline-secondary" data-viewport="compact" title="980×552">980×552</button>
                         <button type="button" class="btn btn-outline-secondary active" data-viewport="desktop" title="1280×720">1280×720</button>
                         <button type="button" class="btn btn-outline-secondary" data-viewport="large" title="1920×1080">1920×1080</button>
@@ -95,7 +95,7 @@
             </div>
             <div class="cc-builder-viewport-outer">
                 <div id="cc-canvas-frame" class="cc-canvas-frame show-grid">
-                    <iframe id="cc-preview-iframe" class="cc-preview-iframe" title="Launcher Live Preview" sandbox="allow-scripts allow-same-origin"></iframe>
+                    <iframe id="cc-preview-iframe" class="cc-preview-iframe" title="{{ __('ui_builder.labels.preview_title') }}" sandbox="allow-scripts allow-same-origin"></iframe>
                     <div id="cc-canvas-overlay" class="cc-canvas-overlay"></div>
                     <div id="cc-canvas-sidebar-guide" class="cc-canvas-sidebar-guide"></div>
                     <div class="cc-canvas-grid"></div>

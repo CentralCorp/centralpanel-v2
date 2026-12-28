@@ -84,6 +84,16 @@ return [
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
+    'supported_locales' => ['en', 'fr', 'es', 'de', 'ru'],
+
+    'locale_names' => [
+        'en' => 'English',
+        'fr' => 'Français',
+        'es' => 'Español',
+        'de' => 'Deutsch',
+        'ru' => 'Русский',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Encryption Key

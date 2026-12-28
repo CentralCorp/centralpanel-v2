@@ -56,6 +56,9 @@
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto align-items-center">
+                        <li class="nav-item me-2">
+                            @include('partials.lang-switcher', ['id' => 'appLangDropdown'])
+                        </li>
                         <li class="nav-item me-3">
                             <button class="theme-switch border-0 bg-transparent" onclick="toggleTheme()">
                                 <i class="bi bi-moon-stars-fill text-body-secondary"></i>
@@ -65,7 +68,7 @@
                             @if (Route::has('login'))
                                 <li class="nav-item">
                                     <a class="nav-link btn btn-primary px-4 rounded-pill" href="{{ route('login') }}">
-                                        <i class="bi bi-box-arrow-in-right me-1"></i>{{ __('Connexion') }}
+                                        <i class="bi bi-box-arrow-in-right me-1"></i>{{ __('messages.auth.login') }}
                                     </a>
                                 </li>
                             @endif
@@ -81,7 +84,7 @@
                                 <div class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                                     <a class="dropdown-item py-2" href="{{ route('logout') }}"
                                        onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                        <i class="bi bi-box-arrow-right me-2"></i>{{ __('Déconnexion') }}
+                                        <i class="bi bi-box-arrow-right me-2"></i>{{ __('messages.navbar.logout') }}
                                     </a>
 
                                     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
@@ -101,7 +104,7 @@
 
         <footer class="py-4 mt-auto">
             <div class="container text-center text-body-secondary">
-                <p class="mb-0">&copy; {{ date('Y') }} {{ config('app.name', 'centralCorp') }}. Tous droits réservés.</p>
+                <p class="mb-0">{{ __('messages.dashboard.copy_rights') }}</p>
             </div>
         </footer>
     </div>

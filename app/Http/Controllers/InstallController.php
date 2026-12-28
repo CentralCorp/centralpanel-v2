@@ -206,13 +206,13 @@ class InstallController extends Controller
                 // Définir les permissions appropriées
                 chmod($databasePath, 0666);
             } catch (Exception $e) {
-                throw new Exception('Impossible de créer le fichier de base de données SQLite: ' . $e->getMessage());
+                throw new Exception(__('messages.install.sqlite_create_error', ['error' => $e->getMessage()]));
             }
         }
 
         // Vérifier que le fichier est accessible en écriture
         if (!is_writable($databasePath)) {
-            throw new Exception('Le fichier de base de données SQLite n\'est pas accessible en écriture: ' . $databasePath);
+            throw new Exception(__('messages.install.sqlite_not_writable', ['path' => $databasePath]));
         }
     }
 
@@ -393,6 +393,7 @@ class InstallController extends Controller
         ], $databaseValues, [
             'BROADCAST_DRIVER' => 'log',
             'CACHE_DRIVER' => 'file',
+            'APP_LOCALE' => in_array(app()->getLocale(), config('app.supported_locales', ['en', 'fr', 'es', 'de', 'ru']), true) ? app()->getLocale() : 'en',
             'FILESYSTEM_DISK' => 'local',
             'QUEUE_CONNECTION' => 'sync',
             'SESSION_DRIVER' => 'file',

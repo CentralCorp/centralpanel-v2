@@ -27,6 +27,7 @@ class EnsurePanelInstalled
     {
         return $request->is('install')
             || $request->is('install/*')
+            || $request->is('lang/*')
             || $request->is('up')
             || $request->expectsJson();
     }
