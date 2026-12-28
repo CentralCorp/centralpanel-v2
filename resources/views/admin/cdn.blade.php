@@ -218,7 +218,7 @@
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                 });
                 const data = await res.json();
-                showMsg(res.ok && data.status === 'ok' ? 'success' : 'danger', data.message || 'Error');
+                showMsg(res.ok && data.status === 'ok' ? 'success' : 'danger', data.message || @json(__('messages.cdn.js_error')));
             } catch (e) {
                 showMsg('danger', String(e));
             } finally {
@@ -233,14 +233,14 @@
             progBox.classList.remove('d-none');
             progBar.style.width = '0%';
             progPct.textContent = '0%';
-            progLabel.textContent = `${btn.dataset.name}: preparing...`;
+            progLabel.textContent = `${btn.dataset.name}: ${@json(__('messages.cdn.js_preparing'))}`;
             try {
                 const prepRes = await fetch(btn.dataset.prepare, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                 });
                 const prep = await prepRes.json();
-                if (!prepRes.ok || prep.status !== 'ok') throw new Error(prep.message || 'Prepare failed');
+                if (!prepRes.ok || prep.status !== 'ok') throw new Error(prep.message || @json(__('messages.cdn.js_prepare_failed')));
 
                 const items = prep.plan.to_upload || [];
                 if (!items.length) {
@@ -252,7 +252,7 @@
                     return;
                 }
 
-                const batchSize = 5;
+                const batchSize = 15;
                 let done = 0;
                 const errors = [];
                 for (let i = 0; i < items.length; i += batchSize) {
@@ -263,7 +263,7 @@
                         body: JSON.stringify({ items: chunk }),
                     });
                     const up = await upRes.json();
-                    if (!upRes.ok) throw new Error(up.message || 'Upload failed');
+                    if (!upRes.ok) throw new Error(up.message || @json(__('messages.cdn.js_upload_failed')));
                     if (Array.isArray(up.errors)) errors.push(...up.errors);
                     done += chunk.length;
                     const pct = Math.min(100, Math.round((done / items.length) * 100));
@@ -295,7 +295,7 @@
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                 });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.message || 'Prune failed');
+                if (!res.ok) throw new Error(data.message || @json(__('messages.cdn.js_prune_failed')));
                 showMsg('success', `${@json(__('messages.cdn.pruned_prefix'))}: ${data.deleted}`);
                 setTimeout(() => window.location.reload(), 600);
             } catch (e) {

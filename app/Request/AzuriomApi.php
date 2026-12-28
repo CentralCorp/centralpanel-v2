@@ -14,11 +14,11 @@ class AzuriomApi
     {
         $options = OptionsGeneral::first();
         if (!$options) {
-            throw new \RuntimeException('Les options générales ne sont pas configurées. Veuillez configurer l\'URL Azuriom et la clé API dans les paramètres généraux.');
+            throw new \RuntimeException(__('messages.errors.azuriom_not_configured'));
         }
 
         if (!$options->azuriom_url || !$options->azuriom_api_key) {
-            throw new \RuntimeException('L\'URL Azuriom et la clé API doivent être configurées dans les paramètres généraux.');
+            throw new \RuntimeException(__('messages.errors.azuriom_credentials_required'));
         }
 
         $this->baseUrl = rtrim($options->azuriom_url, '/');

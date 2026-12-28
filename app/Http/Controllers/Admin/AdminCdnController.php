@@ -147,7 +147,7 @@ class AdminCdnController extends Controller
     public function uploadBatch(Request $request, Instance $instance): JsonResponse
     {
         $validated = $request->validate([
-            'items' => 'required|array|min:1|max:25',
+            'items' => 'required|array|min:1|max:50',
             'items.*.kind' => 'required|in:file,package',
             'items.*.relative_path' => 'required|string|max:512',
         ]);

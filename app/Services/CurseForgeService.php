@@ -266,7 +266,7 @@ class CurseForgeService
         }
 
         $response = $this->client()->get(self::API_BASE_URL . '/mods/search', $params);
-        $payload = $this->decodeResponse($response, 'Impossible de rechercher sur CurseForge.');
+        $payload = $this->decodeResponse($response, __('messages.curseforge_errors.search_failed'));
 
         $rawItems = is_array($payload['data'] ?? null) ? $payload['data'] : [];
         $items = [];
@@ -522,7 +522,7 @@ class CurseForgeService
             'pageSize' => 20,
         ]);
 
-        $payload = $this->decodeResponse($response, "Impossible de récupérer les fichiers du mod #{$modId}.");
+        $payload = $this->decodeResponse($response, __('messages.curseforge_errors.fetch_mod_files_failed', ['id' => $modId]));
         $files = is_array($payload['data'] ?? null) ? $payload['data'] : [];
 
         $compatible = [];
@@ -571,7 +571,7 @@ class CurseForgeService
             'pageSize' => $safePageSize,
         ]);
 
-        $payload = $this->decodeResponse($response, "Impossible de récupérer les versions du projet #{$modId}.");
+        $payload = $this->decodeResponse($response, __('messages.curseforge_errors.fetch_project_versions_failed', ['id' => $modId]));
         $files = is_array($payload['data'] ?? null) ? $payload['data'] : [];
 
         $compatible = [];
@@ -660,12 +660,8 @@ class CurseForgeService
             return null;
         }
 
-        $idStr = (string) $fileId;
-        $id1 = substr($idStr, 0, 4);
-        $id2 = ltrim(substr($idStr, 4), '0');
-        if ($id2 === '') {
-            $id2 = '0';
-        }
+        $id1 = (string) intdiv($fileId, 1000);
+        $id2 = (string) ($fileId % 1000);
 
         return sprintf('https://edge.forgecdn.net/files/%s/%s/%s', $id1, $id2, rawurlencode($fileName));
     }
@@ -680,17 +676,17 @@ class CurseForgeService
         [$mcVersion, $loader] = $this->assertInstanceSupportsCurseForge($instance);
 
         $modResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}");
-        $modPayload = $this->decodeResponse($modResponse, "Impossible de récupérer le mod CurseForge #{$modId}.");
+        $modPayload = $this->decodeResponse($modResponse, __('messages.curseforge_errors.fetch_mod_failed', ['id' => $modId]));
         $rawMod = is_array($modPayload['data'] ?? null) ? $modPayload['data'] : [];
 
         if ($rawMod === []) {
-            throw new CurseForgeException("Mod CurseForge #{$modId} introuvable.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.mod_not_found', ['id' => $modId]), 404);
         }
 
         $targetFile = $this->resolveStrictTargetFile($modId, $rawMod, $fileId, $mcVersion, $loader);
         $downloadUrl = $this->resolveDownloadUrl($targetFile);
         if ($downloadUrl === null) {
-            throw new CurseForgeException("Aucune URL de téléchargement disponible pour ce fichier CurseForge.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.no_download_url'), 422);
         }
 
         $fileName = $this->sanitizeJarFilename((string) ($targetFile['fileName'] ?? ''));
@@ -761,28 +757,28 @@ class CurseForgeService
     public function installModpack(Instance $instance, int $modpackId, ?int $fileId = null): array
     {
         if (!class_exists(ZipArchive::class)) {
-            throw new CurseForgeException("L'extension PHP ZipArchive est requise pour installer un modpack.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.zip_required'), 500);
         }
 
         [$mcVersion, $loader] = $this->assertInstanceSupportsCurseForge($instance);
 
         $packResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modpackId}");
-        $packPayload = $this->decodeResponse($packResponse, "Impossible de récupérer le modpack CurseForge #{$modpackId}.");
+        $packPayload = $this->decodeResponse($packResponse, __('messages.curseforge_errors.fetch_modpack_failed', ['id' => $modpackId]));
         $rawPack = is_array($packPayload['data'] ?? null) ? $packPayload['data'] : [];
 
         if ($rawPack === []) {
-            throw new CurseForgeException("Modpack CurseForge #{$modpackId} introuvable.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.modpack_not_found', ['id' => $modpackId]), 404);
         }
 
         $targetFile = $this->resolveStrictTargetFile($modpackId, $rawPack, $fileId, $mcVersion, $loader);
         $downloadUrl = $this->resolveDownloadUrl($targetFile);
         if ($downloadUrl === null) {
-            throw new CurseForgeException("Aucune URL de téléchargement disponible pour ce modpack.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.no_modpack_download_url'), 422);
         }
 
         $tmpZip = tempnam(sys_get_temp_dir(), 'cf_modpack_');
         if ($tmpZip === false) {
-            throw new CurseForgeException("Impossible de créer un fichier temporaire pour le modpack.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.temp_modpack_failed'), 500);
         }
 
         $logo = is_array($rawPack['logo'] ?? null) ? $rawPack['logo'] : [];
@@ -854,13 +850,13 @@ class CurseForgeService
 
         $zip = new ZipArchive();
         if ($zip->open($zipPath) !== true) {
-            throw new CurseForgeException("Archive de modpack invalide ou corrompue.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.invalid_modpack_archive'), 422);
         }
 
         try {
             $manifestRaw = $zip->getFromName('manifest.json');
             if ($manifestRaw === false) {
-                throw new CurseForgeException("Le fichier manifest.json est absent de l'archive du modpack.", 422);
+                throw new CurseForgeException(__('messages.curseforge_errors.missing_manifest'), 422);
             }
 
             $manifest = $this->parseModpackManifest($manifestRaw);
@@ -897,14 +893,14 @@ class CurseForgeService
                 $fileData = $resolvedFiles[$entryFileId] ?? null;
                 if ($fileData === null) {
                     $skippedCount++;
-                    $errors[] = "Fichier #{$entryFileId} (projet #{$projectId}) introuvable via l'API CurseForge.";
+                    $errors[] = __('messages.curseforge_errors.manifest_file_not_found', ['file_id' => $entryFileId, 'project_id' => $projectId]);
                     continue;
                 }
 
                 $fileUrl = $this->resolveDownloadUrl($fileData);
                 if ($fileUrl === null) {
                     $skippedCount++;
-                    $errors[] = "Aucune URL de téléchargement pour le fichier #{$entryFileId}.";
+                    $errors[] = __('messages.curseforge_errors.manifest_no_download_url', ['file_id' => $entryFileId]);
                     continue;
                 }
 
@@ -932,7 +928,7 @@ class CurseForgeService
                     $this->downloadBinaryFile($item['url'], $item['target_path'], $item['file_data']);
                 } catch (\Throwable $e) {
                     $skippedCount++;
-                    $errors[] = "Échec du téléchargement de {$item['file_name']} : " . $e->getMessage();
+                    $errors[] = __('messages.curseforge_errors.mod_download_failed', ['file' => $item['file_name'], 'error' => $e->getMessage()]);
                     continue;
                 }
 
@@ -1026,7 +1022,7 @@ class CurseForgeService
         ?int $existingModpackId = null
     ): array {
         if (!class_exists(ZipArchive::class)) {
-            throw new CurseForgeException("L'extension PHP ZipArchive est requise pour installer un modpack.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.zip_required'), 500);
         }
 
         [$mcVersion, $loader] = $this->assertInstanceSupportsCurseForge($instance);
@@ -1037,7 +1033,7 @@ class CurseForgeService
         if ($existingModpackId !== null) {
             $existingPack = CurseForgeModpack::findOrFail($existingModpackId);
             if ((int) $existingPack->instance_id !== (int) $instance->id) {
-                throw new CurseForgeException("Ce modpack n'appartient pas à l'instance active.", 403);
+                throw new CurseForgeException(__('messages.curseforge_errors.modpack_wrong_instance'), 403);
             }
             $isUpdate = true;
             $modpackId = (int) $existingPack->curseforge_modpack_id;
@@ -1054,22 +1050,22 @@ class CurseForgeService
         }
 
         $packResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modpackId}");
-        $packPayload = $this->decodeResponse($packResponse, "Impossible de récupérer le modpack CurseForge #{$modpackId}.");
+        $packPayload = $this->decodeResponse($packResponse, __('messages.curseforge_errors.fetch_modpack_failed', ['id' => $modpackId]));
         $rawPack = is_array($packPayload['data'] ?? null) ? $packPayload['data'] : [];
 
         if ($rawPack === []) {
-            throw new CurseForgeException("Modpack CurseForge #{$modpackId} introuvable.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.modpack_not_found', ['id' => $modpackId]), 404);
         }
 
         $targetFile = $this->resolveStrictTargetFile($modpackId, $rawPack, $fileId, $mcVersion, $loader);
         $downloadUrl = $this->resolveDownloadUrl($targetFile);
         if ($downloadUrl === null) {
-            throw new CurseForgeException("Aucune URL de téléchargement disponible pour ce modpack.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.no_modpack_download_url'), 422);
         }
 
         $tmpZip = tempnam(sys_get_temp_dir(), 'cf_modpack_');
         if ($tmpZip === false) {
-            throw new CurseForgeException("Impossible de créer un fichier temporaire pour le modpack.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.temp_modpack_failed'), 500);
         }
 
         $logo = is_array($rawPack['logo'] ?? null) ? $rawPack['logo'] : [];
@@ -1083,13 +1079,13 @@ class CurseForgeService
 
             $zip = new ZipArchive();
             if ($zip->open($tmpZip) !== true) {
-                throw new CurseForgeException("Archive de modpack invalide ou corrompue.", 422);
+                throw new CurseForgeException(__('messages.curseforge_errors.invalid_modpack_archive'), 422);
             }
 
             try {
                 $manifestRaw = $zip->getFromName('manifest.json');
                 if ($manifestRaw === false) {
-                    throw new CurseForgeException("Le fichier manifest.json est absent de l'archive du modpack.", 422);
+                    throw new CurseForgeException(__('messages.curseforge_errors.missing_manifest'), 422);
                 }
 
                 $manifest = $this->parseModpackManifest($manifestRaw);
@@ -1145,14 +1141,14 @@ class CurseForgeService
                 $fileData = $resolvedFiles[$entryFileId] ?? null;
                 if ($fileData === null) {
                     $skippedCount++;
-                    $errors[] = "Fichier #{$entryFileId} (projet #{$projectId}) introuvable via l'API CurseForge.";
+                    $errors[] = __('messages.curseforge_errors.manifest_file_not_found', ['file_id' => $entryFileId, 'project_id' => $projectId]);
                     continue;
                 }
 
                 $fileUrl = $this->resolveDownloadUrl($fileData);
                 if ($fileUrl === null) {
                     $skippedCount++;
-                    $errors[] = "Aucune URL de téléchargement pour le fichier #{$entryFileId}.";
+                    $errors[] = __('messages.curseforge_errors.manifest_no_download_url', ['file_id' => $entryFileId]);
                     continue;
                 }
 
@@ -1270,7 +1266,7 @@ class CurseForgeService
                 );
             } catch (\Throwable $e) {
                 $skippedInBatch++;
-                $err = "Échec du téléchargement de {$fileName} : " . $e->getMessage();
+                $err = __('messages.curseforge_errors.mod_download_failed', ['file' => $fileName, 'error' => $e->getMessage()]);
                 $batchErrors[] = $err;
                 $session['errors'][] = $err;
                 continue;
@@ -1453,7 +1449,7 @@ class CurseForgeService
     {
         $safeId = preg_replace('/[^a-zA-Z0-9_-]/', '', $sessionId);
         if ($safeId === null || $safeId === '') {
-            throw new CurseForgeException("Identifiant de session de modpack invalide.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.session_invalid_id'), 422);
         }
 
         return storage_path('app/cf-sessions/' . $safeId . '.json');
@@ -1472,7 +1468,7 @@ class CurseForgeService
 
         $encoded = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if ($encoded === false || @file_put_contents($path, $encoded) === false) {
-            throw new CurseForgeException("Impossible d'enregistrer la session d'installation du modpack.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.session_save_failed'), 500);
         }
     }
 
@@ -1483,17 +1479,17 @@ class CurseForgeService
     {
         $path = $this->modpackSessionPath($sessionId);
         if (!is_file($path)) {
-            throw new CurseForgeException("Session d'installation du modpack introuvable ou expirée.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.session_not_found'), 404);
         }
 
         $raw = @file_get_contents($path);
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
         if (!is_array($decoded)) {
-            throw new CurseForgeException("Fichier de session du modpack corrompu.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.session_corrupted'), 500);
         }
 
         if ((int) ($decoded['instance_id'] ?? 0) !== (int) $instance->id) {
-            throw new CurseForgeException("Cette session n'appartient pas à l'instance active.", 403);
+            throw new CurseForgeException(__('messages.curseforge_errors.session_wrong_instance'), 403);
         }
 
         return $decoded;
@@ -1508,11 +1504,11 @@ class CurseForgeService
     {
         $decoded = json_decode($jsonContent, true);
         if (!is_array($decoded)) {
-            throw new CurseForgeException("Le fichier manifest.json est invalide (JSON corrompu).", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.manifest_invalid_json'), 422);
         }
 
         if (!isset($decoded['files']) || !is_array($decoded['files'])) {
-            throw new CurseForgeException("Le fichier manifest.json ne contient aucune liste 'files' valide.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.manifest_invalid_files'), 422);
         }
 
         $files = [];
@@ -1753,7 +1749,7 @@ class CurseForgeService
     public function updateModpack(Instance $instance, CurseForgeModpack $modpack, ?int $targetFileId = null): array
     {
         if ((int) $modpack->instance_id !== (int) $instance->id) {
-            throw new CurseForgeException("Ce modpack n'appartient pas à l'instance active.", 403);
+            throw new CurseForgeException(__('messages.curseforge_errors.modpack_wrong_instance'), 403);
         }
 
         $previousMods = CurseForgeMod::query()
@@ -1809,7 +1805,7 @@ class CurseForgeService
     public function deleteModpack(Instance $instance, CurseForgeModpack $modpack): void
     {
         if ((int) $modpack->instance_id !== (int) $instance->id) {
-            throw new CurseForgeException("Ce modpack n'appartient pas à l'instance active.", 403);
+            throw new CurseForgeException(__('messages.curseforge_errors.modpack_wrong_instance'), 403);
         }
 
         $modsDir = $this->modsDirectory($instance);
@@ -1840,7 +1836,7 @@ class CurseForgeService
     public function updateMod(Instance $instance, CurseForgeMod $mod, ?int $targetFileId = null): array
     {
         if ((int) $mod->instance_id !== (int) $instance->id) {
-            throw new CurseForgeException("Ce mod n'appartient pas à l'instance active.", 403);
+            throw new CurseForgeException(__('messages.curseforge_errors.mod_wrong_instance'), 403);
         }
 
         return $this->installMod($instance, (int) $mod->curseforge_mod_id, $targetFileId);
@@ -1852,7 +1848,7 @@ class CurseForgeService
     public function deleteCurseForgeMod(Instance $instance, CurseForgeMod $mod): void
     {
         if ((int) $mod->instance_id !== (int) $instance->id) {
-            throw new CurseForgeException("Ce mod n'appartient pas à l'instance active.", 403);
+            throw new CurseForgeException(__('messages.curseforge_errors.mod_wrong_instance'), 403);
         }
 
         $modsDir = $this->modsDirectory($instance);
@@ -1885,7 +1881,7 @@ class CurseForgeService
             || !is_file($realCandidate)
             || !str_starts_with($realCandidate, rtrim($realModsDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
         ) {
-            throw new CurseForgeException("Fichier mod externe introuvable.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.external_mod_not_found'), 404);
         }
 
         @unlink($realCandidate);
@@ -1929,7 +1925,7 @@ class CurseForgeService
             self::API_BASE_URL . '/fingerprints/' . self::GAME_ID_MINECRAFT,
             ['fingerprints' => array_values(array_unique($fingerprints))]
         );
-        $payload = $this->decodeResponse($response, "Impossible d'analyser les empreintes CurseForge.");
+        $payload = $this->decodeResponse($response, __('messages.curseforge_errors.fingerprints_failed'));
 
         $exactMatches = is_array($payload['data']['exactMatches'] ?? null)
             ? $payload['data']['exactMatches']
@@ -1997,22 +1993,22 @@ class CurseForgeService
         $fullPath = $modsDir . DIRECTORY_SEPARATOR . $cleanName;
 
         if (!is_file($fullPath)) {
-            throw new CurseForgeException("Le fichier mod externe '{$cleanName}' est introuvable.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.external_mod_name_not_found', ['name' => $cleanName]), 404);
         }
 
         $modResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}");
-        $modPayload = $this->decodeResponse($modResponse, "Impossible de récupérer le mod CurseForge #{$modId}.");
+        $modPayload = $this->decodeResponse($modResponse, __('messages.curseforge_errors.fetch_mod_failed', ['id' => $modId]));
         $rawMod = is_array($modPayload['data'] ?? null) ? $modPayload['data'] : [];
 
         $fileResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}/files/{$fileId}");
-        $filePayload = $this->decodeResponse($fileResponse, "Impossible de récupérer le fichier CurseForge #{$fileId}.");
+        $filePayload = $this->decodeResponse($fileResponse, __('messages.curseforge_errors.fetch_file_failed', ['id' => $fileId]));
         $rawFile = is_array($filePayload['data'] ?? null) ? $filePayload['data'] : [];
 
         if ($rawMod === [] || $rawFile === []) {
-            throw new CurseForgeException("Métadonnées CurseForge introuvables pour la réconciliation.", 404);
+            throw new CurseForgeException(__('messages.curseforge_errors.reconcile_meta_missing'), 404);
         }
         if (isset($rawFile['modId']) && (int) $rawFile['modId'] !== $modId) {
-            throw new CurseForgeException("Le fichier CurseForge #{$fileId} n'appartient pas au mod #{$modId}.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.file_wrong_mod', ['file_id' => $fileId, 'mod_id' => $modId]), 422);
         }
 
         $logo = is_array($rawMod['logo'] ?? null) ? $rawMod['logo'] : [];
@@ -2101,7 +2097,7 @@ class CurseForgeService
     {
         $contents = @file_get_contents($filePath);
         if ($contents === false) {
-            throw new CurseForgeException("Impossible de lire le fichier pour calculer l'empreinte Murmur2.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.murmur_read_failed'), 500);
         }
 
         return self::computeBytesFingerprint($contents);
@@ -2144,14 +2140,14 @@ class CurseForgeService
     {
         $mcVersion = $this->resolveInstanceMcVersion($instance);
         if ($mcVersion === null) {
-            throw new CurseForgeException("Aucune version Minecraft n'est configurée sur cette instance.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.no_mc_version'), 422);
         }
 
         $loader = $this->resolveInstanceLoader($instance);
         if ($loader === null) {
             $raw = (string) ($instance->loader_type ?: 'vanilla');
             throw new CurseForgeException(
-                "Le loader actif ('{$raw}') n'est pas supporté par CurseForge. Configurez Forge, Fabric, Quilt ou NeoForge.",
+                __('messages.curseforge_errors.unsupported_loader', ['loader' => $raw]),
                 422
             );
         }
@@ -2172,12 +2168,12 @@ class CurseForgeService
     ): array {
         if ($fileId !== null && $fileId > 0) {
             $fileResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}/files/{$fileId}");
-            $filePayload = $this->decodeResponse($fileResponse, "Impossible de récupérer le fichier #{$fileId}.");
+            $filePayload = $this->decodeResponse($fileResponse, __('messages.curseforge_errors.fetch_file_failed', ['id' => $fileId]));
             $file = is_array($filePayload['data'] ?? null) ? $filePayload['data'] : [];
 
             if ($file === [] || !$this->isFileCompatible($file, $mcVersion, $loader)) {
                 throw new CurseForgeException(
-                    "Ce fichier n'est pas compatible avec l'instance active (Minecraft {$mcVersion} / " . self::LOADER_TAGS[$loader] . ').',
+                    __('messages.curseforge_errors.file_incompatible', ['mc' => $mcVersion, 'loader' => self::LOADER_TAGS[$loader]]),
                     422
                 );
             }
@@ -2190,7 +2186,7 @@ class CurseForgeService
 
         if ($compatible === null) {
             throw new CurseForgeException(
-                "Aucun fichier compatible trouvé pour Minecraft {$mcVersion} (" . self::LOADER_TAGS[$loader] . ').',
+                __('messages.curseforge_errors.no_compatible_file', ['mc' => $mcVersion, 'loader' => self::LOADER_TAGS[$loader]]),
                 422
             );
         }
@@ -2202,12 +2198,12 @@ class CurseForgeService
         if ($resolvedFileId > 0 && ($isFromIndex || !$hasDownloadUrl)) {
             $fileResponse = $this->client()->get(self::API_BASE_URL . "/mods/{$modId}/files/{$resolvedFileId}");
             if ($isFromIndex) {
-                $filePayload = $this->decodeResponse($fileResponse, "Impossible de récupérer le fichier #{$resolvedFileId}.");
+                $filePayload = $this->decodeResponse($fileResponse, __('messages.curseforge_errors.fetch_file_failed', ['id' => $resolvedFileId]));
                 $fullFile = is_array($filePayload['data'] ?? null) ? $filePayload['data'] : [];
                 if ($fullFile !== []) {
                     if (!$this->isFileCompatible($fullFile, $mcVersion, $loader)) {
                         throw new CurseForgeException(
-                            "Ce fichier n'est pas compatible avec l'instance active (Minecraft {$mcVersion} / " . self::LOADER_TAGS[$loader] . ').',
+                            __('messages.curseforge_errors.file_incompatible', ['mc' => $mcVersion, 'loader' => self::LOADER_TAGS[$loader]]),
                             422
                         );
                     }
@@ -2235,7 +2231,7 @@ class CurseForgeService
         $map = [];
         foreach (array_chunk($fileIds, 50) as $chunk) {
             $response = $this->client()->post(self::API_BASE_URL . '/mods/files', ['fileIds' => $chunk]);
-            $payload = $this->decodeResponse($response, "Impossible de résoudre les fichiers CurseForge en lot.");
+            $payload = $this->decodeResponse($response, __('messages.curseforge_errors.batch_files_failed'));
             foreach (is_array($payload['data'] ?? null) ? $payload['data'] : [] as $file) {
                 if (is_array($file) && isset($file['id'])) {
                     $map[(int) $file['id']] = $file;
@@ -2255,7 +2251,7 @@ class CurseForgeService
         $map = [];
         foreach (array_chunk($modIds, 50) as $chunk) {
             $response = $this->client()->post(self::API_BASE_URL . '/mods', ['modIds' => $chunk]);
-            $payload = $this->decodeResponse($response, "Impossible de récupérer les métadonnées des mods CurseForge.");
+            $payload = $this->decodeResponse($response, __('messages.curseforge_errors.batch_mods_failed'));
             foreach (is_array($payload['data'] ?? null) ? $payload['data'] : [] as $mod) {
                 if (is_array($mod) && isset($mod['id'])) {
                     $map[(int) $mod['id']] = $mod;
@@ -2276,25 +2272,25 @@ class CurseForgeService
     private function downloadBinaryFile(string $url, string $destinationPath, ?array $fileMeta = null): void
     {
         $candidates = $this->buildDownloadCandidates($url, $fileMeta);
-        $lastError = 'Téléchargement échoué.';
+        $lastError = __('messages.curseforge_errors.download_failed');
 
         foreach ($candidates as $candidateUrl) {
             $tmpPath = tempnam(sys_get_temp_dir(), 'cf_dl_');
             if ($tmpPath === false) {
-                throw new CurseForgeException("Impossible de créer un fichier temporaire dans le dossier temporaire système.", 500);
+                throw new CurseForgeException(__('messages.curseforge_errors.temp_create_failed'), 500);
             }
 
             try {
                 $response = Http::timeout(180)->sink($tmpPath)->get($candidateUrl);
             } catch (\Throwable $e) {
                 @unlink($tmpPath);
-                $lastError = "Téléchargement échoué : " . $e->getMessage();
+                $lastError = __('messages.curseforge_errors.download_failed_reason', ['error' => $e->getMessage()]);
                 continue;
             }
 
             if (!$response->successful()) {
                 @unlink($tmpPath);
-                $lastError = "Téléchargement échoué (HTTP {$response->status()}).";
+                $lastError = __('messages.curseforge_errors.download_failed_http', ['status' => $response->status()]);
                 continue;
             }
 
@@ -2313,7 +2309,7 @@ class CurseForgeService
 
             if ($size <= 0) {
                 @unlink($tmpPath);
-                $lastError = "Le fichier téléchargé depuis CurseForge est vide.";
+                $lastError = __('messages.curseforge_errors.download_empty');
                 continue;
             }
 
@@ -2325,7 +2321,7 @@ class CurseForgeService
 
             if ($magic !== 'PK') {
                 @unlink($tmpPath);
-                $lastError = "Fichier binaire invalide ou corrompu (signature ZIP/JAR PK manquante).";
+                $lastError = __('messages.curseforge_errors.invalid_zip_signature');
                 continue;
             }
 
@@ -2353,7 +2349,7 @@ class CurseForgeService
             }
         };
 
-        $push($primaryUrl);
+        $push(str_replace(' ', '%20', $primaryUrl));
 
         if (str_contains($primaryUrl, 'edge.forgecdn.net')) {
             $push(str_replace('edge.forgecdn.net', 'mediafilez.forgecdn.net', $primaryUrl));
@@ -2365,15 +2361,19 @@ class CurseForgeService
             $fileId = (int) ($fileMeta['id'] ?? 0);
             $fileName = basename((string) ($fileMeta['fileName'] ?? ''));
             if ($fileId > 0 && $fileName !== '') {
-                $idStr = (string) $fileId;
-                $id1 = substr($idStr, 0, 4);
-                $id2 = ltrim(substr($idStr, 4), '0');
-                if ($id2 === '') {
-                    $id2 = '0';
+                $id1 = (string) intdiv($fileId, 1000);
+                $id2 = (string) ($fileId % 1000);
+                $encodedNames = [rawurlencode($fileName)];
+                if (str_contains($fileName, '+')) {
+                    $encodedNames[] = str_replace('%2B', '+', rawurlencode($fileName));
                 }
-                $encoded = rawurlencode($fileName);
-                $push(sprintf('https://mediafilez.forgecdn.net/files/%s/%s/%s', $id1, $id2, $encoded));
-                $push(sprintf('https://edge.forgecdn.net/files/%s/%s/%s', $id1, $id2, $encoded));
+                if (str_contains($fileName, ' ')) {
+                    $encodedNames[] = str_replace('%20', '+', rawurlencode($fileName));
+                }
+                foreach (array_unique($encodedNames) as $encoded) {
+                    $push(sprintf('https://mediafilez.forgecdn.net/files/%s/%s/%s', $id1, $id2, $encoded));
+                    $push(sprintf('https://edge.forgecdn.net/files/%s/%s/%s', $id1, $id2, $encoded));
+                }
             }
         }
 
@@ -2387,7 +2387,7 @@ class CurseForgeService
             if ($tmpPath !== false) {
                 @unlink($tmpPath);
             }
-            throw new CurseForgeException("Impossible d'écrire le fichier temporaire sur le disque.", 500);
+            throw new CurseForgeException(__('messages.curseforge_errors.temp_write_failed'), 500);
         }
 
         $this->moveTempFileToDestination($tmpPath, $destinationPath);
@@ -2403,7 +2403,7 @@ class CurseForgeService
         if (!@rename($tmpPath, $destinationPath)) {
             if (!@copy($tmpPath, $destinationPath)) {
                 @unlink($tmpPath);
-                throw new CurseForgeException("Impossible de finaliser l'écriture atomique du fichier sur le disque.", 500);
+                throw new CurseForgeException(__('messages.curseforge_errors.atomic_move_failed'), 500);
             }
             @unlink($tmpPath);
         }
@@ -2498,7 +2498,7 @@ class CurseForgeService
     {
         $base = basename(str_replace('\\', '/', trim($fileName)));
         if ($base === '' || $base === '.' || $base === '..' || !str_ends_with(strtolower($base), '.jar')) {
-            throw new CurseForgeException("Nom de fichier .jar invalide : '{$fileName}'.", 422);
+            throw new CurseForgeException(__('messages.curseforge_errors.invalid_jar_name', ['name' => $fileName]), 422);
         }
 
         return $base;
@@ -2530,7 +2530,7 @@ class CurseForgeService
         $apiKey = $this->getApiKey();
         if ($apiKey === null) {
             throw new CurseForgeException(
-                "Clé API CurseForge non configurée. Veuillez renseigner votre clé API CurseForge dans la configuration.",
+                __('messages.curseforge_errors.api_key_missing'),
                 400
             );
         }
@@ -2553,9 +2553,9 @@ class CurseForgeService
             $info = $this->getApiKeyDetails();
             $hint = " [source: {$info['source']}, {$info['length']} car.]";
             if ($info['looks_truncated']) {
-                $hint .= ' (clé tronquée ? protégez les $ avec des guillemets simples dans .env ou saisissez-la dans le panel)';
+                $hint .= __('messages.curseforge_errors.api_key_env_hint');
             }
-            throw new CurseForgeException("Clé API CurseForge invalide ou refusée (HTTP {$response->status()}){$snippet}{$hint}.", 401);
+            throw new CurseForgeException(__('messages.curseforge_errors.api_key_invalid', ['status' => $response->status(), 'detail' => $snippet, 'hint' => $hint]), 401);
         }
 
         if (!$response->successful()) {

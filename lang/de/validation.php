@@ -1,0 +1,75 @@
+<?php
+
+return array (
+  'accepted' => 'Das Feld :attribute muss akzeptiert werden.',
+  'active_url' => 'Das Feld :attribute muss eine gültige URL sein.',
+  'after' => 'Das Feld :attribute muss ein Datum nach dem :date sein.',
+  'alpha' => 'Das Feld :attribute darf nur Buchstaben enthalten.',
+  'alpha_dash' => 'Das Feld :attribute darf nur Buchstaben, Zahlen, Bindestriche und Unterstriche enthalten.',
+  'alpha_num' => 'Das Feld :attribute darf nur Buchstaben und Zahlen enthalten.',
+  'array' => 'Das Feld :attribute muss ein Array sein.',
+  'between' => 
+  array (
+    'array' => 'Das Feld :attribute muss zwischen :min und :max Elemente haben.',
+    'file' => 'Das Feld :attribute muss zwischen :min und :max Kilobyte groß sein.',
+    'numeric' => 'Das Feld :attribute muss zwischen :min und :max liegen.',
+    'string' => 'Das Feld :attribute muss zwischen :min und :max Zeichen lang sein.',
+  ),
+  'boolean' => 'Das Feld :attribute muss wahr oder falsch sein.',
+  'confirmed' => 'Die Bestätigung für :attribute stimmt nicht überein.',
+  'date' => 'Das Feld :attribute muss ein gültiges Datum sein.',
+  'different' => 'Die Felder :attribute und :other müssen unterschiedlich sein.',
+  'digits' => 'Das Feld :attribute muss :digits Ziffern haben.',
+  'digits_between' => 'Das Feld :attribute muss zwischen :min und :max Ziffern haben.',
+  'distinct' => 'Das Feld :attribute enthält einen doppelten Wert.',
+  'email' => 'Das Feld :attribute muss eine gültige E-Mail-Adresse sein.',
+  'exists' => 'Das ausgewählte Feld :attribute ist ungültig.',
+  'file' => 'Das Feld :attribute muss eine Datei sein.',
+  'filled' => 'Das Feld :attribute muss einen Wert enthalten.',
+  'image' => 'Das Feld :attribute muss ein Bild sein.',
+  'in' => 'Das ausgewählte Feld :attribute ist ungültig.',
+  'integer' => 'Das Feld :attribute muss eine Ganzzahl sein.',
+  'ip' => 'Das Feld :attribute muss eine gültige IP-Adresse sein.',
+  'json' => 'Das Feld :attribute muss ein gültiger JSON-String sein.',
+  'max' => 
+  array (
+    'array' => 'Das Feld :attribute darf nicht mehr als :max Elemente haben.',
+    'file' => 'Das Feld :attribute darf nicht größer als :max Kilobyte sein.',
+    'numeric' => 'Das Feld :attribute darf nicht größer als :max sein.',
+    'string' => 'Das Feld :attribute darf nicht länger als :max Zeichen sein.',
+  ),
+  'mimes' => 'Das Feld :attribute muss eine Datei des Typs :values sein.',
+  'mimetypes' => 'Das Feld :attribute muss eine Datei des Typs :values sein.',
+  'min' => 
+  array (
+    'array' => 'Das Feld :attribute muss mindestens :min Elemente haben.',
+    'file' => 'Das Feld :attribute muss mindestens :min Kilobyte groß sein.',
+    'numeric' => 'Das Feld :attribute muss mindestens :min sein.',
+    'string' => 'Das Feld :attribute muss mindestens :min Zeichen lang sein.',
+  ),
+  'not_in' => 'Das ausgewählte Feld :attribute ist ungültig.',
+  'numeric' => 'Das Feld :attribute muss eine Zahl sein.',
+  'present' => 'Das Feld :attribute muss vorhanden sein.',
+  'regex' => 'Das Format von :attribute ist ungültig.',
+  'required' => 'Das Feld :attribute ist erforderlich.',
+  'required_if' => 'Das Feld :attribute ist erforderlich, wenn :other gleich :value ist.',
+  'required_unless' => 'Das Feld :attribute ist erforderlich, außer :other ist in :values.',
+  'required_with' => 'Das Feld :attribute ist erforderlich, wenn :values vorhanden ist.',
+  'required_without' => 'Das Feld :attribute ist erforderlich, wenn :values nicht vorhanden ist.',
+  'same' => 'Das Feld :attribute muss mit :other übereinstimmen.',
+  'size' => 
+  array (
+    'array' => 'Das Feld :attribute muss :size Elemente enthalten.',
+    'file' => 'Das Feld :attribute muss :size Kilobyte groß sein.',
+    'numeric' => 'Das Feld :attribute muss gleich :size sein.',
+    'string' => 'Das Feld :attribute muss :size Zeichen lang sein.',
+  ),
+  'string' => 'Das Feld :attribute muss eine Zeichenkette sein.',
+  'unique' => 'Der Wert von :attribute ist bereits vergeben.',
+  'uploaded' => 'Das Hochladen von :attribute ist fehlgeschlagen.',
+  'url' => 'Das Feld :attribute muss eine gültige URL sein.',
+  'uuid' => 'Das Feld :attribute muss eine gültige UUID sein.',
+  'attributes' => 
+  array (
+  ),
+);

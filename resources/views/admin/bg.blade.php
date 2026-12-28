@@ -121,7 +121,7 @@
                                 @if($hasBackground)
                                     <div class="role-bg-preview mb-3">
                                         <img src="{{ asset('storage/' . $backgrounds[$role['id']]->image_path) }}"
-                                             alt="Background pour {{ $role['name'] }}">
+                                             alt="{{ __('messages.errors.bg_alt_for_role', ['name' => $role['name']]) }}">
                                     </div>
                                 @else
                                     <div class="role-bg-preview panel-muted-surface mb-3">

@@ -41,18 +41,18 @@ class R2S3Client
         $url = trim($url);
         $parts = parse_url($url);
         if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
-            throw new RuntimeException('Endpoint must use HTTPS.');
+            throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_https') : 'Endpoint must use HTTPS.');
         }
 
         $host = strtolower((string) ($parts['host'] ?? ''));
         if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
-            throw new RuntimeException('Endpoint host is not allowed.');
+            throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_host') : 'Endpoint host is not allowed.');
         }
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             $public = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
             if ($public === false) {
-                throw new RuntimeException('Endpoint private or reserved IP addresses are not allowed.');
+                throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_private_ip') : 'Endpoint private or reserved IP addresses are not allowed.');
             }
         }
     }
@@ -161,6 +161,168 @@ class R2S3Client
         }
     }
 
+    /**
+     * Stream multiple local files concurrently to R2 using curl_multi (HTTP keep-alive, low RAM).
+     *
+     * @param  array<int, array{key: string, object_key: string, local_path: string, content_type: string, cache_control: string}>  $uploads
+     * @return array<string, array{ok: bool, error: string|null, status: int}>
+     */
+    public function putFilesParallel(array $uploads, int $concurrency = 6): array
+    {
+        $results = [];
+        if ($uploads === []) {
+            return $results;
+        }
+
+        // Preserve fake transport compatibility for PHPUnit tests
+        if (self::$fakeTransport !== null || !function_exists('curl_multi_init') || count($uploads) === 1) {
+            foreach ($uploads as $u) {
+                try {
+                    $this->putFile($u['object_key'], $u['local_path'], $u['content_type'], $u['cache_control']);
+                    $results[$u['key']] = ['ok' => true, 'error' => null, 'status' => 200];
+                } catch (\Throwable $e) {
+                    $results[$u['key']] = ['ok' => false, 'error' => $e->getMessage(), 'status' => 0];
+                }
+            }
+
+            return $results;
+        }
+
+        $concurrency = max(1, min(12, $concurrency));
+        $mh = curl_multi_init();
+        if ($mh === false) {
+            foreach ($uploads as $u) {
+                try {
+                    $this->putFile($u['object_key'], $u['local_path'], $u['content_type'], $u['cache_control']);
+                    $results[$u['key']] = ['ok' => true, 'error' => null, 'status' => 200];
+                } catch (\Throwable $e) {
+                    $results[$u['key']] = ['ok' => false, 'error' => $e->getMessage(), 'status' => 0];
+                }
+            }
+
+            return $results;
+        }
+
+        $queue = array_values($uploads);
+        $active = [];
+
+        $addNext = function () use (&$queue, &$active, &$results, $mh): bool {
+            while ($queue !== []) {
+                $u = array_shift($queue);
+                $localPath = $u['local_path'];
+                if (!is_file($localPath) || !is_readable($localPath)) {
+                    $results[$u['key']] = ['ok' => false, 'error' => "Local file is not readable: {$localPath}", 'status' => 0];
+                    continue;
+                }
+                $fh = @fopen($localPath, 'rb');
+                if ($fh === false) {
+                    $results[$u['key']] = ['ok' => false, 'error' => "Unable to open file for streaming: {$localPath}", 'status' => 0];
+                    continue;
+                }
+                $size = (int) filesize($localPath);
+                $extra = [
+                    'content-type' => $u['content_type'],
+                    'cache-control' => $u['cache_control'],
+                    'content-length' => (string) $size,
+                ];
+                $headers = $this->signRequest('PUT', $u['object_key'], 'UNSIGNED-PAYLOAD', $extra);
+                // Disable libcurl's 1-second Expect: 100-continue stall on PUT uploads (unsigned header)
+                $headers[] = 'Expect:';
+                $url = $this->buildUrl($u['object_key']);
+
+                $ch = curl_init($url);
+                if ($ch === false) {
+                    fclose($fh);
+                    $results[$u['key']] = ['ok' => false, 'error' => 'Unable to initialize cURL handle.', 'status' => 0];
+                    continue;
+                }
+
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CUSTOMREQUEST => 'PUT',
+                    CURLOPT_HTTPHEADER => $headers,
+                    CURLOPT_TIMEOUT => $this->timeout,
+                    CURLOPT_CONNECTTIMEOUT => 15,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_SSL_VERIFYHOST => 2,
+                    CURLOPT_FOLLOWLOCATION => false,
+                    CURLOPT_UPLOAD => true,
+                    CURLOPT_INFILE => $fh,
+                    CURLOPT_INFILESIZE => $size,
+                ]);
+
+                curl_multi_add_handle($mh, $ch);
+                $active[(int) $ch] = ['ch' => $ch, 'fh' => $fh, 'meta' => $u];
+
+                return true;
+            }
+
+            return false;
+        };
+
+        try {
+            for ($i = 0; $i < $concurrency; $i++) {
+                if (!$addNext()) {
+                    break;
+                }
+            }
+
+            do {
+                do {
+                    $mrc = curl_multi_exec($mh, $stillRunning);
+                } while ($mrc === CURLM_CALL_MULTI_PERFORM);
+
+                while ($info = curl_multi_info_read($mh)) {
+                    $ch = $info['handle'];
+                    $id = (int) $ch;
+                    $entry = $active[$id] ?? null;
+                    if ($entry === null) {
+                        curl_multi_remove_handle($mh, $ch);
+                        curl_close($ch);
+                        continue;
+                    }
+                    unset($active[$id]);
+
+                    $u = $entry['meta'];
+                    $body = (string) (curl_multi_getcontent($ch) ?: '');
+                    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    $errno = (int) $info['result'];
+
+                    curl_multi_remove_handle($mh, $ch);
+                    if ($errno !== CURLE_OK) {
+                        $errMsg = curl_error($ch) ?: ('cURL error #' . $errno);
+                        $results[$u['key']] = ['ok' => false, 'error' => "cURL error communicating with R2: {$errMsg}", 'status' => $status];
+                    } elseif ($status < 200 || $status >= 300) {
+                        $results[$u['key']] = ['ok' => false, 'error' => "R2 PUT failed (HTTP {$status}) for '{$u['object_key']}': " . mb_substr($body, 0, 300), 'status' => $status];
+                    } else {
+                        $results[$u['key']] = ['ok' => true, 'error' => null, 'status' => $status];
+                    }
+
+                    fclose($entry['fh']);
+                    curl_close($ch);
+                    $addNext();
+                }
+
+                if ($stillRunning > 0 || $active !== []) {
+                    if (curl_multi_select($mh, 0.2) === -1) {
+                        usleep(10000);
+                    }
+                }
+            } while ($stillRunning > 0 || $active !== [] || $queue !== []);
+        } finally {
+            foreach ($active as $entry) {
+                curl_multi_remove_handle($mh, $entry['ch']);
+                if (is_resource($entry['fh'])) {
+                    fclose($entry['fh']);
+                }
+                curl_close($entry['ch']);
+            }
+            curl_multi_close($mh);
+        }
+
+        return $results;
+    }
+
     public function putString(string $objectKey, string $content, string $contentType = 'text/plain', string $cacheControl = 'no-cache'): void
     {
         $payloadHash = hash('sha256', $content);
@@ -265,6 +427,10 @@ class R2S3Client
 
         $fh = null;
         try {
+            if ($method === 'PUT') {
+                $headers[] = 'Expect:';
+            }
+
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_CUSTOMREQUEST => $method,

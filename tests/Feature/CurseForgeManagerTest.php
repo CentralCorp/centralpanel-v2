@@ -922,4 +922,26 @@ class CurseForgeManagerTest extends TestCase
         $this->assertSame([], $missingInEn, 'Keys present in FR but missing in EN: ' . implode(', ', $missingInEn));
         $this->assertSame([], $missingInFr, 'Keys present in EN but missing in FR: ' . implode(', ', $missingInFr));
     }
+
+    public function test_resolve_download_url_supports_six_seven_and_eight_digit_file_ids(): void
+    {
+        $service = app(\App\Services\CurseForgeService::class);
+
+        $this->assertSame(
+            'https://edge.forgecdn.net/files/950/123/old-mod.jar',
+            $service->resolveDownloadUrl(['id' => 950123, 'fileName' => 'old-mod.jar', 'downloadUrl' => null])
+        );
+        $this->assertSame(
+            'https://edge.forgecdn.net/files/4567/5/mid-mod.jar',
+            $service->resolveDownloadUrl(['id' => 4567005, 'fileName' => 'mid-mod.jar', 'downloadUrl' => null])
+        );
+        $this->assertSame(
+            'https://edge.forgecdn.net/files/10070/244/hapi-forge-1.20.1-1.2.1.jar',
+            $service->resolveDownloadUrl(['id' => 10070244, 'fileName' => 'hapi-forge-1.20.1-1.2.1.jar', 'downloadUrl' => null])
+        );
+        $this->assertSame(
+            'https://edge.forgecdn.net/files/10070/0/zero-mod.jar',
+            $service->resolveDownloadUrl(['id' => 10070000, 'fileName' => 'zero-mod.jar', 'downloadUrl' => null])
+        );
+    }
 }

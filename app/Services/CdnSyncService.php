@@ -20,7 +20,7 @@ class CdnSyncService
     {
         $cfg = $cfg ?? OptionsCdn::current();
         if (!$cfg->isConfigured()) {
-            throw new RuntimeException('Cloudflare R2 CDN is not completely configured.');
+            throw new RuntimeException(__('messages.cdn.err_not_configured'));
         }
 
         R2S3Client::validateEndpointUrl((string) $cfg->endpoint);
@@ -237,56 +237,119 @@ class CdnSyncService
         $cfg = $cfg ?? OptionsCdn::current();
         $client = $this->client($cfg);
         $scope = $this->scopeFor($instance);
+        $dir = $instance->resolvedStoragePath();
+        $pkgDir = Storage::disk('local')->path('launcher-packages/' . $scope);
 
-        $inventory = $this->scanInstanceInventory($instance, $cfg);
-        $byKey = [];
-        foreach ($inventory as $item) {
-            $byKey[$item['kind'] . '|' . $item['relative_path']] = $item;
-        }
+        $ignoredFolders = OptionsIgnore::query()
+            ->where(static fn ($q) => $q->where('instance_id', $instance->id)->orWhereNull('instance_id'))
+            ->pluck('folder_name')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
-        $uploaded = 0;
-        $bytes = 0;
+        $realDir = is_dir($dir) ? realpath($dir) : false;
+        $realPkgDir = is_dir($pkgDir) ? realpath($pkgDir) : false;
+
+        $uploadSpecs = [];
+        $metaByKey = [];
         $errors = [];
 
         foreach ($batch as $reqItem) {
             $kind = ($reqItem['kind'] ?? '') === 'package' ? 'package' : 'file';
             $rel = ltrim(str_replace('\\', '/', (string) ($reqItem['relative_path'] ?? '')), '/');
-            $item = $byKey[$kind . '|' . $rel] ?? null;
-            if (!$item) {
+            if ($rel === '' || str_contains($rel, "\0") || str_contains($rel, '../') || $rel === '..') {
                 continue;
             }
 
-            try {
-                $contentType = $kind === 'package' ? 'application/zip' : $this->detectMime($item['local_path']);
-                $cacheControl = $kind === 'package'
-                    ? 'public, max-age=31536000, immutable'
-                    : 'public, max-age=604800';
-
-                $client->putFile($item['remote_key'], $item['local_path'], $contentType, $cacheControl);
-
-                CdnSyncedFile::query()->updateOrCreate(
-                    [
-                        'scope' => $scope,
-                        'kind' => $kind,
-                        'relative_path' => $rel,
-                    ],
-                    [
-                        'size' => $item['size'],
-                        'hash' => $item['hash'],
-                        'remote_key' => $item['remote_key'],
-                        'synced_at' => now(),
-                    ]
-                );
-
-                $uploaded++;
-                $bytes += (int) $item['size'];
-            } catch (\Throwable $e) {
-                $errors[] = $rel . ': ' . $e->getMessage();
+            if ($kind === 'package') {
+                $baseName = basename($rel);
+                if ($baseName !== $rel || !str_ends_with($baseName, '.zip') || $realPkgDir === false) {
+                    continue;
+                }
+                $candidate = $pkgDir . DIRECTORY_SEPARATOR . $baseName;
+                $realFile = is_file($candidate) ? realpath($candidate) : false;
+                if ($realFile === false || !str_starts_with($realFile, $realPkgDir . DIRECTORY_SEPARATOR)) {
+                    continue;
+                }
+                $rel = $baseName;
+            } else {
+                if ($realDir === false || $this->isIgnored($rel, $ignoredFolders)) {
+                    continue;
+                }
+                $candidate = $dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+                $realFile = is_file($candidate) ? realpath($candidate) : false;
+                if ($realFile === false || !str_starts_with($realFile, $realDir . DIRECTORY_SEPARATOR)) {
+                    continue;
+                }
             }
+
+            $key = $kind . '|' . $rel;
+            if (isset($metaByKey[$key])) {
+                continue;
+            }
+
+            $size = (int) (@filesize($realFile) ?: 0);
+            $hash = (string) (@hash_file('sha1', $realFile) ?: '');
+            if ($hash === '') {
+                $errors[] = $rel . ': Unable to hash file.';
+                continue;
+            }
+
+            $remoteKey = $this->remoteKey($scope, $kind, $rel, $cfg);
+            $contentType = $kind === 'package' ? 'application/zip' : $this->detectMime($realFile);
+            $cacheControl = $kind === 'package'
+                ? 'public, max-age=31536000, immutable'
+                : 'public, max-age=604800';
+
+            $uploadSpecs[] = [
+                'key' => $key,
+                'object_key' => $remoteKey,
+                'local_path' => $realFile,
+                'content_type' => $contentType,
+                'cache_control' => $cacheControl,
+            ];
+            $metaByKey[$key] = [
+                'kind' => $kind,
+                'relative_path' => $rel,
+                'size' => $size,
+                'hash' => $hash,
+                'remote_key' => $remoteKey,
+            ];
+        }
+
+        $results = $client->putFilesParallel($uploadSpecs, 6);
+        $uploaded = 0;
+        $bytes = 0;
+        $now = now();
+
+        foreach ($results as $key => $res) {
+            $meta = $metaByKey[$key];
+            if (!$res['ok']) {
+                $errors[] = $meta['relative_path'] . ': ' . ($res['error'] ?? 'Upload failed');
+                continue;
+            }
+
+            CdnSyncedFile::query()->updateOrCreate(
+                [
+                    'scope' => $scope,
+                    'kind' => $meta['kind'],
+                    'relative_path' => $meta['relative_path'],
+                ],
+                [
+                    'size' => $meta['size'],
+                    'hash' => $meta['hash'],
+                    'remote_key' => $meta['remote_key'],
+                    'synced_at' => $now,
+                ]
+            );
+
+            $uploaded++;
+            $bytes += (int) $meta['size'];
         }
 
         if ($uploaded > 0) {
-            $cfg->forceFill(['last_synced_at' => now()])->save();
+            $cfg->forceFill(['last_synced_at' => $now])->save();
             LauncherCache::flushFiles();
         }
 
@@ -401,14 +464,88 @@ class CdnSyncService
     {
         $cfg = $cfg ?? OptionsCdn::current();
         $scope = $this->scopeFor($instance);
-        $plan = $this->prepareInstance($instance, $cfg);
-        $syncedBytes = (int) CdnSyncedFile::query()->where('scope', $scope)->sum('size');
+        $dir = $instance->resolvedStoragePath();
+        $pkgDir = Storage::disk('local')->path('launcher-packages/' . $scope);
+
+        $syncedRows = CdnSyncedFile::query()
+            ->where('scope', $scope)
+            ->get(['kind', 'relative_path', 'size', 'remote_key', 'synced_at']);
+
+        $syncedMap = [];
+        $syncedBytes = 0;
+        foreach ($syncedRows as $row) {
+            $syncedMap[$row->kind . '|' . $row->relative_path] = $row;
+            $syncedBytes += (int) $row->size;
+        }
+
+        $localKeys = [];
+        $totalLocal = 0;
+        $upToDate = 0;
+        $pending = 0;
+
+        if (is_dir($pkgDir)) {
+            foreach (glob($pkgDir . DIRECTORY_SEPARATOR . 'pkg-*.zip') ?: [] as $zipPath) {
+                if (!is_file($zipPath)) {
+                    continue;
+                }
+                $zipName = basename($zipPath);
+                $mapKey = 'package|' . $zipName;
+                $localKeys[$mapKey] = true;
+                $totalLocal++;
+                $existing = $syncedMap[$mapKey] ?? null;
+                $expectedKey = $this->remoteKey($scope, 'package', $zipName, $cfg);
+                $size = (int) (@filesize($zipPath) ?: 0);
+                $mtime = (int) (@filemtime($zipPath) ?: 0);
+                $syncedTs = $existing?->synced_at ? $existing->synced_at->getTimestamp() : 0;
+
+                if ($existing && (int) $existing->size === $size && $existing->remote_key === $expectedKey && $syncedTs + 1 >= $mtime) {
+                    $upToDate++;
+                } else {
+                    $pending++;
+                }
+            }
+        }
+
+        if ($cfg->sync_mode !== 'packages_only' && is_dir($dir)) {
+            $ignoredFolders = OptionsIgnore::query()
+                ->where(static fn ($q) => $q->where('instance_id', $instance->id)->orWhereNull('instance_id'))
+                ->pluck('folder_name')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $fastFiles = [];
+            $this->scanRawFilesFast($dir, '', $ignoredFolders, $fastFiles);
+
+            foreach ($fastFiles as $f) {
+                $mapKey = 'file|' . $f['relative_path'];
+                $localKeys[$mapKey] = true;
+                $totalLocal++;
+                $existing = $syncedMap[$mapKey] ?? null;
+                $expectedKey = $this->remoteKey($scope, 'file', $f['relative_path'], $cfg);
+                $syncedTs = $existing?->synced_at ? $existing->synced_at->getTimestamp() : 0;
+
+                if ($existing && (int) $existing->size === $f['size'] && $existing->remote_key === $expectedKey && $syncedTs + 1 >= $f['mtime']) {
+                    $upToDate++;
+                } else {
+                    $pending++;
+                }
+            }
+        }
+
+        $orphans = 0;
+        foreach ($syncedRows as $row) {
+            if (!isset($localKeys[$row->kind . '|' . $row->relative_path])) {
+                $orphans++;
+            }
+        }
 
         return [
-            'local' => $plan['total_local'],
-            'synced' => $plan['up_to_date'],
-            'pending' => count($plan['to_upload']),
-            'orphans' => count($plan['to_delete']),
+            'local' => $totalLocal,
+            'synced' => $upToDate,
+            'pending' => $pending,
+            'orphans' => $orphans,
             'synced_bytes' => $syncedBytes,
         ];
     }
@@ -420,7 +557,27 @@ class CdnSyncService
     private function scanRawFiles(string $dir, string $basePath, array $ignoredFolders): array
     {
         $files = [];
-        $items = scandir($dir) ?: [];
+        $this->collectRawFiles($dir, $basePath, $ignoredFolders, $files, true);
+
+        return $files;
+    }
+
+    /**
+     * @param  array<int, string>  $ignoredFolders
+     * @param  array<int, array{relative_path: string, size: int, mtime: int}>  $files
+     */
+    private function scanRawFilesFast(string $dir, string $basePath, array $ignoredFolders, array &$files): void
+    {
+        $this->collectRawFiles($dir, $basePath, $ignoredFolders, $files, false);
+    }
+
+    /**
+     * @param  array<int, string>  $ignoredFolders
+     * @param  array<int, array<string, mixed>>  $files
+     */
+    private function collectRawFiles(string $dir, string $basePath, array $ignoredFolders, array &$files, bool $withHash): void
+    {
+        $items = @scandir($dir) ?: [];
         foreach ($items as $value) {
             if ($value === '.' || $value === '..') {
                 continue;
@@ -431,20 +588,26 @@ class CdnSyncService
             }
             $path = $dir . DIRECTORY_SEPARATOR . $value;
             if (is_dir($path)) {
-                $files = array_merge($files, $this->scanRawFiles($path, $relative, $ignoredFolders));
+                $this->collectRawFiles($path, $relative, $ignoredFolders, $files, $withHash);
                 continue;
             }
             if (is_file($path)) {
-                $files[] = [
-                    'relative_path' => $relative,
-                    'local_path' => $path,
-                    'size' => (int) filesize($path),
-                    'hash' => (string) hash_file('sha1', $path),
-                ];
+                if ($withHash) {
+                    $files[] = [
+                        'relative_path' => $relative,
+                        'local_path' => $path,
+                        'size' => (int) filesize($path),
+                        'hash' => (string) hash_file('sha1', $path),
+                    ];
+                } else {
+                    $files[] = [
+                        'relative_path' => $relative,
+                        'size' => (int) (@filesize($path) ?: 0),
+                        'mtime' => (int) (@filemtime($path) ?: 0),
+                    ];
+                }
             }
         }
-
-        return $files;
     }
 
     /**

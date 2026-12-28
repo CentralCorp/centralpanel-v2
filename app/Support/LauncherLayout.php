@@ -955,29 +955,40 @@ class LauncherLayout
      *
      * @return array<string, mixed>
      */
+    private static function layoutError(string $key, string $fallback): string
+    {
+        if (!function_exists('trans') || !function_exists('app') || !app()->bound('translator')) {
+            return $fallback;
+        }
+        $prefix = class_exists('Azuriom\\Azuriom') ? 'centralcorp::messages.layout_errors.' : 'messages.layout_errors.';
+        $translated = trans($prefix . $key);
+
+        return is_string($translated) && $translated !== $prefix . $key ? $translated : $fallback;
+    }
+
     public static function validateImportJson(string $rawJson, ?string $fallbackAccent = null): array
     {
         $trimmed = trim($rawJson);
         if ($trimmed === '') {
-            throw new InvalidArgumentException('Le fichier JSON est vide.');
+            throw new InvalidArgumentException(self::layoutError('json_empty', 'The JSON file is empty.'));
         }
 
         if (strlen($trimmed) > self::MAX_JSON_BYTES) {
-            throw new InvalidArgumentException('Le fichier preset dépasse la taille maximale autorisée (512 Ko).');
+            throw new InvalidArgumentException(self::layoutError('preset_too_large', 'The preset file exceeds the maximum allowed size (512 KB).'));
         }
 
         $decoded = json_decode($trimmed, true);
         if (!is_array($decoded)) {
-            throw new InvalidArgumentException('Format JSON invalide.');
+            throw new InvalidArgumentException(self::layoutError('invalid_json', 'Invalid JSON format.'));
         }
 
         if (isset($decoded['schema']) && $decoded['schema'] !== self::SCHEMA) {
-            throw new InvalidArgumentException('Schéma de preset non reconnu.');
+            throw new InvalidArgumentException(self::layoutError('unrecognized_schema', 'Unrecognized preset schema.'));
         }
 
         if (isset($decoded['schema']) && $decoded['schema'] === self::SCHEMA) {
             if (!isset($decoded['preset']) || !is_array($decoded['preset'])) {
-                throw new InvalidArgumentException('Le champ "preset" est manquant ou invalide.');
+                throw new InvalidArgumentException(self::layoutError('missing_preset_field', 'The "preset" field is missing or invalid.'));
             }
             $payload = $decoded['preset'];
         } else {
@@ -986,11 +997,11 @@ class LauncherLayout
 
         $rawVersion = $decoded['version'] ?? $payload['version'] ?? self::VERSION;
         if (is_bool($rawVersion) || is_array($rawVersion) || is_object($rawVersion) || !is_numeric($rawVersion) || (float) $rawVersion !== (float) (int) $rawVersion || (int) $rawVersion !== self::VERSION) {
-            throw new InvalidArgumentException('Version de preset non supportée.');
+            throw new InvalidArgumentException(self::layoutError('unsupported_version', 'Unsupported preset version.'));
         }
 
         if (!isset($payload['theme']) && !isset($payload['elements']) && !isset($payload['custom_pages'])) {
-            throw new InvalidArgumentException('Ce fichier ne contient aucune configuration d\'interface valide.');
+            throw new InvalidArgumentException(self::layoutError('no_valid_ui_config', 'This file does not contain a valid interface configuration.'));
         }
 
         return self::normalize($payload, $fallbackAccent);

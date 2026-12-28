@@ -1,0 +1,75 @@
+<?php
+
+return array (
+  'accepted' => 'Поле :attribute должно быть принято.',
+  'active_url' => 'Поле :attribute должно быть корректным URL.',
+  'after' => 'Поле :attribute должно быть датой после :date.',
+  'alpha' => 'Поле :attribute может содержать только буквы.',
+  'alpha_dash' => 'Поле :attribute может содержать только буквы, цифры, дефисы и подчеркивания.',
+  'alpha_num' => 'Поле :attribute может содержать только буквы и цифры.',
+  'array' => 'Поле :attribute должно быть массивом.',
+  'between' => 
+  array (
+    'array' => 'Поле :attribute должно содержать от :min до :max элементов.',
+    'file' => 'Размер файла :attribute должен быть от :min до :max килобайт.',
+    'numeric' => 'Поле :attribute должно быть между :min и :max.',
+    'string' => 'Длина поля :attribute должна быть от :min до :max символов.',
+  ),
+  'boolean' => 'Поле :attribute должно быть логическим значением (true/false).',
+  'confirmed' => 'Подтверждение поля :attribute не совпадает.',
+  'date' => 'Поле :attribute должно быть корректной датой.',
+  'different' => 'Поля :attribute и :other должны различаться.',
+  'digits' => 'Поле :attribute должно содержать :digits цифр.',
+  'digits_between' => 'Поле :attribute должно содержать от :min до :max цифр.',
+  'distinct' => 'Поле :attribute содержит повторяющееся значение.',
+  'email' => 'Поле :attribute должно быть корректным адресом электронной почты.',
+  'exists' => 'Выбранное значение для :attribute недействительно.',
+  'file' => 'Поле :attribute должно быть файлом.',
+  'filled' => 'Поле :attribute должно быть заполнено.',
+  'image' => 'Поле :attribute должно быть изображением.',
+  'in' => 'Выбранное значение для :attribute недействительно.',
+  'integer' => 'Поле :attribute должно быть целым числом.',
+  'ip' => 'Поле :attribute должно быть корректным IP-адресом.',
+  'json' => 'Поле :attribute должно быть корректной строкой JSON.',
+  'max' => 
+  array (
+    'array' => 'Поле :attribute должно содержать не более :max элементов.',
+    'file' => 'Размер файла :attribute не может превышать :max килобайт.',
+    'numeric' => 'Поле :attribute не может быть больше :max.',
+    'string' => 'Длина поля :attribute не может превышать :max символов.',
+  ),
+  'mimes' => 'Поле :attribute должно быть файлом одного из типов: :values.',
+  'mimetypes' => 'Поле :attribute должно быть файлом одного из типов: :values.',
+  'min' => 
+  array (
+    'array' => 'Поле :attribute должно содержать не менее :min элементов.',
+    'file' => 'Размер файла :attribute должен быть не менее :min килобайт.',
+    'numeric' => 'Поле :attribute должно быть не менее :min.',
+    'string' => 'Длина поля :attribute должна быть не менее :min символов.',
+  ),
+  'not_in' => 'Выбранное значение для :attribute недействительно.',
+  'numeric' => 'Поле :attribute должно быть числом.',
+  'present' => 'Поле :attribute должно присутствовать.',
+  'regex' => 'Формат поля :attribute недействителен.',
+  'required' => 'Поле :attribute обязательно для заполнения.',
+  'required_if' => 'Поле :attribute обязательно, когда :other равно :value.',
+  'required_unless' => 'Поле :attribute обязательно, если :other не входит в :values.',
+  'required_with' => 'Поле :attribute обязательно, когда указано :values.',
+  'required_without' => 'Поле :attribute обязательно, когда не указано :values.',
+  'same' => 'Поле :attribute должно совпадать с :other.',
+  'size' => 
+  array (
+    'array' => 'Поле :attribute должно содержать :size элементов.',
+    'file' => 'Размер файла :attribute должен быть :size килобайт.',
+    'numeric' => 'Поле :attribute должно быть равно :size.',
+    'string' => 'Длина поля :attribute должна быть :size символов.',
+  ),
+  'string' => 'Поле :attribute должно быть строкой.',
+  'unique' => 'Такое значение поля :attribute уже используется.',
+  'uploaded' => 'Не удалось загрузить файл :attribute.',
+  'url' => 'Поле :attribute должно быть корректным URL.',
+  'uuid' => 'Поле :attribute должно быть корректным UUID.',
+  'attributes' => 
+  array (
+  ),
+);
