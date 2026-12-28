@@ -73,7 +73,12 @@ class AdminUiBuilderController extends Controller
         }
 
         $ui = PanelOptions::ui();
-        $normalized = LauncherLayout::normalize($payload, $ui->accent_color ?: '#00bd7a');
+        $normalized = LauncherLayout::normalize(
+            $payload,
+            $ui->accent_color ?: '#00bd7a',
+            (string) ($ui->splash ?? ''),
+            (string) ($ui->splash_author ?? '')
+        );
 
         $ui->launcher_layout_json = LauncherLayout::encode($normalized);
         if (!empty($normalized['theme']['accent_color']) && preg_match('/^#[0-9a-fA-F]{6}$/', $normalized['theme']['accent_color'])) {
@@ -115,8 +120,8 @@ class AdminUiBuilderController extends Controller
         $ui = PanelOptions::ui();
         $accentColor = $ui->accent_color ?: '#00bd7a';
         $layout = $ui->launcher_layout_json
-            ? LauncherLayout::normalize($ui->launcher_layout_json, $accentColor)
-            : LauncherLayout::defaultPreset($accentColor);
+            ? LauncherLayout::normalize($ui->launcher_layout_json, $accentColor, (string) ($ui->splash ?? ''), (string) ($ui->splash_author ?? ''))
+            : LauncherLayout::normalize(LauncherLayout::defaultPreset($accentColor), $accentColor, (string) ($ui->splash ?? ''), (string) ($ui->splash_author ?? ''));
 
         $payload = LauncherLayout::exportPayload($layout);
         $slug = preg_replace('/[^a-z0-9_-]+/i', '-', strtolower($layout['preset_name'] ?? 'preset')) ?: 'preset';
@@ -164,8 +169,12 @@ class AdminUiBuilderController extends Controller
         if (!empty($normalized['theme']['accent_color']) && preg_match('/^#[0-9a-fA-F]{6}$/', $normalized['theme']['accent_color'])) {
             $ui->accent_color = $normalized['theme']['accent_color'];
         }
-        $ui->splash = (string) ($normalized['theme']['splash'] ?? '');
-        $ui->splash_author = (string) ($normalized['theme']['splash_author'] ?? '');
+        if (array_key_exists('splash', $normalized['theme'] ?? [])) {
+            $ui->splash = (string) ($normalized['theme']['splash'] ?? '');
+        }
+        if (array_key_exists('splash_author', $normalized['theme'] ?? [])) {
+            $ui->splash_author = (string) ($normalized['theme']['splash_author'] ?? '');
+        }
         $ui->save();
 
         LauncherCache::flushMetadata();

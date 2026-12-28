@@ -49,81 +49,112 @@ class MicrosoftAuthController extends Controller
         $uuid = MicrosoftPlayer::normalizeUuid((string) $profile['id']);
         $username = trim((string) $profile['name']);
 
-        $activeSkinUrl = $request->input('skin_url');
-        if (!$activeSkinUrl && !empty($profile['skins']) && is_array($profile['skins'])) {
+        $isSafeHttpUrl = static function (mixed $url): ?string {
+            if (!is_string($url)) {
+                return null;
+            }
+            $trimmed = trim($url);
+            if ($trimmed === '' || strlen($trimmed) > 512) {
+                return null;
+            }
+            $parts = parse_url($trimmed);
+            $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+
+            return in_array($scheme, ['http', 'https'], true) && !empty($parts['host']) ? $trimmed : null;
+        };
+
+        $activeSkinUrl = null;
+        if (!empty($profile['skins']) && is_array($profile['skins'])) {
             foreach ($profile['skins'] as $skin) {
                 if (($skin['state'] ?? '') === 'ACTIVE' && !empty($skin['url'])) {
-                    $activeSkinUrl = $skin['url'];
+                    $activeSkinUrl = $isSafeHttpUrl($skin['url']);
                     break;
                 }
             }
         }
+        if (!$activeSkinUrl) {
+            $activeSkinUrl = $isSafeHttpUrl($request->input('skin_url'));
+        }
 
-        $activeCapeUrl = $request->input('cape_url');
-        if (!$activeCapeUrl && !empty($profile['capes']) && is_array($profile['capes'])) {
+        $activeCapeUrl = null;
+        if (!empty($profile['capes']) && is_array($profile['capes'])) {
             foreach ($profile['capes'] as $cape) {
                 if (($cape['state'] ?? '') === 'ACTIVE' && !empty($cape['url'])) {
-                    $activeCapeUrl = $cape['url'];
+                    $activeCapeUrl = $isSafeHttpUrl($cape['url']);
                     break;
                 }
             }
+        }
+        if (!$activeCapeUrl) {
+            $activeCapeUrl = $isSafeHttpUrl($request->input('cape_url'));
         }
 
         $defaultRole = PanelOptions::ensureRoles();
 
-        $player = MicrosoftPlayer::where('uuid', $uuid)->first();
-        if (!$player) {
-            // Match pre-registered player by case-insensitive username where uuid was null
-            $player = MicrosoftPlayer::whereNull('uuid')
-                ->whereRaw('LOWER(username) = ?', [strtolower($username)])
-                ->first();
-        }
+        $xuidInput = $request->input('xuid');
+        $cleanXuid = (is_string($xuidInput) && preg_match('/^[0-9]{1,32}$/', trim($xuidInput)))
+            ? trim($xuidInput)
+            : null;
 
-        // Prevent unique username collision if another player previously held this username
-        $colliding = MicrosoftPlayer::whereRaw('LOWER(username) = ?', [strtolower($username)])
-            ->when($player, fn ($q) => $q->where('id', '!=', $player->id))
-            ->first();
-
-        if ($colliding) {
-            $suffix = $colliding->uuid ? substr($colliding->uuid, 0, 6) : (string) $colliding->id;
-            $colliding->update(['username' => $colliding->username . '_' . $suffix]);
-        }
-
-        $isNewPlayer = !$player;
-        if (!$player) {
-            $player = new MicrosoftPlayer([
-                'uuid' => $uuid,
-                'username' => $username,
-                'role_id' => $defaultRole->id,
-                'money' => 0,
-                'is_banned' => false,
-            ]);
-        } else {
-            $player->uuid = $uuid;
-            $player->username = $username;
-            if (!$player->role_id) {
-                $player->role_id = $defaultRole->id;
+        $player = \Illuminate\Support\Facades\DB::transaction(function () use ($uuid, $username, $defaultRole, $cleanXuid, $activeSkinUrl, $activeCapeUrl, $request) {
+            $player = MicrosoftPlayer::where('uuid', $uuid)->lockForUpdate()->first();
+            if (!$player) {
+                // Match pre-registered player by case-insensitive username where uuid was null
+                $player = MicrosoftPlayer::whereNull('uuid')
+                    ->whereRaw('LOWER(username) = ?', [strtolower($username)])
+                    ->lockForUpdate()
+                    ->first();
             }
-        }
 
-        if ($request->filled('xuid')) {
-            $player->xuid = (string) $request->input('xuid');
-        }
-        if ($activeSkinUrl) {
-            $player->skin_url = (string) $activeSkinUrl;
-        }
-        if ($activeCapeUrl || $request->has('cape_url')) {
-            $player->cape_url = $activeCapeUrl ? (string) $activeCapeUrl : null;
-        }
+            // Prevent unique username collision if another player previously held this username
+            $colliding = MicrosoftPlayer::whereRaw('LOWER(username) = ?', [strtolower($username)])
+                ->when($player, fn ($q) => $q->where('id', '!=', $player->id))
+                ->lockForUpdate()
+                ->first();
 
-        $recentlySeen = !$isNewPlayer
-            && $player->last_seen_at !== null
-            && $player->last_seen_at->gt(now()->subMinutes(5));
+            if ($colliding) {
+                $suffix = $colliding->uuid ? substr($colliding->uuid, 0, 6) : (string) $colliding->id;
+                $colliding->update(['username' => $colliding->username . '_' . $suffix]);
+            }
 
-        if ($isNewPlayer || $player->isDirty() || !$recentlySeen) {
-            $player->last_seen_at = now();
-            $player->save();
-        }
+            $isNewPlayer = !$player;
+            if (!$player) {
+                $player = new MicrosoftPlayer([
+                    'uuid' => $uuid,
+                    'username' => $username,
+                    'role_id' => $defaultRole->id,
+                    'money' => 0,
+                    'is_banned' => false,
+                ]);
+            } else {
+                $player->uuid = $uuid;
+                $player->username = $username;
+                if (!$player->role_id) {
+                    $player->role_id = $defaultRole->id;
+                }
+            }
+
+            if ($cleanXuid !== null) {
+                $player->xuid = $cleanXuid;
+            }
+            if ($activeSkinUrl !== null) {
+                $player->skin_url = $activeSkinUrl;
+            }
+            if ($activeCapeUrl !== null || $request->has('cape_url')) {
+                $player->cape_url = $activeCapeUrl;
+            }
+
+            $recentlySeen = !$isNewPlayer
+                && $player->last_seen_at !== null
+                && $player->last_seen_at->gt(now()->subMinutes(5));
+
+            if ($isNewPlayer || $player->isDirty() || !$recentlySeen) {
+                $player->last_seen_at = now();
+                $player->save();
+            }
+
+            return $player;
+        });
 
         if ($player->is_banned && $player->banned_until !== null && $player->banned_until->isPast()) {
             $player->forceFill([

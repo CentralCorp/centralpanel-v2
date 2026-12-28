@@ -2011,6 +2011,9 @@ class CurseForgeService
         if ($rawMod === [] || $rawFile === []) {
             throw new CurseForgeException("Métadonnées CurseForge introuvables pour la réconciliation.", 404);
         }
+        if (isset($rawFile['modId']) && (int) $rawFile['modId'] !== $modId) {
+            throw new CurseForgeException("Le fichier CurseForge #{$fileId} n'appartient pas au mod #{$modId}.", 422);
+        }
 
         $logo = is_array($rawMod['logo'] ?? null) ? $rawMod['logo'] : [];
         $logoUrl = (string) ($logo['thumbnailUrl'] ?? $logo['url'] ?? '');
@@ -2022,6 +2025,7 @@ class CurseForgeService
                 'curseforge_mod_id' => $modId,
             ],
             [
+                'modpack_id' => null,
                 'curseforge_file_id' => $fileId,
                 'name' => (string) ($rawMod['name'] ?? pathinfo($cleanName, PATHINFO_FILENAME)),
                 'slug' => isset($rawMod['slug']) ? (string) $rawMod['slug'] : null,

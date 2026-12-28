@@ -267,6 +267,7 @@ class LauncherLayout
                 'text_primary' => '#f0f0f2',
                 'text_secondary' => '#a0a6b5',
                 'font_family' => 'Poppins',
+                'custom_font' => '',
                 'border_radius' => 12,
                 'glass_blur' => 14,
                 'sidebar_bg' => 'rgba(14, 16, 22, 0.82)',
@@ -438,7 +439,7 @@ class LauncherLayout
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array<string, mixed>
      */
     public static function defaultAccountCard(): array
     {
@@ -879,8 +880,8 @@ class LauncherLayout
             $payload = $decoded;
         }
 
-        $version = (int) ($decoded['version'] ?? $payload['version'] ?? self::VERSION);
-        if ($version !== self::VERSION) {
+        $rawVersion = $decoded['version'] ?? $payload['version'] ?? self::VERSION;
+        if (is_bool($rawVersion) || is_array($rawVersion) || is_object($rawVersion) || !is_numeric($rawVersion) || (float) $rawVersion !== (float) (int) $rawVersion || (int) $rawVersion !== self::VERSION) {
             throw new InvalidArgumentException('Version de preset non supportée.');
         }
 
@@ -952,6 +953,8 @@ class LauncherLayout
                 $def = $protectedMap[$id];
                 $seenIds[$id] = true;
                 $visible = $def['hideable'] ? (bool) ($raw['visible'] ?? true) : true;
+                $isMultiline = in_array($def['id'], ['settings_ram_info', 'settings_mods_info', 'login_microsoft_desc'], true);
+                $textLimit = $isMultiline ? self::MAX_TEXT_LENGTH : self::MAX_LABEL_LENGTH;
                 $result[] = [
                     'id' => $def['id'],
                     'type' => 'system',
@@ -959,8 +962,8 @@ class LauncherLayout
                     'protected' => true,
                     'hideable' => $def['hideable'],
                     'visible' => $visible,
-                    'text' => self::sanitizePlainText($raw['text'] ?? $def['text'], self::MAX_LABEL_LENGTH),
-                    'text_i18n' => self::normalizeI18nMap($raw['text_i18n'] ?? null, self::MAX_LABEL_LENGTH),
+                    'text' => self::sanitizePlainText($raw['text'] ?? $def['text'], $textLimit),
+                    'text_i18n' => self::normalizeI18nMap($raw['text_i18n'] ?? null, $textLimit),
                     'layout' => self::normalizeLayout(is_array($raw['layout'] ?? null) ? $raw['layout'] : [], $def['layout'], true),
                     'style' => self::normalizeStyle(is_array($raw['style'] ?? null) ? $raw['style'] : []),
                     'content' => self::normalizeContent(is_array($raw['content'] ?? null) ? $raw['content'] : [], 'system', $def['content']),
@@ -1408,12 +1411,14 @@ class LauncherLayout
             }
             $cleanEntries = [];
             $entryCount = 0;
+            $multilineKeys = ['ram_detailed_info', 'mods_detailed_info', 'microsoft_login_desc', 'settings_ram_info', 'settings_mods_info', 'login_microsoft_desc'];
             foreach ((array) $entries as $strKey => $val) {
                 if ($entryCount >= self::MAX_STRING_OVERRIDES) {
                     break;
                 }
                 $sk = self::sanitizeId((string) $strKey);
-                $text = self::sanitizePlainText($val, 300);
+                $limit = in_array($sk, $multilineKeys, true) ? self::MAX_TEXT_LENGTH : 300;
+                $text = self::sanitizePlainText($val, $limit);
                 if ($sk !== '' && $text !== '') {
                     $cleanEntries[$sk] = $text;
                     $entryCount++;
@@ -1430,7 +1435,7 @@ class LauncherLayout
 
     /**
      * @param  array<int, mixed>  $incoming
-     * @return array<int, array<string, string>>
+     * @return array<int, array<string, mixed>>
      */
     private static function normalizeMenuItems(array $incoming): array
     {
@@ -1451,6 +1456,7 @@ class LauncherLayout
             $seen[$id] = true;
 
             $label = self::sanitizePlainText($raw['label'] ?? 'Lien', 80) ?: 'Lien';
+            $labelI18n = self::normalizeI18nMap($raw['label_i18n'] ?? null, 80);
             $rawIcon = (string) ($raw['icon'] ?? '');
             $icon = ($rawIcon === '' || in_array($rawIcon, self::ALLOWED_ICONS, true)) ? $rawIcon : '';
             $iconUrl = self::sanitizeUrl($raw['icon_url'] ?? '');
@@ -1470,6 +1476,7 @@ class LauncherLayout
             $items[] = [
                 'id' => $id,
                 'label' => $label,
+                'label_i18n' => $labelI18n,
                 'icon' => $icon,
                 'icon_url' => $iconUrl,
                 'action_type' => $actionType,
@@ -1521,8 +1528,9 @@ class LauncherLayout
             return '';
         }
 
-        $text = strip_tags((string) $value);
-        $text = str_replace("\0", '', $text);
+        $text = str_replace("\0", '', (string) $value);
+        // Strip HTML tags cleanly without destroying standalone "<" comparisons like "RAM < 4 GB"
+        $text = preg_replace('/<\/?[a-zA-Z!?][^>]*>/', '', $text) ?? $text;
         $text = trim($text);
 
         if (function_exists('mb_substr')) {
@@ -1547,7 +1555,7 @@ class LauncherLayout
             return strtolower($trimmed);
         }
 
-        if (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+))?\s*\)$/i', $trimmed, $m)) {
+        if (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1(?:\.0+)?|0?\.\d+))?\s*\)$/i', $trimmed, $m)) {
             $r = min(255, (int) $m[1]);
             $g = min(255, (int) $m[2]);
             $b = min(255, (int) $m[3]);
@@ -1574,7 +1582,7 @@ class LauncherLayout
             return '';
         }
 
-        if (preg_match('/[\x00-\x1F\x7F"\'<>`\\\\]/', $trimmed)) {
+        if (preg_match('/[\x00-\x1F\x7F"\'<>`\\\\()]/', $trimmed)) {
             return '';
         }
 

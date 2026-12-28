@@ -160,7 +160,7 @@ Route::prefix('utils')->group(function () {
             'scope' => '[a-zA-Z0-9_-]+',
             'filename' => 'pkg-[a-zA-Z0-9_-]+\.zip',
         ]);
-    Route::post('/auth/microsoft/sync', [MicrosoftAuthController::class, 'sync']);
+    Route::post('/auth/microsoft/sync', [MicrosoftAuthController::class, 'sync'])->middleware('throttle:30,1');
 });
 
 Route::get('/data', [FileController::class, 'getFiles']);

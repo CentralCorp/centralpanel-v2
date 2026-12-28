@@ -106,6 +106,21 @@
         }
     }
 
+    function resolveFontStack(obj) {
+        if (!obj || typeof obj !== 'object') return '';
+        const custom = sanitizeFontName(obj.custom_font || '');
+        if (custom) {
+            loadGoogleFont(custom);
+            const escaped = custom.replace(/["\\]/g, '');
+            return `"${escaped}", "Poppins", sans-serif`;
+        }
+        if (obj.font_family && FONT_STACKS[obj.font_family]) {
+            loadGoogleFont(obj.font_family);
+            return FONT_STACKS[obj.font_family];
+        }
+        return '';
+    }
+
     async function verifyGoogleFont(rawName) {
         const clean = sanitizeFontName(rawName);
         if (!clean) return { ok: false, reason: 'invalid', name: '' };
@@ -1100,6 +1115,7 @@
             if (itemId === 'login_password_field') return pct(ix, cy + 224 * sY, innerW, 66 * sY);
             if (itemId === 'login_button') return pct(ix, cy + 304 * sY, innerW, 48 * sY);
             if (itemId === 'login_auth_divider') return pct(ix, cy + 358 * sY, innerW, 18 * sY);
+            if (itemId === 'login_microsoft_desc') return pct(ix, cy + 160 * sY, innerW, 56 * sY);
             if (itemId === 'login_microsoft_section') return pct(ix, cy + 382 * sY, innerW, 48 * sY);
             if (itemId === 'login_forgot_link') return pct(ix, cy + 446 * sY, innerW, 24 * sY);
             if (itemId === 'login_register_link') return pct(ix, cy + 474 * sY, innerW, 24 * sY);
@@ -1272,7 +1288,7 @@
         const ys = [{ pos: 0, center: false }, { pos: (26 / vp.h) * 100, center: false }, { pos: 50, center: true }, { pos: 100, center: false }];
 
         getCurrentElements().forEach((other) => {
-            if (other.id === excludeId || other.visible === false) return;
+            if (other.id === excludeId || other.visible === false || !isElementShownInActivePreview(other)) return;
             const r = getVisualRect(other);
             xs.push({ pos: r.x, center: false }, { pos: r.x + r.w / 2, center: false }, { pos: r.x + r.w, center: false });
             ys.push({ pos: r.y, center: false }, { pos: r.y + r.h / 2, center: false }, { pos: r.y + r.h, center: false });
@@ -1357,10 +1373,14 @@
         statusText.className = `cc-builder-status text-${kind === 'error' ? 'danger' : kind === 'success' ? 'success' : 'secondary'}`;
     }
 
+    let suppressHistoryPush = false;
+
     function pushHistory() {
-        state.history.push(deepClone(state.layout));
-        if (state.history.length > 40) state.history.shift();
-        state.future = [];
+        if (!suppressHistoryPush) {
+            state.history.push(deepClone(state.layout));
+            if (state.history.length > 40) state.history.shift();
+            state.future = [];
+        }
         state.dirty = true;
         updateUndoRedoButtons();
     }
@@ -1368,6 +1388,19 @@
     function updateUndoRedoButtons() {
         if (undoBtn) undoBtn.disabled = state.history.length === 0;
         if (redoBtn) redoBtn.disabled = state.future.length === 0;
+        if (saveBtn) {
+            let badge = saveBtn.querySelector('.cc-dirty-dot');
+            if (state.dirty) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'cc-dirty-dot ms-1 badge rounded-pill bg-warning text-dark';
+                    badge.textContent = '•';
+                    saveBtn.appendChild(badge);
+                }
+            } else if (badge) {
+                badge.remove();
+            }
+        }
     }
 
     function getCurrentElements() {
@@ -1565,6 +1598,7 @@
                         state.activePageId = p.id;
                         state.selectedElementId = null;
                         state.previewDropdownId = null;
+                        liveRects = {};
                         renderAll();
                     },
                 }, [
@@ -1587,6 +1621,7 @@
                         state.activePageId = page.id;
                         state.selectedElementId = null;
                         state.previewDropdownId = null;
+                        liveRects = {};
                         renderAll();
                     },
                 }, [
@@ -1609,17 +1644,27 @@
                                 pushHistory();
                                 const removedId = page.id;
                                 state.layout.custom_pages.splice(idx, 1);
-                                state.layout.elements.home = (state.layout.elements.home || []).filter((item) => !(item.type === 'button' && item.content?.action_type === 'page' && item.content?.action_target === removedId));
+                                const cleanList = (list) => {
+                                    if (!Array.isArray(list)) return [];
+                                    return list
+                                        .filter((item) => !(item.type === 'button' && item.content?.action_type === 'page' && item.content?.action_target === removedId))
+                                        .map((item) => {
+                                            if (Array.isArray(item.content?.menu_items)) {
+                                                item.content.menu_items = item.content.menu_items.filter((mi) => !(mi.action_type === 'page' && mi.action_target === removedId));
+                                            }
+                                            return item;
+                                        });
+                                };
                                 ['home', 'login', 'settings'].forEach((screen) => {
-                                    (state.layout.elements[screen] || []).forEach((item) => {
-                                        if (Array.isArray(item.content?.menu_items)) {
-                                            item.content.menu_items = item.content.menu_items.filter((mi) => !(mi.action_type === 'page' && mi.action_target === removedId));
-                                        }
-                                    });
+                                    state.layout.elements[screen] = cleanList(state.layout.elements[screen]);
+                                });
+                                state.layout.custom_pages.forEach((otherPage) => {
+                                    otherPage.elements = cleanList(otherPage.elements);
                                 });
                                 if (state.activePageId === removedId) {
                                     state.activePageId = 'home';
                                     state.selectedElementId = null;
+                                    liveRects = {};
                                 }
                                 renderAll();
                             },
@@ -1661,6 +1706,7 @@
                     state.activePageId = 'home';
                     state.selectedElementId = navBtn.id;
                     state.rightTab = 'element';
+                    liveRects = {};
                     syncRightTabs();
                     renderAll();
                     setStatus(tr('status.page_created', { title: newPage.title }), 'success');
@@ -1678,6 +1724,10 @@
                 leftBody.appendChild(el('div', {
                     className: `cc-layer-item ${state.selectedElementId === item.id ? 'active' : ''}`,
                     onclick: () => {
+                        if (state.activePageId === 'settings' && item.type === 'system' && SETTINGS_CAT_MAP[item.id] && SETTINGS_CAT_MAP[item.id] !== state.settingsCategory) {
+                            state.settingsCategory = SETTINGS_CAT_MAP[item.id];
+                            liveRects = {};
+                        }
                         state.selectedElementId = item.id;
                         state.rightTab = 'element';
                         state.previewPopover = item.id === 'instance_selector';
@@ -1813,7 +1863,7 @@
                 align: isBtn || isAdvert ? 'center' : 'left',
             },
             style: {
-                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : (isAdvert ? 'linear-gradient(90deg, rgba(180, 40, 40, 0.92), rgba(140, 25, 25, 0.95))' : (isBackdrop ? 'rgba(10, 10, 12, 0.72)' : '')),
+                bg: isBtn ? (state.layout.theme.accent_color || '#00bd7a') : (isAdvert ? 'rgba(165, 32, 32, 0.94)' : (isBackdrop ? 'rgba(10, 10, 12, 0.72)' : '')),
                 color: isBtn || isAdvert ? '#ffffff' : '',
                 border_color: isAdvert ? 'rgba(255, 100, 100, 0.25)' : (isBackdrop ? 'rgba(255, 255, 255, 0.08)' : ''),
                 border_width: (isAdvert || isBackdrop) ? 1 : 0,
@@ -2037,6 +2087,14 @@
                 },
                 textContent: getLocText(item, 'text', 'text_i18n') || lStr('connect'),
             }));
+            return box;
+        }
+        if (item.id === 'login_microsoft_desc') {
+            box.style.color = s.color || 'rgba(255,255,255,0.72)';
+            box.style.fontSize = `${Math.max(9, Math.round((s.font_size || 13) * scale))}px`;
+            box.style.lineHeight = '1.4';
+            box.style.textAlign = 'center';
+            box.textContent = getLocText(item, 'text', 'text_i18n') || lStr('microsoft_login_desc');
             return box;
         }
         if (item.id === 'login_azuriom_form') {
@@ -2453,7 +2511,7 @@
             : 'radial-gradient(circle at 20% 20%, rgba(40, 56, 82, 0.45), transparent 55%), radial-gradient(circle at 80% 80%, rgba(0, 189, 122, 0.14), transparent 50%)';
         canvasFrame.style.backgroundSize = 'cover';
         canvasFrame.style.backgroundPosition = 'center';
-        canvasFrame.style.fontFamily = FONT_STACKS[theme.font_family] || FONT_STACKS.Poppins;
+        canvasFrame.style.fontFamily = resolveFontStack(theme) || FONT_STACKS.Poppins;
 
         canvasOverlay.style.background = `rgba(0, 0, 0, ${clamp(theme.bg_overlay_opacity ?? 0.4, 0, 0.95)})`;
 
@@ -2479,6 +2537,7 @@
                         onclick: () => {
                             state.settingsCategory = cat;
                             state.selectedElementId = null;
+                            liveRects = {};
                             renderCanvas();
                             renderLeftPanel();
                             renderRightPanel();
@@ -2494,7 +2553,14 @@
                         textContent: tr(`labels.auth_${m}`),
                         onclick: () => {
                             state.previewAuthMode = m;
+                            liveRects = {};
+                            const sel = getSelectedElement();
+                            if (sel && !isElementShownInActivePreview(sel)) {
+                                state.selectedElementId = null;
+                            }
                             renderCanvas();
+                            renderLeftPanel();
+                            renderRightPanel();
                         },
                     }));
                 });
@@ -2650,7 +2716,8 @@
             node.style.borderRadius = `${Math.round(radiusPx * scale)}px`;
             if (!useLiveIframe) {
                 node.style.opacity = String(clamp(s.opacity ?? 1, 0.1, 1));
-                if (s.font_family && FONT_STACKS[s.font_family]) node.style.fontFamily = FONT_STACKS[s.font_family];
+                const customStack = resolveFontStack(s);
+                if (customStack) node.style.fontFamily = customStack;
                 if (s.font_weight) node.style.fontWeight = s.font_weight;
             }
 
@@ -2870,14 +2937,9 @@
             handle.addEventListener('pointerdown', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                pushHistory();
+                let resizeHistoryPushed = false;
                 const origRect = getVisualRect(item);
                 draggingItemId = item.id;
-                item.layout.mode = 'free';
-                item.layout.x = origRect.x;
-                item.layout.y = origRect.y;
-                item.layout.w = origRect.w;
-                item.layout.h = origRect.h;
 
                 const startRect = canvasSurface.getBoundingClientRect();
                 const startX = ev.clientX;
@@ -2886,6 +2948,16 @@
                 const onMove = (moveEv) => {
                     const dw = ((moveEv.clientX - startX) / startRect.width) * 100;
                     const dh = ((moveEv.clientY - startY) / startRect.height) * 100;
+                    if (!resizeHistoryPushed && (Math.abs(moveEv.clientX - startX) > 1 || Math.abs(moveEv.clientY - startY) > 1)) {
+                        pushHistory();
+                        resizeHistoryPushed = true;
+                        item.layout.mode = 'free';
+                        item.layout.x = origRect.x;
+                        item.layout.y = origRect.y;
+                        item.layout.w = origRect.w;
+                        item.layout.h = origRect.h;
+                    }
+                    if (!resizeHistoryPushed) return;
                     const rawW = clamp(origRect.w + dw, 2.5, 100 - item.layout.x);
                     const rawH = clamp(origRect.h + dh, 3.0, 100 - item.layout.y);
                     const snapped = applySmartResizeSnap(item.layout.x, item.layout.y, rawW, rawH, item.id);
@@ -2905,8 +2977,10 @@
                     window.removeEventListener('pointerup', onUp);
                     draggingItemId = null;
                     clearGuides();
-                    renderCanvas();
-                    renderRightPanel();
+                    if (resizeHistoryPushed) {
+                        renderCanvas();
+                        renderRightPanel();
+                    }
                 };
 
                 window.addEventListener('pointermove', onMove);
@@ -2942,7 +3016,24 @@
         const picker = el('input', { type: 'color', className: 'form-control form-control-color', value: hexMatch ? value : '#00bd7a' });
         const text = el('input', { type: 'text', className: 'form-control form-control-sm', value: value || '', placeholder: tr('labels.color_placeholder') });
         const clearBtn = el('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary px-2', title: tr('buttons.reset_color'), textContent: '×', onclick: () => { text.value = ''; onChange(''); } });
-        picker.addEventListener('input', () => { text.value = picker.value; onChange(picker.value); });
+        let pickerSnapTaken = false;
+        const resetPickerSnap = () => { pickerSnapTaken = false; };
+        picker.addEventListener('pointerdown', resetPickerSnap);
+        picker.addEventListener('focus', resetPickerSnap);
+        picker.addEventListener('input', () => {
+            text.value = picker.value;
+            if (!pickerSnapTaken) {
+                pickerSnapTaken = true;
+                onChange(picker.value);
+            } else {
+                suppressHistoryPush = true;
+                try {
+                    onChange(picker.value);
+                } finally {
+                    suppressHistoryPush = false;
+                }
+            }
+        });
         text.addEventListener('change', () => onChange(text.value));
         return field(labelText, el('div', { className: 'cc-color-row' }, [picker, text, clearBtn]));
     }
@@ -3117,6 +3208,17 @@
             renderCanvas();
             renderRightPanel();
         })));
+        container.appendChild(field(tr('labels.icon_url'), el('input', {
+            type: 'url',
+            className: 'form-control form-control-sm',
+            value: ac.delete_icon_url || '',
+            placeholder: 'https://...',
+            onchange: (e) => {
+                pushHistory();
+                ac.delete_icon_url = e.target.value;
+                renderCanvas();
+            },
+        })));
         container.appendChild(colorField(tr('labels.acc_badge_az_bg'), ac.badge_az_bg || '', (v) => { pushHistory(); ac.badge_az_bg = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.acc_badge_az_color'), ac.badge_az_color || '', (v) => { pushHistory(); ac.badge_az_color = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.acc_badge_ms_bg'), ac.badge_ms_bg || '', (v) => { pushHistory(); ac.badge_ms_bg = v; renderCanvas(); }));
@@ -3220,6 +3322,7 @@
         container.appendChild(colorField(tr('labels.popover_bg'), pop.bg, (v) => { pushHistory(); pop.bg = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_border'), pop.border_color, (v) => { pushHistory(); pop.border_color = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_card_bg'), pop.card_bg, (v) => { pushHistory(); pop.card_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.popover_card_border') || 'Bordure carte instance', pop.card_border || '', (v) => { pushHistory(); pop.card_border = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_active_bg'), pop.active_bg, (v) => { pushHistory(); pop.active_bg = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_active_border'), pop.active_border, (v) => { pushHistory(); pop.active_border = v; renderCanvas(); }));
         container.appendChild(colorField(tr('labels.popover_icon_bg'), pop.icon_bg, (v) => { pushHistory(); pop.icon_bg = v; renderCanvas(); }));
@@ -3268,13 +3371,40 @@
         const items = c.menu_items;
         items.forEach((mi, idx) => {
             const card = el('div', { className: 'cc-menu-item-card' });
+            let miLabelHist = false;
             card.appendChild(el('div', { className: 'd-flex gap-1 align-items-center' }, [
-                el('input', { type: 'text', className: 'form-control form-control-sm', value: mi.label || '', placeholder: tr('labels.item_label'), oninput: (e) => { mi.label = e.target.value; state.dirty = true; renderCanvas(); } }),
+                el('input', {
+                    type: 'text',
+                    className: 'form-control form-control-sm',
+                    value: mi.label || '',
+                    placeholder: tr('labels.item_label'),
+                    onfocus: () => { miLabelHist = false; },
+                    oninput: (e) => {
+                        if (!miLabelHist) { pushHistory(); miLabelHist = true; }
+                        mi.label = e.target.value;
+                        state.dirty = true;
+                        renderCanvas();
+                    },
+                }),
                 el('button', { type: 'button', className: 'btn btn-sm btn-outline-danger px-2', title: tr('buttons.remove'), onclick: () => { pushHistory(); items.splice(idx, 1); renderCanvas(); renderRightPanel(); } }, [el('i', { className: 'bi bi-trash' })]),
             ]));
             card.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
                 el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.icon = e.target.value; renderCanvas(); } }, ALLOWED_ICONS.map((ic) => el('option', { value: ic, textContent: iconLabel(ic), selected: (mi.icon || 'none') === ic }))),
-                el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); mi.action_type = e.target.value; renderRightPanel(); } }, [
+                el('select', {
+                    className: 'form-select form-select-sm',
+                    onchange: (e) => {
+                        pushHistory();
+                        mi.action_type = e.target.value;
+                        if (mi.action_type === 'page' && !(state.layout.custom_pages || []).some((p) => p.id === mi.action_target)) {
+                            mi.action_target = (state.layout.custom_pages || [])[0]?.id || '';
+                        } else if (mi.action_type === 'home') {
+                            mi.action_target = 'home';
+                        } else if (mi.action_type === 'url' && !/^https?:\/\//i.test(mi.action_target || '')) {
+                            mi.action_target = '';
+                        }
+                        renderRightPanel();
+                    },
+                }, [
                     el('option', { value: 'url', textContent: tr('labels.item_url'), selected: mi.action_type === 'url' }),
                     el('option', { value: 'page', textContent: tr('labels.item_page'), selected: mi.action_type === 'page' }),
                     el('option', { value: 'home', textContent: tr('labels.item_home'), selected: mi.action_type === 'home' }),
@@ -3296,7 +3426,7 @@
             disabled: items.length >= 15,
             onclick: () => {
                 pushHistory();
-                items.push({ id: uid('mi'), label: `${tr('mocks.link_default')} ${items.length + 1}`, icon: 'link', icon_url: '', action_type: 'url', action_target: 'https://' });
+                items.push({ id: uid('mi'), label: `${tr('mocks.link_default')} ${items.length + 1}`, icon: 'link', icon_url: '', action_type: 'url', action_target: '' });
                 state.previewDropdownId = item.id;
                 renderCanvas();
                 renderRightPanel();
@@ -3368,8 +3498,11 @@
                     const defVal = defaultsDict[k] || LAUNCHER_STRING_DEFAULTS.en[k] || k;
                     const curVal = typeof currentOverrides[k] === 'string' ? currentOverrides[k] : '';
                     const isLong = MULTILINE_RICH_KEYS.has(k) || defVal.length > 75 || defVal.includes('\n');
+                    let textHist = false;
+                    const recordHist = () => { if (!textHist) { pushHistory(); textHist = true; } };
                     const inputEl = isLong
                         ? createRichTextareaField(curVal, defVal, defVal.length > 250 ? 6 : 3, (val) => {
+                            recordHist();
                             const map = ensureStringsMap();
                             if (val.trim()) map[k] = val;
                             else delete map[k];
@@ -3381,7 +3514,9 @@
                             className: 'form-control form-control-sm',
                             placeholder: defVal,
                             value: curVal,
+                            onfocus: () => { textHist = false; },
                             oninput: (e) => {
+                                recordHist();
                                 const map = ensureStringsMap();
                                 if (e.target.value.trim()) map[k] = e.target.value;
                                 else delete map[k];
@@ -3389,6 +3524,10 @@
                                 renderCanvas();
                             },
                         });
+                    if (isLong) {
+                        const ta = inputEl.querySelector('textarea');
+                        if (ta) ta.addEventListener('focus', () => { textHist = false; });
+                    }
                     const rowHeader = el('div', { className: 'd-flex align-items-center justify-content-between gap-1 mb-1' }, [
                         el('code', { className: 'small text-muted', textContent: k }),
                         ...(curVal ? [el('button', {
@@ -3456,22 +3595,28 @@
         const hideTextInput = item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
         const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
         if (!hideTextInput) {
-            const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.type === 'text';
+            const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'login_microsoft_desc' || item.type === 'text';
             const defPlaceholder = DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder');
+            let elTextHist = false;
+            const recElTextHist = () => { if (!elTextHist) { pushHistory(); elTextHist = true; } };
             if (useRichEditor) {
-                rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, createRichTextareaField(
+                const rf = createRichTextareaField(
                     getLocText(item, 'text', 'text_i18n'),
                     defPlaceholder,
                     item.type === 'text' ? 4 : 6,
-                    (val) => { setLocText(item, 'text', 'text_i18n', val); renderCanvas(); }
-                )));
+                    (val) => { recElTextHist(); setLocText(item, 'text', 'text_i18n', val); renderCanvas(); }
+                );
+                const ta = rf.querySelector('textarea');
+                if (ta) ta.addEventListener('focus', () => { elTextHist = false; });
+                rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, rf));
             } else {
                 rightBody.appendChild(field(`${tr('labels.display_text')}${langSuffix}`, el('input', {
                     type: 'text',
                     className: 'form-control form-control-sm',
                     value: getLocText(item, 'text', 'text_i18n'),
                     placeholder: defPlaceholder,
-                    oninput: (e) => { setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
+                    onfocus: () => { elTextHist = false; },
+                    oninput: (e) => { recElTextHist(); setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
                 })));
             }
         }
@@ -3574,7 +3719,21 @@
             )));
         } else if (item.type === 'button') {
             rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.click_action') }));
-            rightBody.appendChild(field(tr('labels.action'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); c.action_type = e.target.value; renderRightPanel(); } }, [
+            rightBody.appendChild(field(tr('labels.action'), el('select', {
+                className: 'form-select form-select-sm',
+                onchange: (e) => {
+                    pushHistory();
+                    c.action_type = e.target.value;
+                    if (c.action_type === 'page' && !(state.layout.custom_pages || []).some((p) => p.id === c.action_target)) {
+                        c.action_target = (state.layout.custom_pages || [])[0]?.id || '';
+                    } else if (c.action_type === 'home') {
+                        c.action_target = 'home';
+                    } else if (c.action_type === 'url' && !/^https?:\/\//i.test(c.action_target || '')) {
+                        c.action_target = '';
+                    }
+                    renderRightPanel();
+                },
+            }, [
                 el('option', { value: 'url', textContent: tr('labels.action_url'), selected: c.action_type === 'url' }),
                 el('option', { value: 'page', textContent: tr('labels.action_page'), selected: c.action_type === 'page' }),
                 el('option', { value: 'home', textContent: tr('labels.action_home'), selected: c.action_type === 'home' }),
@@ -3857,7 +4016,7 @@
                 }),
                 ...(state.layout.languages.length > 1 ? [el('button', {
                     type: 'button',
-                    className: 'btn-close btn-close-white',
+                    className: `btn-close${state.editLang === l.code ? ' btn-close-white' : ''}`,
                     style: { fontSize: '0.55rem' },
                     title: tr('buttons.remove'),
                     onclick: () => {
@@ -3875,6 +4034,7 @@
 
         const newCodeIn = el('input', { type: 'text', className: 'form-control form-control-sm', placeholder: tr('labels.lang_code'), style: { width: '90px' } });
         const newNameIn = el('input', { type: 'text', className: 'form-control form-control-sm', placeholder: tr('labels.lang_name') });
+        const langErr = el('div', { className: 'small text-danger mb-1', style: { display: 'none' } });
         rightBody.appendChild(el('div', { className: 'd-flex gap-1 mb-1' }, [
             newCodeIn,
             newNameIn,
@@ -3885,9 +4045,18 @@
                 textContent: '+',
                 onclick: () => {
                     const code = newCodeIn.value.trim().toLowerCase().replace('_', '-');
-                    if (!/^[a-z]{2}(-[a-z]{2})?$/.test(code)) return;
+                    if (!/^[a-z]{2}(-[a-z]{2})?$/.test(code)) {
+                        langErr.textContent = tr('labels.lang_hint') || 'Format attendu : fr, en, pt-br...';
+                        langErr.style.display = 'block';
+                        return;
+                    }
                     if (!Array.isArray(state.layout.languages)) state.layout.languages = [];
-                    if (state.layout.languages.some((x) => x.code === code)) return;
+                    if (state.layout.languages.some((x) => x.code === code)) {
+                        langErr.textContent = `${code} existe déjà.`;
+                        langErr.style.display = 'block';
+                        return;
+                    }
+                    langErr.style.display = 'none';
                     pushHistory();
                     state.layout.languages.push({ code, name: newNameIn.value.trim() || code.toUpperCase() });
                     state.editLang = code;
@@ -3896,6 +4065,7 @@
                 },
             }),
         ]));
+        rightBody.appendChild(langErr);
         rightBody.appendChild(el('div', { className: 'small text-muted mb-2', textContent: tr('labels.lang_hint') }));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.splash_screen') }));
@@ -3951,8 +4121,33 @@
     if (snapToggle) snapToggle.addEventListener('change', () => { state.snapToGrid = snapToggle.checked; });
     if (guidesToggle) guidesToggle.addEventListener('change', () => { state.showGuides = guidesToggle.checked; if (!state.showGuides) clearGuides(); });
 
-    if (undoBtn) undoBtn.addEventListener('click', () => { if (!state.history.length) return; state.future.push(deepClone(state.layout)); state.layout = state.history.pop(); renderAll(); });
-    if (redoBtn) redoBtn.addEventListener('click', () => { if (!state.future.length) return; state.history.push(deepClone(state.layout)); state.layout = state.future.pop(); renderAll(); });
+    function sanitizeSelectionAfterRestore() {
+        const validPages = new Set(['home', 'login', 'settings', ...(state.layout.custom_pages || []).map((p) => p.id)]);
+        if (!validPages.has(state.activePageId)) {
+            state.activePageId = 'home';
+        }
+        const els = getCurrentElements();
+        if (state.selectedElementId && !els.some((it) => it && it.id === state.selectedElementId)) {
+            state.selectedElementId = null;
+        }
+        if (state.selectedElementId !== 'instance_selector') {
+            state.previewPopover = false;
+        }
+        if (state.previewDropdownId && !els.some((it) => it && it.id === state.previewDropdownId && it.type === 'dropdown')) {
+            state.previewDropdownId = null;
+        }
+        liveRects = {};
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+        if (state.dirty) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    if (undoBtn) undoBtn.addEventListener('click', () => { if (!state.history.length) return; state.future.push(deepClone(state.layout)); state.layout = state.history.pop(); sanitizeSelectionAfterRestore(); renderAll(); });
+    if (redoBtn) redoBtn.addEventListener('click', () => { if (!state.future.length) return; state.history.push(deepClone(state.layout)); state.layout = state.future.pop(); sanitizeSelectionAfterRestore(); renderAll(); });
 
     document.addEventListener('keydown', (e) => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) return;
@@ -3987,6 +4182,7 @@
                 if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.save_error'));
                 state.layout = deepClone(data.layout);
                 state.dirty = false;
+                updateUndoRedoButtons();
                 renderAll();
                 setStatus(data.message || tr('status.saved'), 'success');
             } catch (err) {
@@ -4005,12 +4201,16 @@
                 const res = await fetch(URLS.reset, { method: 'POST', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF } });
                 const data = await res.json();
                 if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.reset_error'));
-                pushHistory();
+                state.history = [];
+                state.future = [];
+                liveRects = {};
                 state.layout = deepClone(data.layout);
                 state.activePageId = 'home';
                 state.selectedElementId = null;
                 state.previewDropdownId = null;
+                state.previewPopover = false;
                 state.dirty = false;
+                updateUndoRedoButtons();
                 renderAll();
                 setStatus(data.message || tr('status.reset_ok'), 'success');
             } catch (err) {
@@ -4033,12 +4233,16 @@
                 const res = await fetch(URLS.import, { method: 'POST', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': CSRF }, body: formData });
                 const data = await res.json();
                 if (!res.ok || data.status !== 'ok') throw new Error(data.message || tr('status.invalid_preset'));
-                pushHistory();
+                state.history = [];
+                state.future = [];
+                liveRects = {};
                 state.layout = deepClone(data.layout);
                 state.activePageId = 'home';
                 state.selectedElementId = null;
                 state.previewDropdownId = null;
+                state.previewPopover = false;
                 state.dirty = false;
+                updateUndoRedoButtons();
                 renderAll();
                 setStatus(data.message || tr('status.import_ok'), 'success');
             } catch (err) {
