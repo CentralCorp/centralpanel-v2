@@ -175,7 +175,7 @@ class AdminInstanceController extends Controller
             'is_default' => 'boolean',
             'is_enabled' => 'boolean',
             'position' => 'nullable|integer|min:0|max:9999',
-            'minecraft_version' => 'required|string|max:50',
+            'minecraft_version' => 'nullable|string|max:50',
             'loader_activation' => 'boolean',
             'loader_type' => 'nullable|string|in:vanilla,forge,fabric,legacyfabric,neoForge,neoforge,quilt',
             'loader_build_version' => 'nullable|string|max:100',
@@ -186,8 +186,8 @@ class AdminInstanceController extends Controller
             'jvm_args_text' => 'nullable|string|max:4000',
             'game_args_text' => 'nullable|string|max:4000',
             'auto_connect' => 'boolean',
-            'min_ram' => 'required|integer|min:512|max:65536',
-            'max_ram' => 'required|integer|min:512|max:65536|gte:min_ram',
+            'min_ram' => 'nullable|integer|min:512|max:65536',
+            'max_ram' => 'nullable|integer|min:512|max:65536',
             'server_id' => 'nullable|integer|exists:options_server,id',
             'whitelist_activate' => 'boolean',
             'maintenance' => 'boolean',
@@ -197,6 +197,12 @@ class AdminInstanceController extends Controller
             'maintenance_bypass_roles_text' => 'nullable|string|max:1000',
             'maintenance_bypass_users_text' => 'nullable|string|max:2000',
         ]);
+
+        $minRam = array_key_exists('min_ram', $validated) && $validated['min_ram'] !== null ? (int) $validated['min_ram'] : (int) $instance->min_ram;
+        $maxRam = array_key_exists('max_ram', $validated) && $validated['max_ram'] !== null ? (int) $validated['max_ram'] : (int) $instance->max_ram;
+        if ($maxRam < $minRam) {
+            return redirect()->back()->withErrors(['max_ram' => __('validation.gte.numeric', ['attribute' => 'max_ram', 'value' => $minRam])])->withInput();
+        }
 
         $oldSlug = $instance->slug;
         $oldCustomDataDir = $instance->custom_data_dir;
@@ -247,42 +253,77 @@ class AdminInstanceController extends Controller
             $customDataDir = 'instances/' . $slug;
         }
 
-        DB::transaction(function () use ($instance, $validated, $slug, $iconPath, $bgPath, $bypassRoles, $bypassUsers, $makeDefault, $customDataDir, $request) {
+        $payload = [
+            'slug' => $slug,
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'icon_path' => $iconPath,
+            'background_path' => $bgPath,
+            'is_default' => $makeDefault ?: $instance->is_default,
+            'is_enabled' => $makeDefault ? true : $request->boolean('is_enabled', true),
+            'position' => (int) ($validated['position'] ?? $instance->position),
+            'auto_connect' => $request->has('auto_connect') ? $request->boolean('auto_connect') : $instance->auto_connect,
+            'server_id' => $request->has('server_id') ? ($validated['server_id'] ?? null) : $instance->server_id,
+            'whitelist_activate' => $request->has('whitelist_activate') ? $request->boolean('whitelist_activate') : $instance->whitelist_activate,
+            'custom_data_dir' => $customDataDir,
+        ];
+
+        if ($request->hasAny(['maintenance', 'maintenance_message', 'maintenance_bypass_roles', 'maintenance_bypass_roles_text', 'maintenance_bypass_users_text'])) {
+            $payload['maintenance'] = $request->boolean('maintenance');
+            $payload['maintenance_message'] = $validated['maintenance_message'] ?? null;
+            $payload['maintenance_bypass_roles'] = $bypassRoles;
+            $payload['maintenance_bypass_users'] = $bypassUsers;
+        }
+
+        if ($request->has('minecraft_version') && !empty($validated['minecraft_version'])) {
+            $payload['minecraft_version'] = $validated['minecraft_version'];
+        }
+        if ($request->has('loader_type') && !empty($validated['loader_type'])) {
+            $isVanilla = strtolower((string) $validated['loader_type']) === 'vanilla';
+            $payload['loader_type'] = $validated['loader_type'];
+            $payload['loader_activation'] = $isVanilla ? false : ($request->has('loader_activation') ? $request->boolean('loader_activation') : true);
+            if ($isVanilla) {
+                $payload['loader_build_version'] = null;
+                $payload['loader_forge_version'] = null;
+            }
+        } elseif ($request->has('loader_activation')) {
+            $payload['loader_activation'] = $request->boolean('loader_activation');
+        }
+        if ($request->has('loader_build_version') && strtolower((string) ($payload['loader_type'] ?? $instance->loader_type)) !== 'vanilla') {
+            $payload['loader_build_version'] = $validated['loader_build_version'] ?? null;
+            $payload['loader_forge_version'] = $validated['loader_build_version'] ?? null;
+        }
+        if ($request->has('mods_enabled')) {
+            $payload['mods_enabled'] = $request->boolean('mods_enabled');
+        }
+        if ($request->has('file_verification')) {
+            $payload['file_verification'] = $request->boolean('file_verification');
+        }
+        if ($request->has('embedded_java')) {
+            $payload['embedded_java'] = $request->boolean('embedded_java');
+        }
+        if ($request->has('java_version')) {
+            $payload['java_version'] = $validated['java_version'] ?? null;
+        }
+        if ($request->has('jvm_args_text')) {
+            $payload['jvm_args'] = $this->parseArgsList($validated['jvm_args_text'] ?? '');
+        }
+        if ($request->has('game_args_text')) {
+            $payload['game_args'] = $this->parseArgsList($validated['game_args_text'] ?? '');
+        }
+        if ($request->has('min_ram')) {
+            $payload['min_ram'] = $minRam;
+        }
+        if ($request->has('max_ram')) {
+            $payload['max_ram'] = $maxRam;
+        }
+
+        DB::transaction(function () use ($instance, $payload, $makeDefault) {
             if ($makeDefault) {
                 Instance::where('id', '!=', $instance->id)->where('is_default', true)->update(['is_default' => false]);
             }
 
-            $instance->update([
-                'slug' => $slug,
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'icon_path' => $iconPath,
-                'background_path' => $bgPath,
-                'is_default' => $makeDefault ?: $instance->is_default,
-                'is_enabled' => $makeDefault ? true : $request->boolean('is_enabled', true),
-                'position' => (int) ($validated['position'] ?? $instance->position),
-                'maintenance' => $request->boolean('maintenance'),
-                'maintenance_message' => $validated['maintenance_message'] ?? null,
-                'maintenance_bypass_roles' => $bypassRoles,
-                'maintenance_bypass_users' => $bypassUsers,
-                'minecraft_version' => $validated['minecraft_version'],
-                'loader_type' => $validated['loader_type'] ?? 'forge',
-                'loader_build_version' => $validated['loader_build_version'] ?? null,
-                'loader_forge_version' => $validated['loader_build_version'] ?? null,
-                'loader_activation' => $request->boolean('loader_activation'),
-                'mods_enabled' => $request->boolean('mods_enabled'),
-                'file_verification' => $request->boolean('file_verification'),
-                'embedded_java' => $request->boolean('embedded_java'),
-                'java_version' => $validated['java_version'] ?? null,
-                'jvm_args' => $this->parseArgsList($validated['jvm_args_text'] ?? ''),
-                'game_args' => $this->parseArgsList($validated['game_args_text'] ?? ''),
-                'auto_connect' => $request->boolean('auto_connect'),
-                'min_ram' => (int) $validated['min_ram'],
-                'max_ram' => (int) $validated['max_ram'],
-                'server_id' => $validated['server_id'] ?? null,
-                'whitelist_activate' => $request->boolean('whitelist_activate'),
-                'custom_data_dir' => $customDataDir,
-            ]);
+            $instance->update($payload);
         });
 
         $instance->refresh();

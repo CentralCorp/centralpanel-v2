@@ -21,6 +21,14 @@ class AdminSecurityController extends Controller
         return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles'));
     }
 
+    public function instanceMaintenance()
+    {
+        $activeInstance = ActiveInstance::current();
+        $availableRoles = $this->collectAvailableRoleNames();
+
+        return view('admin.instances.maintenance', compact('activeInstance', 'availableRoles'));
+    }
+
     public function update(Request $request)
     {
         $scope = $request->input('scope', 'global');
@@ -51,7 +59,7 @@ class AdminSecurityController extends Controller
 
             LauncherCache::flushMetadata();
 
-            return redirect()->route('admin.security')->with('success', __('messages.flash.security_updated'));
+            return redirect()->back()->with('success', __('messages.flash.security_updated'));
         }
 
         $validated = $request->validate([

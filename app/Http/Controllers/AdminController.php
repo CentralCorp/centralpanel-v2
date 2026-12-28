@@ -12,26 +12,38 @@ class AdminController extends Controller
     public function updateGeneral(Request $request)
     {
         $validated = $request->validate([
-            'mods_enabled' => 'boolean',
-            'file_verification' => 'boolean',
-            'embedded_java' => 'boolean',
+            'mods_enabled' => 'nullable|boolean',
+            'file_verification' => 'nullable|boolean',
+            'embedded_java' => 'nullable|boolean',
             'game_folder_name' => 'required|string|max:100',
-            'email_verified' => 'boolean',
+            'email_verified' => 'nullable|boolean',
             'min_ram' => 'required|integer|min:512|max:65536',
             'max_ram' => 'required|integer|min:512|max:65536|gte:min_ram',
         ]);
 
-        PanelOptions::general()->update($validated);
-
-        // Sync active instance (and default instance if active is default)
-        $activeInstance = ActiveInstance::current();
-        $activeInstance->update([
-            'mods_enabled' => (bool) ($validated['mods_enabled'] ?? $activeInstance->mods_enabled),
-            'file_verification' => (bool) ($validated['file_verification'] ?? $activeInstance->file_verification),
-            'embedded_java' => (bool) ($validated['embedded_java'] ?? $activeInstance->embedded_java),
+        $generalUpdate = [
+            'game_folder_name' => $validated['game_folder_name'],
             'min_ram' => (int) $validated['min_ram'],
             'max_ram' => (int) $validated['max_ram'],
-        ]);
+        ];
+        foreach (['mods_enabled', 'file_verification', 'embedded_java', 'email_verified'] as $flag) {
+            if ($request->has($flag)) {
+                $generalUpdate[$flag] = $request->boolean($flag);
+            }
+        }
+        PanelOptions::general()->update($generalUpdate);
+
+        // Keep default RAM synced cleanly without clobbering per-instance Loader/Java flags
+        $activeInstance = ActiveInstance::current();
+        $instUpdate = [];
+        foreach (['mods_enabled', 'file_verification', 'embedded_java'] as $flag) {
+            if ($request->has($flag)) {
+                $instUpdate[$flag] = $request->boolean($flag);
+            }
+        }
+        if ($instUpdate !== []) {
+            $activeInstance->update($instUpdate);
+        }
 
         LauncherCache::flushMetadata();
 

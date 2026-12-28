@@ -43,6 +43,8 @@ return array (
     'logs_hub' => 'Logs & Support',
     'system' => 'System',
     'player_logs' => 'Spieler-Logs',
+    'maintenance' => 'Wartung',
+    'global_maintenance' => 'Globale Wartung',
   ),
   'navbar' => 
   array (
@@ -187,6 +189,7 @@ return array (
     'bypass_users_hint' => 'Diese Spieler können das Spiel auch bei aktivierter Wartung starten.',
     'panel_bypass_roles' => 'Panel-Rolle(n) mit aktivierter Wartungsumgehung in der Rollenverwaltung:',
     'edit_roles' => 'Rollen bearbeiten',
+    'global_only_hint' => 'Die globale Wartung sperrt den gesamten Launcher. Für die Wartung einer einzelnen Instanz gehe zu Instanzen → Wartung.',
   ),
   'rpc' => 
   array (
@@ -312,6 +315,7 @@ return array (
     'jvm_args' => 'Benutzerdefinierte JVM-Argumente (eines pro Zeile)',
     'jvm_args_help' => 'Z. B. -XX:+UseG1GC',
     'game_args' => 'Zusätzliche Spielargumente (eines pro Zeile)',
+    'vanilla_label' => 'Vanilla (ohne Mod-Loader)',
   ),
   'whitelist' => 
   array (
@@ -363,6 +367,14 @@ return array (
     'paths_placeholder' => 'z. B. options.txt, shaderpacks, config/client.toml',
     'current_header' => 'Derzeit ignorierte Ordner und Dateien',
     'none_ignored' => 'Derzeit werden keine Ordner oder Dateien ignoriert.',
+    'browser_title' => 'Instanz-Dateiexplorer',
+    'browser_empty' => 'Dieser Ordner ist leer.',
+    'root_folder' => 'Stammverzeichnis',
+    'up_folder' => 'Hoch',
+    'select_btn' => 'Auswählen',
+    'unselect_btn' => 'Abwählen',
+    'selected_badge' => 'Ignoriert',
+    'browser_load_failed' => 'Ordnerinhalt konnte nicht geladen werden.',
   ),
   'bg' => 
   array (
@@ -432,6 +444,8 @@ return array (
     'switch_btn' => 'Auswählen',
     'set_default_btn' => 'Als Standard festlegen',
     'confirm_delete' => 'Möchten Sie diese Instanz wirklich löschen?',
+    'maintenance_page_title' => 'Instanz-Wartung',
+    'maintenance_page_hint' => 'Konfiguriere den Wartungsmodus nur für die aktive Instanz „:name“. Für die globale Launcher-Wartung nutze Server & Konfig → Globale Wartung.',
   ),
   'roles' => 
   array (
@@ -1079,6 +1093,8 @@ return array (
     'err_endpoint_https' => 'Der Endpoint muss HTTPS verwenden.',
     'err_endpoint_host' => 'Der Endpoint-Host ist nicht erlaubt.',
     'err_endpoint_private_ip' => 'Private oder reservierte IP-Adressen sind nicht erlaubt.',
+    'js_pruning' => 'bereinige...',
+    'prune_complete' => 'Bereinigung abgeschlossen: :count verwaiste Datei(en) entfernt.',
   ),
   'errors' => 
   array (

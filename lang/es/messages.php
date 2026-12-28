@@ -43,6 +43,8 @@ return array (
     'logs_hub' => 'Registros y soporte',
     'system' => 'Sistema',
     'player_logs' => 'Logs de jugadores',
+    'maintenance' => 'Mantenimiento',
+    'global_maintenance' => 'Mantenimiento global',
   ),
   'navbar' => 
   array (
@@ -187,6 +189,7 @@ return array (
     'bypass_users_hint' => 'Estos jugadores podrán iniciar el juego incluso mientras el mantenimiento esté activo.',
     'panel_bypass_roles' => 'Rol(es) del panel con acceso activado en la gestión de roles:',
     'edit_roles' => 'Editar roles',
+    'global_only_hint' => 'El mantenimiento global bloquea todo el launcher. Para poner en mantenimiento solo una instancia, ve a Instancias → Mantenimiento.',
   ),
   'rpc' => 
   array (
@@ -312,6 +315,7 @@ return array (
     'jvm_args' => 'Argumentos JVM personalizados (uno por línea)',
     'jvm_args_help' => 'P. ej. -XX:+UseG1GC',
     'game_args' => 'Argumentos adicionales del juego (uno por línea)',
+    'vanilla_label' => 'Vanilla (sin cargador de mods)',
   ),
   'whitelist' => 
   array (
@@ -363,6 +367,14 @@ return array (
     'paths_placeholder' => 'ej.: options.txt, shaderpacks, config/client.toml',
     'current_header' => 'Carpetas y archivos actualmente ignorados',
     'none_ignored' => 'No hay carpetas ni archivos ignorados actualmente.',
+    'browser_title' => 'Explorador de archivos de la instancia',
+    'browser_empty' => 'Esta carpeta está vacía.',
+    'root_folder' => 'Raíz',
+    'up_folder' => 'Subir',
+    'select_btn' => 'Seleccionar',
+    'unselect_btn' => 'Deseleccionar',
+    'selected_badge' => 'Ignorado',
+    'browser_load_failed' => 'No se pudo cargar el contenido de la carpeta.',
   ),
   'bg' => 
   array (
@@ -432,6 +444,8 @@ return array (
     'switch_btn' => 'Seleccionar',
     'set_default_btn' => 'Establecer predeterminada',
     'confirm_delete' => '¿Estás seguro de que quieres eliminar esta instancia?',
+    'maintenance_page_title' => 'Mantenimiento de instancia',
+    'maintenance_page_hint' => 'Configura el mantenimiento solo para la instancia activa ":name". Para el mantenimiento global del launcher, ve a Servidor y ajustes → Mantenimiento global.',
   ),
   'roles' => 
   array (
@@ -1079,6 +1093,8 @@ return array (
     'err_endpoint_https' => 'El endpoint debe usar HTTPS.',
     'err_endpoint_host' => 'El host del endpoint no está permitido.',
     'err_endpoint_private_ip' => 'No se permiten direcciones IP privadas o reservadas.',
+    'js_pruning' => 'purgando...',
+    'prune_complete' => 'Limpieza completada: :count archivo(s) huérfano(s) eliminado(s).',
   ),
   'errors' => 
   array (

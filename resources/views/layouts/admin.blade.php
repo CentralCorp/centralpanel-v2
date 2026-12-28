@@ -34,14 +34,15 @@
             ['route' => 'admin.index', 'icon' => 'bi-speedometer2', 'label' => __('messages.dashboard.title'), 'match' => ['admin.index'], 'perm' => 'dashboard.view'],
         ],
         __('messages.sidebar.group_content') => [
-            ['route' => 'admin.instances', 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'match' => ['admin.instances*', 'admin.loader*', 'admin.mods*', 'admin.ignore*'], 'perm' => 'instances.manage'],
+            ['route' => 'admin.instances', 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'match' => ['admin.instances*', 'admin.loader*', 'admin.mods*', 'admin.ignore*', 'admin.whitelist*'], 'perm' => 'instances.manage'],
             ['route' => 'admin.curseforge', 'icon' => 'bi-fire', 'label' => __('messages.sidebar.curseforge'), 'match' => ['admin.curseforge*'], 'perm' => 'curseforge.manage'],
-            ['route' => 'admin.file-manager', 'icon' => 'bi-cloud-check', 'label' => __('messages.sidebar.files_cdn'), 'match' => ['admin.file-manager*', 'admin.cdn*'], 'perm' => 'file_manager.manage'],
+            ['route' => 'admin.file-manager', 'icon' => 'bi-folder', 'label' => __('messages.sidebar.file_manager'), 'match' => ['admin.file-manager*'], 'perm' => 'file_manager.manage'],
             ['route' => 'admin.ui-builder', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.interface'), 'match' => ['admin.ui-builder*', 'admin.bg*', 'admin.news*'], 'perm' => 'ui_builder.manage'],
         ],
         __('messages.sidebar.group_game') => [
             ['route' => 'admin.general', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.server_config'), 'match' => ['admin.general*', 'admin.rpc*', 'admin.server*', 'admin.security*'], 'perm' => 'general.manage'],
-            ['route' => 'admin.players', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'match' => ['admin.players*', 'admin.whitelist*', 'admin.roles*'], 'perm' => 'players.manage'],
+            ['route' => 'admin.cdn', 'icon' => 'bi-cloud-check', 'label' => __('messages.sidebar.cdn'), 'match' => ['admin.cdn*'], 'perm' => 'cdn.manage'],
+            ['route' => 'admin.players', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'match' => ['admin.players*', 'admin.roles*'], 'perm' => 'players.manage'],
         ],
         __('messages.sidebar.group_admin') => [
             ['route' => 'admin.users', 'icon' => 'bi-shield-check', 'label' => __('messages.sidebar.access_control'), 'match' => ['admin.users*', 'admin.panel-roles*'], 'perm' => 'users.manage'],
@@ -193,15 +194,13 @@
 
                 @php
                     $sectionTabGroups = [
-                        ['match' => ['admin.instances*', 'admin.loader*', 'admin.mods*', 'admin.ignore*'], 'items' => [
-                            ['route' => 'admin.instances', 'match' => 'admin.instances*', 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'perm' => 'instances.manage'],
+                        ['match' => ['admin.instances*', 'admin.loader*', 'admin.mods*', 'admin.ignore*', 'admin.whitelist*'], 'items' => [
+                            ['route' => 'admin.instances', 'match' => ['admin.instances', 'admin.instances.create', 'admin.instances.edit'], 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'perm' => 'instances.manage'],
                             ['route' => 'admin.loader', 'match' => 'admin.loader*', 'icon' => 'bi-cloud-arrow-down', 'label' => __('messages.sidebar.loader'), 'perm' => 'loader.manage'],
                             ['route' => 'admin.mods', 'match' => 'admin.mods*', 'icon' => 'bi-box-seam', 'label' => __('messages.sidebar.optional_mods'), 'perm' => 'mods.manage'],
                             ['route' => 'admin.ignore', 'match' => 'admin.ignore*', 'icon' => 'bi-slash-circle', 'label' => __('messages.sidebar.ignore'), 'perm' => 'ignore.manage'],
-                        ]],
-                        ['match' => ['admin.file-manager*', 'admin.cdn*'], 'items' => [
-                            ['route' => 'admin.file-manager', 'match' => 'admin.file-manager*', 'icon' => 'bi-folder', 'label' => __('messages.sidebar.file_manager'), 'perm' => 'file_manager.manage'],
-                            ['route' => 'admin.cdn', 'match' => 'admin.cdn*', 'icon' => 'bi-cloud-check', 'label' => __('messages.sidebar.cdn'), 'perm' => 'cdn.manage'],
+                            ['route' => 'admin.whitelist', 'match' => 'admin.whitelist*', 'icon' => 'bi-list-check', 'label' => __('messages.sidebar.whitelist'), 'perm' => 'whitelist.manage'],
+                            ['route' => 'admin.instances.maintenance', 'match' => 'admin.instances.maintenance*', 'icon' => 'bi-cone-striped', 'label' => __('messages.sidebar.maintenance'), 'perm' => 'instances.manage'],
                         ]],
                         ['match' => ['admin.ui-builder*', 'admin.bg*', 'admin.news*'], 'items' => [
                             ['route' => 'admin.ui-builder', 'match' => 'admin.ui-builder*', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.ui_builder'), 'perm' => 'ui_builder.manage'],
@@ -212,11 +211,10 @@
                             ['route' => 'admin.general', 'match' => 'admin.general*', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.general'), 'perm' => 'general.manage'],
                             ['route' => 'admin.server', 'match' => 'admin.server*', 'icon' => 'bi-hdd-network', 'label' => __('messages.sidebar.server'), 'perm' => 'server.manage'],
                             ['route' => 'admin.rpc', 'match' => 'admin.rpc*', 'icon' => 'bi-discord', 'label' => __('messages.sidebar.rpc'), 'perm' => 'rpc.manage'],
-                            ['route' => 'admin.security', 'match' => 'admin.security*', 'icon' => 'bi-shield-lock', 'label' => __('messages.sidebar.security_link'), 'perm' => 'security.manage'],
+                            ['route' => 'admin.security', 'match' => 'admin.security*', 'icon' => 'bi-shield-lock', 'label' => __('messages.sidebar.global_maintenance'), 'perm' => 'security.manage'],
                         ]],
-                        ['match' => ['admin.players*', 'admin.whitelist*', 'admin.roles*'], 'items' => [
+                        ['match' => ['admin.players*', 'admin.roles*'], 'items' => [
                             ['route' => 'admin.players', 'match' => 'admin.players*', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'perm' => 'players.manage'],
-                            ['route' => 'admin.whitelist', 'match' => 'admin.whitelist*', 'icon' => 'bi-list-check', 'label' => __('messages.sidebar.whitelist'), 'perm' => 'whitelist.manage'],
                             ['route' => 'admin.roles', 'match' => 'admin.roles*', 'icon' => 'bi-person-badge', 'label' => __('messages.sidebar.roles'), 'perm' => 'roles.manage'],
                         ]],
                         ['match' => ['admin.users*', 'admin.panel-roles*'], 'items' => [

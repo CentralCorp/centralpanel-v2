@@ -170,6 +170,8 @@
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-danger btn-cdn-prune"
                                                 data-prune="{{ route('admin.cdn.prune', $inst->id) }}"
+                                                data-prepare="{{ route('admin.cdn.prepare', $inst->id) }}"
+                                                data-name="{{ $inst->name }}"
                                                 {{ !$cfg->isConfigured() || $sum['orphans'] === 0 ? 'disabled' : '' }}>
                                             <i class="bi bi-trash"></i>
                                         </button>
@@ -289,15 +291,54 @@
     document.querySelectorAll('.btn-cdn-prune').forEach((btn) => {
         btn.addEventListener('click', async () => {
             btn.disabled = true;
+            progBox.classList.remove('d-none');
+            progBar.style.width = '0%';
+            progPct.textContent = '0%';
+            progLabel.textContent = `${btn.dataset.name}: ${@json(__('messages.cdn.js_pruning'))}`;
             try {
-                const res = await fetch(btn.dataset.prune, {
+                const prepRes = await fetch(btn.dataset.prepare, {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                 });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.message || @json(__('messages.cdn.js_prune_failed')));
-                showMsg('success', `${@json(__('messages.cdn.pruned_prefix'))}: ${data.deleted}`);
-                setTimeout(() => window.location.reload(), 600);
+                const prep = await prepRes.json();
+                if (!prepRes.ok || prep.status !== 'ok') throw new Error(prep.message || @json(__('messages.cdn.js_prepare_failed')));
+
+                const orphans = (prep.plan.to_delete || []).map((x) => x.id);
+                if (!orphans.length) {
+                    progBar.style.width = '100%';
+                    progPct.textContent = '100%';
+                    showMsg('success', @json(__('messages.cdn.already_synced')));
+                    return;
+                }
+
+                const batchSize = 15;
+                let done = 0;
+                let deletedTotal = 0;
+                const errors = [];
+                for (let i = 0; i < orphans.length; i += batchSize) {
+                    const ids = orphans.slice(i, i + batchSize);
+                    const res = await fetch(btn.dataset.prune, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ ids }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || @json(__('messages.cdn.js_prune_failed')));
+                    deletedTotal += Number(data.deleted || 0);
+                    if (Array.isArray(data.errors)) errors.push(...data.errors);
+                    done += ids.length;
+                    const pct = Math.min(100, Math.round((done / orphans.length) * 100));
+                    progBar.style.width = `${pct}%`;
+                    progPct.textContent = `${pct}%`;
+                    progLabel.textContent = `${btn.dataset.name}: ${done}/${orphans.length}`;
+                }
+
+                if (errors.length) {
+                    showMsg('warning', errors.slice(0, 5).join(' | '));
+                } else {
+                    showMsg('success', String(@json(__('messages.cdn.prune_complete'))).replace(':count', String(deletedTotal)));
+                    setTimeout(() => window.location.reload(), 600);
+                }
             } catch (e) {
                 showMsg('danger', String(e.message || e));
             } finally {

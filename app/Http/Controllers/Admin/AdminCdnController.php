@@ -169,10 +169,15 @@ class AdminCdnController extends Controller
         }
     }
 
-    public function prune(Instance $instance): JsonResponse
+    public function prune(Request $request, Instance $instance): JsonResponse
     {
+        $validated = $request->validate([
+            'ids' => 'nullable|array|max:50',
+            'ids.*' => 'integer',
+        ]);
+
         try {
-            $res = $this->cdnService->pruneOrphans($instance);
+            $res = $this->cdnService->pruneOrphans($instance, null, $validated['ids'] ?? null);
 
             AuditLogger::log(
                 'cdn.pruned',

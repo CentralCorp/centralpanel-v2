@@ -365,25 +365,49 @@ class CdnSyncService
      *
      * @return array{deleted: int, errors: array<int, string>}
      */
-    public function pruneOrphans(Instance $instance, ?OptionsCdn $cfg = null): array
+    /**
+     * @param  array<int, int>|null  $onlyIds
+     */
+    public function pruneOrphans(Instance $instance, ?OptionsCdn $cfg = null, ?array $onlyIds = null): array
     {
         $cfg = $cfg ?? OptionsCdn::current();
         $client = $this->client($cfg);
-        $plan = $this->prepareInstance($instance, $cfg);
+        $scope = $this->scopeFor($instance);
+
+        if ($onlyIds !== null && $onlyIds !== []) {
+            $orphans = CdnSyncedFile::query()
+                ->where('scope', $scope)
+                ->whereIn('id', array_map('intval', $onlyIds))
+                ->get(['id', 'relative_path', 'remote_key'])
+                ->map(static fn ($row): array => [
+                    'id' => (int) $row->id,
+                    'relative_path' => (string) $row->relative_path,
+                    'remote_key' => (string) $row->remote_key,
+                ])
+                ->all();
+        } else {
+            $plan = $this->prepareInstance($instance, $cfg);
+            $orphans = $plan['to_delete'];
+        }
+
+        $keys = array_column($orphans, 'remote_key');
+        $results = $client->deleteObjectsParallel($keys, 6);
 
         $deleted = 0;
         $errors = [];
-        foreach ($plan['to_delete'] as $orphan) {
-            try {
-                $client->deleteObject($orphan['remote_key']);
-                CdnSyncedFile::query()->where('id', $orphan['id'])->delete();
+        $deletedIds = [];
+        foreach ($orphans as $orphan) {
+            $res = $results[$orphan['remote_key']] ?? ['ok' => false, 'error' => 'Delete failed'];
+            if ($res['ok']) {
+                $deletedIds[] = $orphan['id'];
                 $deleted++;
-            } catch (\Throwable $e) {
-                $errors[] = $orphan['relative_path'] . ': ' . $e->getMessage();
+            } else {
+                $errors[] = $orphan['relative_path'] . ': ' . ($res['error'] ?? 'Delete failed');
             }
         }
 
-        if ($deleted > 0) {
+        if ($deletedIds !== []) {
+            CdnSyncedFile::query()->whereIn('id', $deletedIds)->delete();
             LauncherCache::flushFiles();
         }
 

@@ -9,35 +9,34 @@
         <form action="{{ route('admin.general.update') }}" method="POST">
             @csrf
 
-            <div class="panel-muted-surface p-3 mb-4">
-                <h2 class="panel-section-title"><i class="bi bi-toggles"></i>{{ __('messages.general.features') }}</h2>
-                <div class="row row-cols-1 row-cols-md-2 g-3">
-                    @php
-                        $showAzuriomOptions = in_array($options->auth_mode ?: 'azuriom', ['azuriom', 'both'], true);
-                        $switches = array_values(array_filter([
-                            ['id' => 'mods_enabled', 'label' => __('messages.general.mods_enabled')],
-                            ['id' => 'file_verification', 'label' => __('messages.general.file_verification')],
-                            ['id' => 'embedded_java', 'label' => __('messages.general.embedded_java')],
-                            $showAzuriomOptions ? ['id' => 'email_verified', 'label' => __('messages.general.email_verified')] : null,
-                        ]));
-                    @endphp
+            @php
+                $showAzuriomOptions = in_array($options->auth_mode ?: 'azuriom', ['azuriom', 'both'], true);
+                $switches = array_values(array_filter([
+                    $showAzuriomOptions ? ['id' => 'email_verified', 'label' => __('messages.general.email_verified')] : null,
+                ]));
+            @endphp
 
-                    @foreach ($switches as $switch)
-                        <div class="col">
-                            <div class="form-check form-switch">
-                                <input type="hidden" name="{{ $switch['id'] }}" value="0">
-                                <input type="checkbox"
-                                       class="form-check-input"
-                                       id="{{ $switch['id'] }}"
-                                       name="{{ $switch['id'] }}"
-                                       value="1"
-                                       {{ old($switch['id'], $options->{$switch['id']}) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="{{ $switch['id'] }}">{{ $switch['label'] }}</label>
+            @if(!empty($switches))
+                <div class="panel-muted-surface p-3 mb-4">
+                    <h2 class="panel-section-title"><i class="bi bi-toggles"></i>{{ __('messages.general.features') }}</h2>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach ($switches as $switch)
+                            <div class="col">
+                                <div class="form-check form-switch">
+                                    <input type="hidden" name="{{ $switch['id'] }}" value="0">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           id="{{ $switch['id'] }}"
+                                           name="{{ $switch['id'] }}"
+                                           value="1"
+                                           {{ old($switch['id'], $options->{$switch['id']}) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="{{ $switch['id'] }}">{{ $switch['label'] }}</label>
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div class="panel-muted-surface p-3 mb-4">
                 <h2 class="panel-section-title"><i class="bi bi-cpu"></i>{{ __('messages.general.technical_settings') }}</h2>

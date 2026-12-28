@@ -106,6 +106,8 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
         Route::get('/instances/create', [AdminInstanceController::class, 'create'])->name('admin.instances.create');
         Route::post('/instances', [AdminInstanceController::class, 'store'])->name('admin.instances.store');
         Route::post('/instances/switch', [AdminInstanceController::class, 'switchInstance'])->name('admin.instances.switch');
+        Route::get('/instances/maintenance', [AdminSecurityController::class, 'instanceMaintenance'])->name('admin.instances.maintenance');
+        Route::post('/instances/maintenance', [AdminSecurityController::class, 'update'])->name('admin.instances.maintenance.update');
         Route::post('/instances/{instance}/default', [AdminInstanceController::class, 'setDefault'])->name('admin.instances.default');
         Route::get('/instances/{instance}/edit', [AdminInstanceController::class, 'edit'])->name('admin.instances.edit');
         Route::put('/instances/{instance}', [AdminInstanceController::class, 'update'])->name('admin.instances.update');
@@ -191,6 +193,7 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
     // Ignored Folders
     Route::middleware('perm:ignore.manage')->group(function () {
         Route::get('/ignore', [AdminIgnoreController::class, 'index'])->name('admin.ignore');
+        Route::get('/ignore/browse', [AdminIgnoreController::class, 'browse'])->name('admin.ignore.browse');
         Route::post('/ignore', [AdminIgnoreController::class, 'store'])->name('admin.ignore.store');
         Route::delete('/ignore/folder/{id}', [AdminIgnoreController::class, 'destroyFolder'])->name('admin.ignore.destroyFolder');
     });

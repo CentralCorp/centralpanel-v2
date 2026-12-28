@@ -43,6 +43,8 @@ return array (
     'logs_hub' => 'Logs & Support',
     'system' => 'Système',
     'player_logs' => 'Logs joueurs',
+    'maintenance' => 'Maintenance',
+    'global_maintenance' => 'Maintenance globale',
   ),
   'navbar' => 
   array (
@@ -187,6 +189,7 @@ return array (
     'bypass_users_hint' => 'Ces joueurs pourront lancer le jeu même lorsque la maintenance est active.',
     'panel_bypass_roles' => 'Rôle(s) panel avec bypass actif dans la gestion des grades :',
     'edit_roles' => 'Modifier les rôles',
+    'global_only_hint' => 'La maintenance globale bloque l\'accès à l\'ensemble du launcher. Pour mettre une seule instance en maintenance, allez dans Instances → Maintenance.',
   ),
   'rpc' => 
   array (
@@ -312,6 +315,7 @@ return array (
     'jvm_args' => 'Arguments JVM personnalisés (un par ligne)',
     'jvm_args_help' => 'Ex: -XX:+UseG1GC',
     'game_args' => 'Arguments de jeu supplémentaires (un par ligne)',
+    'vanilla_label' => 'Vanilla (sans mod loader)',
   ),
   'whitelist' => 
   array (
@@ -363,6 +367,14 @@ return array (
     'paths_placeholder' => 'ex: options.txt, shaderpacks, config/client.toml',
     'current_header' => 'Dossiers et fichiers actuellement ignorés',
     'none_ignored' => 'Aucun dossier ou fichier ignoré pour le moment.',
+    'browser_title' => 'Explorateur de fichiers de l\'instance',
+    'browser_empty' => 'Ce dossier est vide.',
+    'root_folder' => 'Racine',
+    'up_folder' => 'Parent',
+    'select_btn' => 'Sélectionner',
+    'unselect_btn' => 'Désélectionner',
+    'selected_badge' => 'Ignoré',
+    'browser_load_failed' => 'Impossible de charger le contenu du dossier.',
   ),
   'bg' => 
   array (
@@ -432,6 +444,8 @@ return array (
     'switch_btn' => 'Sélectionner',
     'set_default_btn' => 'Définir par défaut',
     'confirm_delete' => 'Êtes-vous sûr de vouloir supprimer cette instance ?',
+    'maintenance_page_title' => 'Maintenance d\'instance',
+    'maintenance_page_hint' => 'Configurez la maintenance uniquement pour l\'instance active « :name ». Pour la maintenance globale du launcher, utilisez Serveur & Config → Maintenance globale.',
   ),
   'roles' => 
   array (
@@ -1079,6 +1093,8 @@ return array (
     'err_endpoint_https' => 'Le endpoint doit utiliser HTTPS.',
     'err_endpoint_host' => 'L\'hôte du endpoint n\'est pas autorisé.',
     'err_endpoint_private_ip' => 'Les adresses IP privées ou réservées ne sont pas autorisées.',
+    'js_pruning' => 'purge en cours...',
+    'prune_complete' => 'Purge terminée : :count fichier(s) orphelin(s) supprimé(s).',
   ),
   'errors' => 
   array (

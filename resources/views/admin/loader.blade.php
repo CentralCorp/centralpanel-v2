@@ -31,8 +31,15 @@
 
                 <div class="col-md-6">
                     <label for="loader-type" class="form-label">{{ __('messages.loader.loader_type') }}</label>
-                    @php($selectedLoaderType = strtolower((string) old('loader_type', $row->loader_type ?? '')))
+                    @php
+                        $rawLoaderType = strtolower((string) old('loader_type', $row->loader_type ?? ''));
+                        $isVanillaInitial = !(old('loader_activation', $row->loader_activation ?? true)) || $rawLoaderType === 'vanilla';
+                        $selectedLoaderType = $isVanillaInitial ? 'vanilla' : $rawLoaderType;
+                    @endphp
                     <select class="form-select" id="loader-type" name="loader_type">
+                        <option value="vanilla" {{ $selectedLoaderType === 'vanilla' ? 'selected' : '' }}>
+                            {{ __('messages.loader.vanilla_label') }}
+                        </option>
                         @foreach (['forge' => 'Forge', 'fabric' => 'Fabric', 'legacyfabric' => 'LegacyFabric', 'neoForge' => 'NeoForge', 'quilt' => 'Quilt'] as $type => $label)
                             <option value="{{ $type }}" {{ $selectedLoaderType === strtolower($type) ? 'selected' : '' }}>
                                 {{ $label }}
@@ -41,30 +48,7 @@
                     </select>
                 </div>
 
-                <div class="col-12">
-                    <div class="panel-muted-surface p-3">
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <div class="form-check form-switch">
-                                    <input type="hidden" name="loader_activation" value="0">
-                                    <input type="checkbox" class="form-check-input" id="loader-activation" name="loader_activation"
-                                           value="1" {{ old('loader_activation', $row->loader_activation ?? false) ? 'checked' : '' }}>
-                                    <label class="form-check-label" for="loader-activation">{{ __('messages.loader.enable_loader') }}</label>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-check form-switch">
-                                    <input type="hidden" name="embedded_java" value="0">
-                                    <input type="checkbox" class="form-check-input" id="embedded-java" name="embedded_java"
-                                           value="1" {{ old('embedded_java', $row->embedded_java ?? true) ? 'checked' : '' }}>
-                                    <label class="form-check-label" for="embedded-java">{{ __('messages.instances.embedded_java') }}</label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-8">
+                <div class="col-md-8 {{ $selectedLoaderType === 'vanilla' ? 'd-none' : '' }}" id="loader-build-group">
                     <label for="loader-build-version" class="form-label">{{ __('messages.loader.build_version') }}</label>
                     <select class="form-select" id="loader-build-version" name="loader_forge_version"></select>
                     <input type="text" class="form-control d-none" id="loader-build-version-input"
@@ -75,9 +59,44 @@
                 <div class="col-md-4">
                     <label for="java_version" class="form-label">{{ __('messages.loader.java_version') }}</label>
                     <input type="number" class="form-control" id="java_version" name="java_version" min="8" max="30"
-                           placeholder="ex: 17, 21"
+                           placeholder="17, 21"
                            value="{{ old('java_version', $row->java_version ?? '') }}">
                     <div class="form-text">{{ __('messages.loader.java_version_help') }}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="min_ram" class="form-label">{{ __('messages.instances.min_ram') }}</label>
+                    <input type="number" class="form-control" id="min_ram" name="min_ram" min="512" max="65536" step="128"
+                           value="{{ old('min_ram', $row->min_ram ?? 2048) }}">
+                </div>
+
+                <div class="col-md-6">
+                    <label for="max_ram" class="form-label">{{ __('messages.instances.max_ram') }}</label>
+                    <input type="number" class="form-control" id="max_ram" name="max_ram" min="512" max="65536" step="128"
+                           value="{{ old('max_ram', $row->max_ram ?? 4096) }}">
+                </div>
+
+                <div class="col-12">
+                    <div class="panel-muted-surface p-3">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input type="hidden" name="embedded_java" value="0">
+                                    <input type="checkbox" class="form-check-input" id="embedded-java" name="embedded_java"
+                                           value="1" {{ old('embedded_java', $row->embedded_java ?? true) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="embedded-java">{{ __('messages.instances.embedded_java') }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input type="hidden" name="file_verification" value="0">
+                                    <input type="checkbox" class="form-check-input" id="file-verification" name="file_verification"
+                                           value="1" {{ old('file_verification', $row->file_verification ?? true) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="file-verification">{{ __('messages.instances.file_verification') }}</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -107,6 +126,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         const loaderType = document.getElementById('loader-type');
         const mcVersion = document.getElementById('minecraft_version');
+        const buildGroup = document.getElementById('loader-build-group');
         const buildSelect = document.getElementById('loader-build-version');
         const buildInput = document.getElementById('loader-build-version-input');
         const currentVersion = @json($row->loader_forge_version ?? $row->loader_build_version ?? '');
@@ -130,6 +150,10 @@
         }
 
         function syncBuildVersion() {
+            if ((loaderType.value || '').toLowerCase() === 'vanilla') {
+                buildInput.value = '';
+                return;
+            }
             if (!buildSelect.classList.contains('d-none')) {
                 buildInput.value = buildSelect.value;
             }
@@ -181,6 +205,17 @@
 
         function refreshBuildSource() {
             const normalizedType = (loaderType.value || '').toLowerCase();
+            if (normalizedType === 'vanilla') {
+                buildGroup.classList.add('d-none');
+                buildInput.value = '';
+                buildSelect.disabled = true;
+                buildInput.disabled = true;
+                return;
+            }
+            buildGroup.classList.remove('d-none');
+            buildSelect.disabled = false;
+            buildInput.disabled = false;
+
             switch (normalizedType) {
                 case 'forge':
                     loadVersionedBuilds(endpoints.forge, mcVersion.value);

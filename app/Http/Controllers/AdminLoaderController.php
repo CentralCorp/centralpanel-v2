@@ -23,28 +23,44 @@ class AdminLoaderController extends Controller
     {
         $validated = $request->validate([
             'minecraft_version' => 'required|string|max:50',
-            'loader_activation' => 'required|boolean',
-            'loader_type' => 'required|string|in:forge,fabric,legacyfabric,neoForge,neoforge,quilt',
+            'loader_activation' => 'nullable|boolean',
+            'loader_type' => 'required|string|in:vanilla,forge,fabric,legacyfabric,neoForge,neoforge,quilt',
             'loader_forge_version' => 'nullable|string|max:100',
             'loader_build_version' => 'nullable|string|max:100',
             'java_version' => 'nullable|integer|min:8|max:30',
             'embedded_java' => 'nullable|boolean',
+            'file_verification' => 'nullable|boolean',
+            'min_ram' => 'nullable|integer|min:512|max:65536',
+            'max_ram' => 'nullable|integer|min:512|max:65536' . ($request->filled('min_ram') ? '|gte:min_ram' : ''),
             'jvm_args_text' => 'nullable|string|max:4000',
             'game_args_text' => 'nullable|string|max:4000',
         ]);
 
         $activeInstance = ActiveInstance::current();
+        $isVanilla = strtolower($validated['loader_type']) === 'vanilla';
+        $loaderActivation = $isVanilla
+            ? false
+            : ($request->has('loader_activation') ? (bool) $validated['loader_activation'] : true);
 
         $updatePayload = [
             'minecraft_version' => $validated['minecraft_version'],
-            'loader_activation' => (bool) $validated['loader_activation'],
+            'loader_activation' => $loaderActivation,
             'loader_type' => $validated['loader_type'],
-            'loader_forge_version' => $validated['loader_forge_version'] ?? $validated['loader_build_version'] ?? null,
-            'loader_build_version' => $validated['loader_build_version'] ?? $validated['loader_forge_version'] ?? null,
+            'loader_forge_version' => $isVanilla ? null : ($validated['loader_forge_version'] ?? $validated['loader_build_version'] ?? null),
+            'loader_build_version' => $isVanilla ? null : ($validated['loader_build_version'] ?? $validated['loader_forge_version'] ?? null),
         ];
 
         if ($request->has('embedded_java')) {
             $updatePayload['embedded_java'] = $request->boolean('embedded_java');
+        }
+        if ($request->has('file_verification')) {
+            $updatePayload['file_verification'] = $request->boolean('file_verification');
+        }
+        if ($request->filled('min_ram')) {
+            $updatePayload['min_ram'] = (int) $validated['min_ram'];
+        }
+        if ($request->filled('max_ram')) {
+            $updatePayload['max_ram'] = (int) $validated['max_ram'];
         }
         if ($request->has('java_version')) {
             $updatePayload['java_version'] = $validated['java_version'] ?? null;
@@ -69,10 +85,15 @@ class AdminLoaderController extends Controller
                 'loader_build_version' => $activeInstance->loader_build_version,
             ]);
 
+            $generalSync = [];
             if ($request->has('embedded_java')) {
-                PanelOptions::general()->update([
-                    'embedded_java' => (bool) $activeInstance->embedded_java,
-                ]);
+                $generalSync['embedded_java'] = (bool) $activeInstance->embedded_java;
+            }
+            if ($request->has('file_verification')) {
+                $generalSync['file_verification'] = (bool) $activeInstance->file_verification;
+            }
+            if ($generalSync !== []) {
+                PanelOptions::general()->update($generalSync);
             }
         }
 

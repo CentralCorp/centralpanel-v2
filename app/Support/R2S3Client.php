@@ -361,6 +361,124 @@ class R2S3Client
         }
     }
 
+    /**
+     * Delete multiple R2 objects concurrently using curl_multi.
+     *
+     * @param  array<int, string>  $objectKeys
+     * @return array<string, array{ok: bool, error: string|null, status: int}>
+     */
+    public function deleteObjectsParallel(array $objectKeys, int $concurrency = 6): array
+    {
+        $results = [];
+        if ($objectKeys === []) {
+            return $results;
+        }
+        if (self::$fakeTransport !== null || !function_exists('curl_multi_init') || count($objectKeys) === 1) {
+            foreach ($objectKeys as $key) {
+                try {
+                    $this->deleteObject($key);
+                    $results[$key] = ['ok' => true, 'error' => null, 'status' => 200];
+                } catch (\Throwable $e) {
+                    $results[$key] = ['ok' => false, 'error' => $e->getMessage(), 'status' => 0];
+                }
+            }
+            return $results;
+        }
+
+        $concurrency = max(1, min(12, $concurrency));
+        $mh = curl_multi_init();
+        if ($mh === false) {
+            foreach ($objectKeys as $key) {
+                try {
+                    $this->deleteObject($key);
+                    $results[$key] = ['ok' => true, 'error' => null, 'status' => 200];
+                } catch (\Throwable $e) {
+                    $results[$key] = ['ok' => false, 'error' => $e->getMessage(), 'status' => 0];
+                }
+            }
+            return $results;
+        }
+
+        $queue = array_values(array_unique($objectKeys));
+        $active = [];
+        $emptyHash = hash('sha256', '');
+
+        $addNext = function () use (&$queue, &$active, &$results, $mh, $emptyHash): bool {
+            while ($queue !== []) {
+                $key = array_shift($queue);
+                $headers = $this->signRequest('DELETE', $key, $emptyHash);
+                $url = $this->buildUrl($key);
+                $ch = curl_init($url);
+                if ($ch === false) {
+                    $results[$key] = ['ok' => false, 'error' => 'Unable to initialize cURL handle.', 'status' => 0];
+                    continue;
+                }
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CUSTOMREQUEST => 'DELETE',
+                    CURLOPT_HTTPHEADER => $headers,
+                    CURLOPT_TIMEOUT => $this->timeout,
+                    CURLOPT_CONNECTTIMEOUT => 15,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_SSL_VERIFYHOST => 2,
+                    CURLOPT_FOLLOWLOCATION => false,
+                ]);
+                curl_multi_add_handle($mh, $ch);
+                $active[(int) $ch] = ['ch' => $ch, 'key' => $key];
+                return true;
+            }
+            return false;
+        };
+
+        try {
+            for ($i = 0; $i < $concurrency; $i++) {
+                if (!$addNext()) break;
+            }
+            do {
+                do {
+                    $mrc = curl_multi_exec($mh, $stillRunning);
+                } while ($mrc === CURLM_CALL_MULTI_PERFORM);
+                while ($info = curl_multi_info_read($mh)) {
+                    $ch = $info['handle'];
+                    $id = (int) $ch;
+                    $entry = $active[$id] ?? null;
+                    if ($entry === null) {
+                        curl_multi_remove_handle($mh, $ch);
+                        curl_close($ch);
+                        continue;
+                    }
+                    unset($active[$id]);
+                    $key = $entry['key'];
+                    $body = (string) (curl_multi_getcontent($ch) ?: '');
+                    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    $errno = (int) $info['result'];
+                    curl_multi_remove_handle($mh, $ch);
+                    if ($errno !== CURLE_OK) {
+                        $results[$key] = ['ok' => false, 'error' => curl_error($ch) ?: ('cURL error #' . $errno), 'status' => $status];
+                    } elseif ($status !== 404 && ($status < 200 || $status >= 300)) {
+                        $results[$key] = ['ok' => false, 'error' => "R2 DELETE failed (HTTP {$status}) for '{$key}': " . mb_substr($body, 0, 300), 'status' => $status];
+                    } else {
+                        $results[$key] = ['ok' => true, 'error' => null, 'status' => $status];
+                    }
+                    curl_close($ch);
+                    $addNext();
+                }
+                if ($stillRunning > 0 || $active !== []) {
+                    if (curl_multi_select($mh, 0.2) === -1) usleep(10000);
+                }
+            } while ($stillRunning > 0 || $active !== [] || $queue !== []);
+        } finally {
+            foreach ($active as $entry) {
+                curl_multi_remove_handle($mh, $entry['ch']);
+                curl_close($entry['ch']);
+            }
+            curl_multi_close($mh);
+        }
+
+        return $results;
+    }
+
+
     public function testConnection(string $prefix = ''): void
     {
         self::validateEndpointUrl($this->endpoint);

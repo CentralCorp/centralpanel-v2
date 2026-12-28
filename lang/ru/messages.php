@@ -43,6 +43,8 @@ return array (
     'logs_hub' => 'Логи и поддержка',
     'system' => 'Система',
     'player_logs' => 'Логи игроков',
+    'maintenance' => 'Техработы',
+    'global_maintenance' => 'Глобальные техработы',
   ),
   'navbar' => 
   array (
@@ -187,6 +189,7 @@ return array (
     'bypass_users_hint' => 'Эти игроки смогут запускать игру даже во время включённых техработ.',
     'panel_bypass_roles' => 'Роли панели с разрешённым обходом в управлении ролями:',
     'edit_roles' => 'Редактировать роли',
+    'global_only_hint' => 'Глобальные техработы блокируют весь лаунчер. Чтобы закрыть на техработы только один инстанс, перейдите в Инстансы → Техработы.',
   ),
   'rpc' => 
   array (
@@ -312,6 +315,7 @@ return array (
     'jvm_args' => 'Пользовательские аргументы JVM (по одному на строку)',
     'jvm_args_help' => 'Напр.: -XX:+UseG1GC',
     'game_args' => 'Дополнительные аргументы игры (по одному на строку)',
+    'vanilla_label' => 'Vanilla (без загрузчика модов)',
   ),
   'whitelist' => 
   array (
@@ -363,6 +367,14 @@ return array (
     'paths_placeholder' => 'напр.: options.txt, shaderpacks, config/client.toml',
     'current_header' => 'Текущие игнорируемые папки и файлы',
     'none_ignored' => 'Сейчас нет игнорируемых папок или файлов.',
+    'browser_title' => 'Файловый менеджер инстанса',
+    'browser_empty' => 'Эта папка пуста.',
+    'root_folder' => 'Корень',
+    'up_folder' => 'Наверх',
+    'select_btn' => 'Выбрать',
+    'unselect_btn' => 'Снять выбор',
+    'selected_badge' => 'Исключено',
+    'browser_load_failed' => 'Не удалось загрузить содержимое папки.',
   ),
   'bg' => 
   array (
@@ -432,6 +444,8 @@ return array (
     'switch_btn' => 'Выбрать',
     'set_default_btn' => 'По умолчанию',
     'confirm_delete' => 'Вы уверены, что хотите удалить этот экземпляр?',
+    'maintenance_page_title' => 'Техработы инстанса',
+    'maintenance_page_hint' => 'Настройте режим техработ только для активного инстанса «:name». Для глобальных техработ лаунчера откройте Сервер и конфиг → Глобальные техработы.',
   ),
   'roles' => 
   array (
@@ -1079,6 +1093,8 @@ return array (
     'err_endpoint_https' => 'Endpoint должен использовать HTTPS.',
     'err_endpoint_host' => 'Хост endpoint не разрешён.',
     'err_endpoint_private_ip' => 'Частные или зарезервированные IP-адреса не разрешены.',
+    'js_pruning' => 'очистка...',
+    'prune_complete' => 'Очистка завершена: удалено устаревших файлов: :count.',
   ),
   'errors' => 
   array (

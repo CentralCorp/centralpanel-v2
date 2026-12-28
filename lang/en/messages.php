@@ -43,6 +43,8 @@ return array (
     'logs_hub' => 'Logs & Support',
     'system' => 'System',
     'player_logs' => 'Player Logs',
+    'maintenance' => 'Maintenance',
+    'global_maintenance' => 'Global Maintenance',
   ),
   'navbar' => 
   array (
@@ -187,6 +189,7 @@ return array (
     'bypass_users_hint' => 'These players can launch the game even while maintenance is enabled.',
     'panel_bypass_roles' => 'Panel role(s) with bypass enabled in role management:',
     'edit_roles' => 'Edit roles',
+    'global_only_hint' => 'Global maintenance blocks access to the entire launcher. To put only a single instance under maintenance, go to Instances → Maintenance.',
   ),
   'rpc' => 
   array (
@@ -312,6 +315,7 @@ return array (
     'jvm_args' => 'Custom JVM Arguments (one per line)',
     'jvm_args_help' => 'E.g. -XX:+UseG1GC',
     'game_args' => 'Extra Game Arguments (one per line)',
+    'vanilla_label' => 'Vanilla (no mod loader)',
   ),
   'whitelist' => 
   array (
@@ -363,6 +367,14 @@ return array (
     'paths_placeholder' => 'ex: options.txt, shaderpacks, config/client.toml',
     'current_header' => 'Currently Ignored Folders and Files',
     'none_ignored' => 'No folders or files currently ignored.',
+    'browser_title' => 'Instance file explorer',
+    'browser_empty' => 'This folder is empty.',
+    'root_folder' => 'Root',
+    'up_folder' => 'Up',
+    'select_btn' => 'Select',
+    'unselect_btn' => 'Unselect',
+    'selected_badge' => 'Ignored',
+    'browser_load_failed' => 'Unable to load folder contents.',
   ),
   'bg' => 
   array (
@@ -432,6 +444,8 @@ return array (
     'switch_btn' => 'Select',
     'set_default_btn' => 'Set Default',
     'confirm_delete' => 'Are you sure you want to delete this instance?',
+    'maintenance_page_title' => 'Instance Maintenance',
+    'maintenance_page_hint' => 'Configure maintenance mode only for the active instance ":name". For the global launcher maintenance, use Server & Config → Global Maintenance.',
   ),
   'roles' => 
   array (
@@ -1079,6 +1093,8 @@ return array (
     'err_endpoint_https' => 'Endpoint must use HTTPS.',
     'err_endpoint_host' => 'Endpoint host is not allowed.',
     'err_endpoint_private_ip' => 'Endpoint private or reserved IP addresses are not allowed.',
+    'js_pruning' => 'purging...',
+    'prune_complete' => 'Purge complete: :count orphaned object(s) removed.',
   ),
   'errors' => 
   array (
