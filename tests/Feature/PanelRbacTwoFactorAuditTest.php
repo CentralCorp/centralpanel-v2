@@ -76,7 +76,7 @@ class PanelRbacTwoFactorAuditTest extends TestCase
         $this->assertStringContainsString('fill="#000000"', $svg);
         $this->assertStringContainsString('shape-rendering="crispEdges"', $svg);
 
-        // Verify exact finder pattern corners & timing pattern on matrix
+        // Verify exact finder pattern corners, timing pattern & v7+ alignment patterns on matrix
         $matrix = QrCodeSvg::encode($uri);
         $size = count($matrix);
         $this->assertGreaterThanOrEqual(21, $size);
@@ -84,6 +84,25 @@ class PanelRbacTwoFactorAuditTest extends TestCase
         $this->assertTrue($matrix[3][3]); // center of top-left finder
         $this->assertTrue($matrix[$size - 8][8]); // ISO dark module
         $this->assertFalse($matrix[1][1]); // inner white ring of finder
+
+        // Timing pattern must strictly alternate across row 6 and col 6
+        for ($i = 8; $i < $size - 8; $i++) {
+            $this->assertSame($i % 2 === 0, $matrix[6][$i], "Horizontal timing mismatch at {$i}");
+            $this->assertSame($i % 2 === 0, $matrix[$i][6], "Vertical timing mismatch at {$i}");
+        }
+
+        // For Versions 7-10 (typical otpauth URI length), verify (6, middle) and (middle, 6) alignment patterns exist
+        // (off the timing row/col so the test proves the real 5x5 alignment ring was placed!)
+        $mid = $size === 53 ? 26 : ($size === 49 ? 24 : 22);
+        $this->assertContains($size, [45, 49, 53], 'Expected QR Version 7/8/9-M for standard CentralCorp otpauth URI');
+        $this->assertTrue($matrix[4][$mid]);
+        $this->assertTrue($matrix[8][$mid]);
+        $this->assertFalse($matrix[5][$mid]);
+        $this->assertFalse($matrix[7][$mid]);
+        $this->assertTrue($matrix[$mid][4]);
+        $this->assertTrue($matrix[$mid][8]);
+        $this->assertFalse($matrix[$mid][5]);
+        $this->assertFalse($matrix[$mid][7]);
     }
 
     public function test_rbac_permissions_restrict_viewer_and_protect_last_admin(): void

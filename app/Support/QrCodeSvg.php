@@ -179,11 +179,17 @@ class QrCodeSvg
             $reserved[$i][6] = true;
         }
 
-        // Alignment patterns
+        // Alignment patterns (skip only the 3 positions overlapping finder patterns)
         $coords = self::ALIGNMENT[$version];
-        foreach ($coords as $ar) {
-            foreach ($coords as $ac) {
-                if ($reserved[$ar][$ac]) {
+        $lastCoordIdx = count($coords) - 1;
+        foreach ($coords as $ri => $ar) {
+            foreach ($coords as $ci => $ac) {
+                $overlapsFinder = (
+                    ($ri === 0 && $ci === 0)
+                    || ($ri === 0 && $ci === $lastCoordIdx)
+                    || ($ri === $lastCoordIdx && $ci === 0)
+                );
+                if ($overlapsFinder) {
                     continue;
                 }
                 self::placeAlignment($modules, $reserved, $ar, $ac);

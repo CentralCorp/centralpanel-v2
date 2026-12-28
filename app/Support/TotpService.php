@@ -25,7 +25,7 @@ class TotpService
     public static function getOtpAuthUri(string $issuer, string $accountName, string $secret, int $digits = 6, int $period = 30): string
     {
         $cleanIssuer = trim($issuer) !== '' ? trim($issuer) : 'CentralCorp Panel';
-        $label = rawurlencode($cleanIssuer . ':' . $accountName);
+        $label = rawurlencode($cleanIssuer) . ':' . rawurlencode($accountName);
         $cleanSecret = strtoupper(preg_replace('/[^A-Z2-7]/i', '', $secret) ?? '');
 
         return sprintf(
