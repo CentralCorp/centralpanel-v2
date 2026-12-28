@@ -842,7 +842,7 @@
         showGuides: true,
         viewport: 'desktop',
         previewDropdownId: null,
-        previewPopover: true,
+        previewPopover: false,
         previewAuthMode: ['azuriom', 'microsoft', 'both'].includes(CONFIG.authMode) ? CONFIG.authMode : 'azuriom',
         settingsCategory: 'accounts',
         editLang: '',
@@ -934,6 +934,7 @@
     let liveRects = {};
     let liveIssues = [];
     let draggingItemId = null;
+    let lastOverlapClick = { x: -999, y: -999, key: '', idx: 0 };
 
     function updateParityBadge() {
         if (!parityBadge) return;
@@ -962,7 +963,7 @@
                 pageId: state.activePageId,
                 authMode: state.previewAuthMode,
                 settingsCategory: state.settingsCategory,
-                previewPopover: state.previewPopover,
+                previewPopover: Boolean(state.previewPopover && state.selectedElementId === 'instance_selector'),
                 editLang: state.editLang,
                 showMaintenance: true,
                 showLoginCancel: true,
@@ -1679,7 +1680,8 @@
                     onclick: () => {
                         state.selectedElementId = item.id;
                         state.rightTab = 'element';
-                        if (item.type === 'dropdown') state.previewDropdownId = item.id;
+                        state.previewPopover = item.id === 'instance_selector';
+                        state.previewDropdownId = item.type === 'dropdown' ? item.id : null;
                         syncRightTabs();
                         renderCanvas();
                         renderLeftPanel();
@@ -2626,6 +2628,7 @@
             const isContainer = isBackdrop
                 || CONTAINER_HITBOX_LOW.has(idStr)
                 || CONTAINER_HITBOX_MID.has(idStr)
+                || idStr === 'news_section'
                 || idStr.endsWith('_panel');
 
             const node = el('div', {
@@ -2768,19 +2771,37 @@
             const handle = el('div', { className: 'cc-resize-handle' });
             node.appendChild(handle);
 
-            // Selection & Drag with smart alignment guides
+            // Selection & Drag with smart alignment guides + overlap click-cycling
             node.addEventListener('pointerdown', (ev) => {
                 if (ev.target === handle) return;
                 ev.preventDefault();
-                state.selectedElementId = item.id;
-                state.previewDropdownId = item.type === 'dropdown' ? item.id : null;
+
+                const stackNodes = (typeof document.elementsFromPoint === 'function'
+                    ? document.elementsFromPoint(ev.clientX, ev.clientY)
+                    : [node]
+                ).filter((n) => n.classList && n.classList.contains('cc-canvas-el') && canvasSurface.contains(n));
+                const stackIds = stackNodes.map((n) => n.dataset.elId).filter(Boolean);
+                const stackKey = stackIds.join('|');
+                const sameSpot = Math.hypot(ev.clientX - lastOverlapClick.x, ev.clientY - lastOverlapClick.y) <= 8
+                    && lastOverlapClick.key === stackKey;
+                const prevSelectedId = state.selectedElementId;
+                const activeItem = (sameSpot && stackIds.includes(prevSelectedId))
+                    ? (list.find((it) => it.id === prevSelectedId) || item)
+                    : item;
+                const activeNode = (activeItem.id === item.id)
+                    ? node
+                    : (stackNodes.find((n) => n.dataset.elId === activeItem.id) || node);
+
+                state.selectedElementId = activeItem.id;
+                state.previewDropdownId = activeItem.type === 'dropdown' ? activeItem.id : null;
+                state.previewPopover = activeItem.id === 'instance_selector';
                 state.rightTab = 'element';
                 syncRightTabs();
 
                 const startRect = canvasSurface.getBoundingClientRect();
                 const startX = ev.clientX;
                 const startY = ev.clientY;
-                const origRect = getVisualRect(item);
+                const origRect = getVisualRect(activeItem);
                 let moved = false;
                 coordReadout.textContent = formatCoords(origRect);
 
@@ -2791,25 +2812,25 @@
                     if (!moved) {
                         pushHistory();
                         moved = true;
-                        draggingItemId = item.id;
-                        item.layout.mode = 'free';
-                        item.layout.x = origRect.x;
-                        item.layout.y = origRect.y;
-                        item.layout.w = origRect.w;
-                        item.layout.h = origRect.h;
+                        draggingItemId = activeItem.id;
+                        activeItem.layout.mode = 'free';
+                        activeItem.layout.x = origRect.x;
+                        activeItem.layout.y = origRect.y;
+                        activeItem.layout.w = origRect.w;
+                        activeItem.layout.h = origRect.h;
                     }
-                    const rawX = clamp(origRect.x + dx, 0, Math.max(0, 100 - item.layout.w));
-                    const rawY = clamp(origRect.y + dy, 0, Math.max(0, 100 - item.layout.h));
-                    const snapped = applySmartMoveSnap(rawX, rawY, item.layout.w, item.layout.h, item.id);
+                    const rawX = clamp(origRect.x + dx, 0, Math.max(0, 100 - activeItem.layout.w));
+                    const rawY = clamp(origRect.y + dy, 0, Math.max(0, 100 - activeItem.layout.h));
+                    const snapped = applySmartMoveSnap(rawX, rawY, activeItem.layout.w, activeItem.layout.h, activeItem.id);
                     const nextX = snapped.vGuides.length ? snapped.x : snap(rawX, state.snapToGrid);
                     const nextY = snapped.hGuides.length ? snapped.y : snap(rawY, state.snapToGrid);
-                    item.layout.x = nextX;
-                    item.layout.y = nextY;
-                    node.style.left = `${nextX}%`;
-                    node.style.top = `${nextY}%`;
-                    postPreviewPatch(item.id, item.layout);
+                    activeItem.layout.x = nextX;
+                    activeItem.layout.y = nextY;
+                    activeNode.style.left = `${nextX}%`;
+                    activeNode.style.top = `${nextY}%`;
+                    postPreviewPatch(activeItem.id, activeItem.layout);
                     renderGuides(snapped.vGuides, snapped.hGuides);
-                    coordReadout.textContent = formatCoords(item.layout);
+                    coordReadout.textContent = formatCoords(activeItem.layout);
                 };
 
                 const onUp = () => {
@@ -2817,6 +2838,22 @@
                     window.removeEventListener('pointerup', onUp);
                     draggingItemId = null;
                     clearGuides();
+                    if (!moved && sameSpot && stackIds.length > 1) {
+                        // Second click at the exact same overlapping spot cycles to the next element underneath
+                        const curIdx = stackIds.indexOf(prevSelectedId);
+                        const nextId = stackIds[(curIdx + 1) % stackIds.length];
+                        const nextItem = list.find((it) => it.id === nextId);
+                        if (nextItem) {
+                            state.selectedElementId = nextItem.id;
+                            state.previewDropdownId = nextItem.type === 'dropdown' ? nextItem.id : null;
+                            state.previewPopover = nextItem.id === 'instance_selector';
+                        }
+                    }
+                    if (!moved) {
+                        lastOverlapClick = { x: startX, y: startY, key: stackKey, idx: stackIds.indexOf(state.selectedElementId) };
+                    } else {
+                        lastOverlapClick = { x: -999, y: -999, key: '', idx: 0 };
+                    }
                     renderLeftPanel();
                     renderCanvas();
                     renderRightPanel();
@@ -2824,7 +2861,7 @@
 
                 window.addEventListener('pointermove', onMove);
                 window.addEventListener('pointerup', onUp);
-                canvasSurface.querySelectorAll('.cc-canvas-el').forEach((n) => n.classList.toggle('selected', n === node));
+                canvasSurface.querySelectorAll('.cc-canvas-el').forEach((n) => n.classList.toggle('selected', n === activeNode));
                 renderLeftPanel();
                 renderRightPanel();
             });
@@ -3927,6 +3964,8 @@
         if (e.target === canvasSurface) {
             state.selectedElementId = null;
             state.previewDropdownId = null;
+            state.previewPopover = false;
+            lastOverlapClick = { x: -999, y: -999, key: '', idx: 0 };
             renderLeftPanel();
             renderCanvas();
             renderRightPanel();
