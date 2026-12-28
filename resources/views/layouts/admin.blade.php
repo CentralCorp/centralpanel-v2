@@ -36,6 +36,7 @@
             ['route' => 'admin.panel-roles', 'icon' => 'bi-shield-check', 'label' => __('messages.sidebar.panel_roles'), 'match' => 'admin.panel-roles*', 'perm' => 'panel_roles.manage'],
             ['route' => 'admin.audit-logs', 'icon' => 'bi-journal-text', 'label' => __('messages.sidebar.audit_logs'), 'match' => 'admin.audit-logs*', 'perm' => 'audit_logs.view'],
             ['route' => 'admin.config', 'icon' => 'bi-gear', 'label' => __('messages.sidebar.config'), 'match' => 'admin.config*', 'perm' => 'config.manage'],
+            ['route' => 'admin.cdn', 'icon' => 'bi-cloud-check', 'label' => __('messages.sidebar.cdn'), 'match' => 'admin.cdn*', 'perm' => 'cdn.manage'],
             ['route' => 'admin.file-manager', 'icon' => 'bi-folder', 'label' => __('messages.sidebar.file_manager'), 'match' => 'admin.file-manager', 'perm' => 'file_manager.manage'],
             ['route' => 'admin.update', 'icon' => 'bi-cloud-arrow-up', 'label' => __('messages.sidebar.update'), 'match' => 'admin.update', 'perm' => 'updates.manage'],
         ],

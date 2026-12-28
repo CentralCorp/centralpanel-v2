@@ -4,22 +4,77 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\OptionsGeneral;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\PanelOptions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminAuditLogController extends Controller
 {
     public function index(Request $request)
     {
+        $general = $this->getGeneral();
+        $this->maybeAutoPrune($general);
+
+        $retentionDays = (int) ($general?->audit_log_retention_days ?? 90);
+        $autoPrune = (bool) ($general?->audit_log_auto_prune ?? true);
+        $lastPrunedAt = $general?->audit_log_last_pruned_at;
+
         $query = $this->filteredQuery($request);
         $logs = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(30)->withQueryString();
         $users = User::query()->orderBy('name')->get(['id', 'name', 'email']);
         $actions = AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action');
 
-        return view('admin.audit-logs.index', compact('logs', 'users', 'actions'));
+        $cronSnippet = '* * * * * php ' . base_path('artisan') . ' schedule:run >> /dev/null 2>&1';
+        $sqlDays = max(7, min(3650, $retentionDays));
+        $sqlEventSnippet = "CREATE EVENT IF NOT EXISTS purge_centralcorp_audit_logs\n"
+            . "ON SCHEDULE EVERY 1 DAY\n"
+            . "DO DELETE FROM audit_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL {$sqlDays} DAY);";
+
+        return view('admin.audit-logs.index', compact(
+            'logs',
+            'users',
+            'actions',
+            'retentionDays',
+            'autoPrune',
+            'lastPrunedAt',
+            'cronSnippet',
+            'sqlEventSnippet'
+        ));
+    }
+
+    public function updateRetention(Request $request)
+    {
+        $validated = $request->validate([
+            'audit_log_retention_days' => 'required|integer|min:7|max:3650',
+            'audit_log_auto_prune' => 'nullable|boolean',
+        ]);
+
+        $general = $this->getGeneral();
+        if ($general) {
+            $general->forceFill([
+                'audit_log_retention_days' => (int) $validated['audit_log_retention_days'],
+                'audit_log_auto_prune' => $request->boolean('audit_log_auto_prune'),
+            ])->save();
+        }
+
+        AuditLogger::log(
+            'audit_logs.retention_updated',
+            'Updated audit log retention settings',
+            'options_general',
+            $general?->id,
+            [
+                'days' => (int) $validated['audit_log_retention_days'],
+                'auto_prune' => $request->boolean('audit_log_auto_prune'),
+            ],
+            'info'
+        );
+
+        return redirect()->route('admin.audit-logs')->with('success', __('messages.audit_logs.retention_saved'));
     }
 
     public function export(Request $request): StreamedResponse
@@ -71,8 +126,14 @@ class AdminAuditLogController extends Controller
 
     public function prune(Request $request)
     {
-        $days = max(7, min(3650, (int) $request->input('days', 90)));
+        $general = $this->getGeneral();
+        $defaultDays = (int) ($general?->audit_log_retention_days ?? 90);
+        $days = max(7, min(3650, (int) $request->input('days', $defaultDays)));
         $deleted = AuditLog::query()->where('created_at', '<', now()->subDays($days))->delete();
+
+        if ($general) {
+            $general->forceFill(['audit_log_last_pruned_at' => now()])->save();
+        }
 
         AuditLogger::log(
             'audit_logs.pruned',
@@ -84,6 +145,30 @@ class AdminAuditLogController extends Controller
         );
 
         return redirect()->route('admin.audit-logs')->with('success', __('messages.audit_logs.pruned', ['count' => $deleted, 'days' => $days]));
+    }
+
+    private function maybeAutoPrune(?OptionsGeneral $general): void
+    {
+        if (!$general || !$general->audit_log_auto_prune) {
+            return;
+        }
+        $last = $general->audit_log_last_pruned_at;
+        if ($last && $last->gt(now()->subDay())) {
+            return;
+        }
+
+        $days = max(7, min(3650, (int) ($general->audit_log_retention_days ?? 90)));
+        AuditLog::query()->where('created_at', '<', now()->subDays($days))->delete();
+        $general->forceFill(['audit_log_last_pruned_at' => now()])->save();
+    }
+
+    private function getGeneral(): ?OptionsGeneral
+    {
+        if (!Schema::hasTable('options_general') || !Schema::hasColumn('options_general', 'audit_log_retention_days')) {
+            return null;
+        }
+
+        return PanelOptions::general();
     }
 
     private function filteredQuery(Request $request): Builder

@@ -21,6 +21,7 @@ class PanelPermissions
                 'panel_roles.manage',
                 'audit_logs.view',
                 'config.manage',
+                'cdn.manage',
                 'file_manager.manage',
                 'updates.manage',
             ],

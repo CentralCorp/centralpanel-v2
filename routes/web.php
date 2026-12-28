@@ -70,6 +70,17 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('admin.audit-logs');
         Route::get('/audit-logs/export', [AdminAuditLogController::class, 'export'])->name('admin.audit-logs.export');
         Route::post('/audit-logs/prune', [AdminAuditLogController::class, 'prune'])->middleware('perm:users.manage')->name('admin.audit-logs.prune');
+        Route::post('/audit-logs/retention', [AdminAuditLogController::class, 'updateRetention'])->middleware('perm:users.manage')->name('admin.audit-logs.retention');
+    });
+
+    // Cloudflare R2 CDN
+    Route::middleware('perm:cdn.manage')->prefix('cdn')->name('admin.cdn')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\AdminCdnController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Admin\AdminCdnController::class, 'update'])->name('.update');
+        Route::post('/test', [\App\Http\Controllers\Admin\AdminCdnController::class, 'test'])->name('.test');
+        Route::post('/instances/{instance}/prepare', [\App\Http\Controllers\Admin\AdminCdnController::class, 'prepare'])->name('.prepare');
+        Route::post('/instances/{instance}/upload-batch', [\App\Http\Controllers\Admin\AdminCdnController::class, 'uploadBatch'])->name('.upload-batch');
+        Route::post('/instances/{instance}/prune', [\App\Http\Controllers\Admin\AdminCdnController::class, 'prune'])->name('.prune');
     });
 
     // Config & Export/Import

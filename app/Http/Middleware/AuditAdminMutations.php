@@ -26,6 +26,12 @@ class AuditAdminMutations
         'admin.profile.2fa.disable',
         'admin.profile.2fa.recovery',
         'admin.audit-logs.prune',
+        'admin.audit-logs.retention',
+        'admin.cdn.update',
+        'admin.cdn.test',
+        'admin.cdn.prepare',
+        'admin.cdn.upload-batch',
+        'admin.cdn.prune',
     ];
 
     public function handle(Request $request, Closure $next): Response

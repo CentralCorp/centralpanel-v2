@@ -144,15 +144,23 @@ class FileController extends Controller
             return LauncherResponse::json($request, $empty);
         }
 
+        $cdnCfg = \App\Models\OptionsCdn::current();
+        $cdnService = app(\App\Services\CdnSyncService::class);
+        $cdnSig = $cdnCfg->isActive()
+            ? ':cdn=' . $cdnCfg->config_version . ':' . $cdnCfg->sync_mode . ':' . ($cdnCfg->fallback_to_origin ? '1' : '0') . ':' . $cdnCfg->normalizedPublicUrl()
+            : ':cdn=0';
+
         $filesVersion = LauncherCache::filesVersion();
-        $signature = $filesVersion . ':' . $urlPrefix . ':' . $this->buildDirectorySignature($dir, $ignoredFolders);
+        $signature = $filesVersion . $cdnSig . ':' . $urlPrefix . ':' . $this->buildDirectorySignature($dir, $ignoredFolders);
 
         $files = LauncherCache::rememberFiles('launcher_files', $scope . ':' . sha1($signature), now()->addMinutes(30), function () use ($dir, $urlPrefix, $ignoredFolders) {
             return $this->dirToArray($dir, $urlPrefix, '', $ignoredFolders);
         });
 
         if (!$wantsPackages) {
-            return LauncherResponse::json($request, $files);
+            $servedFiles = $cdnCfg->isActive() ? $cdnService->rewriteFilesManifest($scope, $files) : $files;
+
+            return LauncherResponse::json($request, $servedFiles);
         }
 
         sort($optionalMods);
@@ -167,14 +175,33 @@ class FileController extends Controller
             'launcher_packages',
             $scope . ':' . sha1($pkgSig),
             now()->addMinutes(30),
-            static function () use ($dir, $files, $pkgStorageDir, $scope, $baseUrl, $optionalMods): array {
-                return InstancePackageBuilder::build(
+            static function () use ($dir, $files, $pkgStorageDir, $scope, $baseUrl, $optionalMods, $cdnCfg, $cdnService): array {
+                $built = InstancePackageBuilder::build(
                     $dir,
                     $files,
                     $pkgStorageDir,
                     static fn (string $zipName): string => $baseUrl . '/utils/packages/' . rawurlencode($scope) . '/' . rawurlencode($zipName),
                     $optionalMods
                 );
+
+                if ($cdnCfg->isActive()) {
+                    $rewrittenPkgs = [];
+                    foreach ($built['packages'] ?? [] as $pkg) {
+                        $zipName = basename((string) ($pkg['id'] ?? $pkg['url'] ?? ''));
+                        if ($zipName === '' || !str_ends_with($zipName, '.zip')) {
+                            $zipName = basename((string) ($pkg['url'] ?? ''));
+                        }
+                        $resolvedUrl = $cdnService->resolvePackageUrl($scope, $zipName, (string) ($pkg['url'] ?? ''), $cdnCfg);
+                        if ($resolvedUrl !== null) {
+                            $pkg['url'] = $resolvedUrl;
+                            $rewrittenPkgs[] = $pkg;
+                        }
+                    }
+                    $built['packages'] = $rewrittenPkgs;
+                    $built['files'] = $cdnService->rewriteFilesManifest($scope, $built['files'] ?? []);
+                }
+
+                return $built;
             }
         );
 

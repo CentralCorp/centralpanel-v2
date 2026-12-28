@@ -29,6 +29,9 @@ class OptionsGeneral extends Model
         'news_source',
         'min_ram',
         'max_ram',
+        'audit_log_retention_days',
+        'audit_log_auto_prune',
+        'audit_log_last_pruned_at',
     ];
 
     protected $casts = [
@@ -40,5 +43,8 @@ class OptionsGeneral extends Model
         'money_display' => 'boolean',
         'min_ram' => 'integer',
         'max_ram' => 'integer',
+        'audit_log_retention_days' => 'integer',
+        'audit_log_auto_prune' => 'boolean',
+        'audit_log_last_pruned_at' => 'datetime',
     ];
 }

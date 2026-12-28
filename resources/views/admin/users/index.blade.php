@@ -55,7 +55,17 @@
                             <td class="small">
                                 @if($user->last_login_at)
                                     <div class="font-monospace">{{ $user->last_login_at->format('Y-m-d H:i') }}</div>
-                                    <div class="text-secondary font-monospace">{{ $user->last_login_ip ?: '—' }}</div>
+                                    @if($user->last_login_ip)
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary py-0 px-1 font-monospace js-reveal-ip"
+                                                data-ip="{{ $user->last_login_ip }}"
+                                                data-revealed="0"
+                                                title="{{ __('messages.audit_logs.click_to_reveal_ip') }}">
+                                            <i class="bi bi-eye me-1"></i><span>•••.•••.•••.•••</span>
+                                        </button>
+                                    @else
+                                        <div class="text-secondary">—</div>
+                                    @endif
                                 @else
                                     <span class="text-secondary">—</span>
                                 @endif
@@ -84,3 +94,18 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.js-reveal-ip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const revealed = btn.dataset.revealed === '1';
+        const span = btn.querySelector('span');
+        const icon = btn.querySelector('i');
+        span.textContent = revealed ? '•••.•••.•••.•••' : (btn.dataset.ip || '');
+        icon.className = revealed ? 'bi bi-eye me-1' : 'bi bi-eye-slash me-1';
+        btn.dataset.revealed = revealed ? '0' : '1';
+    });
+});
+</script>
+@endpush
