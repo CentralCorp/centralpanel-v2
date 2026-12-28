@@ -79,6 +79,18 @@
                 <div class="form-text">{{ __('messages.security.bypass_users_hint') }}</div>
             </div>
 
+            <div class="mb-4">
+                <label for="auth_guard_mode" class="form-label">{{ __('messages.auth_guard.instance_mode_label') }}</label>
+                <select class="form-select" id="auth_guard_mode" name="auth_guard_mode">
+                    @foreach(['inherit', 'strict', 'permissive', 'off'] as $modeOption)
+                        <option value="{{ $modeOption }}" {{ old('auth_guard_mode', $activeInstance->auth_guard_mode ?? 'inherit') === $modeOption ? 'selected' : '' }}>
+                            {{ __('messages.auth_guard.mode_' . $modeOption) }}
+                        </option>
+                    @endforeach
+                </select>
+                <div class="form-text">{{ __('messages.auth_guard.instance_mode_hint') }}</div>
+            </div>
+
             <button type="submit" class="btn btn-primary btn-icon">
                 <i class="bi bi-save"></i>
                 {{ __('messages.common.update') }}

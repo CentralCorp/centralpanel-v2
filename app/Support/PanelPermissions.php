@@ -33,6 +33,7 @@ class PanelPermissions
             ],
             'security' => [
                 'security.manage',
+                'auth_guard.manage',
                 'whitelist.manage',
                 'roles.manage',
                 'players.manage',

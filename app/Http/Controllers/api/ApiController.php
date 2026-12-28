@@ -45,6 +45,7 @@ class ApiController extends Controller
 
             $roleData = $this->buildRoleData($baseURL);
 
+            $authGuardService = app(\App\Services\AuthGuardService::class);
             $instances = Instance::with(['server', 'whitelists', 'whitelistRoles', 'ignoredFolders'])
                 ->where('is_enabled', true)
                 ->orderBy('position')
@@ -63,7 +64,8 @@ class ApiController extends Controller
                         true,
                         $panelBypassRoles,
                         $rpc,
-                        true
+                        true,
+                        $authGuardService->getDiscoveryPayload($baseURL, $instance)
                     )
                 )->values()->all();
 
@@ -80,7 +82,8 @@ class ApiController extends Controller
                     $globalIgnored,
                     $azuriomUrl,
                     $panelBypassRoles,
-                    $rpc
+                    $rpc,
+                    $authGuardService->getDiscoveryPayload($baseURL, null)
                 );
                 $instancePayloads = [$defaultPayload];
             }
@@ -169,6 +172,7 @@ class ApiController extends Controller
                 'ignored' => $defaultPayload['ignored'],
                 'whitelist' => $defaultPayload['whitelist'],
                 'whitelist_roles' => $defaultPayload['whitelist_roles'],
+                'auth_guard' => $defaultPayload['auth_guard'],
                 'instances' => $instancePayloads,
             ];
         });
@@ -234,6 +238,7 @@ class ApiController extends Controller
         $globalWhitelist = OptionsWhitelist::whereNull('instance_id')->pluck('users')->filter()->values()->all();
         $globalWhitelistRoles = OptionsWhitelistRole::whereNull('instance_id')->pluck('role')->filter()->values()->all();
 
+        $authGuardService = app(\App\Services\AuthGuardService::class);
         $instances = Instance::with(['server', 'whitelists', 'whitelistRoles', 'ignoredFolders'])
             ->where('is_enabled', true)
             ->orderBy('position')
@@ -252,7 +257,8 @@ class ApiController extends Controller
                     true,
                     $panelBypassRoles,
                     $rpc,
-                    true
+                    true,
+                    $authGuardService->getDiscoveryPayload($baseURL, $instance)
                 )
             )->values()->all();
         }
@@ -269,7 +275,8 @@ class ApiController extends Controller
                 $globalIgnored,
                 $azuriomUrl,
                 $panelBypassRoles,
-                $rpc
+                $rpc,
+                $authGuardService->getDiscoveryPayload($baseURL, null)
             ),
         ];
     }
@@ -309,7 +316,8 @@ class ApiController extends Controller
         array $ignored,
         ?string $azuriomUrl = null,
         array $panelBypassRoles = [],
-        ?OptionsRPC $rpc = null
+        ?OptionsRPC $rpc = null,
+        ?array $authGuard = null
     ): array {
         $port = $server ? $server->server_port : 25566;
         $portValue = is_numeric($port) ? (int) $port : $port;
@@ -320,7 +328,7 @@ class ApiController extends Controller
             array_filter($panelBypassRoles)
         )));
 
-        return [
+        $payload = [
             'id' => 1,
             'slug' => 'default',
             'name' => $instanceName,
@@ -363,6 +371,12 @@ class ApiController extends Controller
             'files_url' => $baseURL . '/utils/instances/default/files',
             'mods_url' => $baseURL . '/utils/instances/default/mods',
         ];
+
+        if ($authGuard !== null) {
+            $payload['auth_guard'] = $authGuard;
+        }
+
+        return $payload;
     }
 
     private function resolveBaseUrl(Request $request): string

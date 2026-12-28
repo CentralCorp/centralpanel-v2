@@ -73,6 +73,7 @@ class AdminInstanceController extends Controller
             'maintenance_bypass_roles.*' => 'string|max:100',
             'maintenance_bypass_roles_text' => 'nullable|string|max:1000',
             'maintenance_bypass_users_text' => 'nullable|string|max:2000',
+            'auth_guard_mode' => 'nullable|string|in:inherit,strict,permissive,off',
         ]);
 
         $slug = $validated['slug'];
@@ -113,6 +114,7 @@ class AdminInstanceController extends Controller
                 'maintenance_message' => $validated['maintenance_message'] ?? null,
                 'maintenance_bypass_roles' => $bypassRoles,
                 'maintenance_bypass_users' => $bypassUsers,
+                'auth_guard_mode' => $validated['auth_guard_mode'] ?? 'inherit',
                 'minecraft_version' => !empty($validated['minecraft_version']) ? $validated['minecraft_version'] : '1.20.1',
                 'loader_type' => !empty($validated['loader_type']) ? $validated['loader_type'] : 'forge',
                 'loader_build_version' => $validated['loader_build_version'] ?? null,
@@ -196,6 +198,7 @@ class AdminInstanceController extends Controller
             'maintenance_bypass_roles.*' => 'string|max:100',
             'maintenance_bypass_roles_text' => 'nullable|string|max:1000',
             'maintenance_bypass_users_text' => 'nullable|string|max:2000',
+            'auth_guard_mode' => 'nullable|string|in:inherit,strict,permissive,off',
         ]);
 
         $minRam = array_key_exists('min_ram', $validated) && $validated['min_ram'] !== null ? (int) $validated['min_ram'] : (int) $instance->min_ram;
@@ -273,6 +276,9 @@ class AdminInstanceController extends Controller
             $payload['maintenance_message'] = $validated['maintenance_message'] ?? null;
             $payload['maintenance_bypass_roles'] = $bypassRoles;
             $payload['maintenance_bypass_users'] = $bypassUsers;
+        }
+        if ($request->filled('auth_guard_mode')) {
+            $payload['auth_guard_mode'] = $validated['auth_guard_mode'];
         }
 
         if ($request->has('minecraft_version') && !empty($validated['minecraft_version'])) {

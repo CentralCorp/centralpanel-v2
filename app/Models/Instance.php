@@ -35,6 +35,7 @@ class Instance extends Model
 
     protected $attributes = [
         'embedded_java' => true,
+        'auth_guard_mode' => 'inherit',
     ];
 
     protected $fillable = [
@@ -50,6 +51,7 @@ class Instance extends Model
         'maintenance_message',
         'maintenance_bypass_roles',
         'maintenance_bypass_users',
+        'auth_guard_mode',
         'minecraft_version',
         'loader_type',
         'loader_build_version',
@@ -182,7 +184,8 @@ class Instance extends Model
         bool $azuriomUrlResolved = false,
         ?array $panelBypassRoles = null,
         ?OptionsRPC $rpc = null,
-        bool $rpcResolved = false
+        bool $rpcResolved = false,
+        ?array $authGuard = null
     ): array {
         return $this->toLauncherPayload(
             $baseURL,
@@ -194,7 +197,8 @@ class Instance extends Model
             $azuriomUrlResolved,
             $panelBypassRoles,
             $rpc,
-            $rpcResolved
+            $rpcResolved,
+            $authGuard
         );
     }
 
@@ -208,7 +212,8 @@ class Instance extends Model
         bool $azuriomUrlResolved = false,
         ?array $panelBypassRoles = null,
         ?OptionsRPC $rpc = null,
-        bool $rpcResolved = false
+        bool $rpcResolved = false,
+        ?array $authGuard = null
     ): array {
         $baseURL = rtrim($baseURL, '/');
         $server = $this->relationLoaded('server') ? $this->server : ($this->server_id ? $this->server()->first() : null);
@@ -241,7 +246,7 @@ class Instance extends Model
         $port = $server ? $server->server_port : 25565;
         $portValue = is_numeric($port) ? (int) $port : $port;
 
-        return [
+        $payload = [
             'id' => (int) $this->id,
             'slug' => (string) $this->slug,
             'name' => (string) $this->name,
@@ -284,5 +289,11 @@ class Instance extends Model
             'files_url' => $baseURL . '/utils/instances/' . rawurlencode($this->slug) . '/files',
             'mods_url' => $baseURL . '/utils/instances/' . rawurlencode($this->slug) . '/mods',
         ];
+
+        if ($authGuard !== null) {
+            $payload['auth_guard'] = $authGuard;
+        }
+
+        return $payload;
     }
 }

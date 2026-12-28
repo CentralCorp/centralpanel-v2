@@ -21,3 +21,8 @@ Route::prefix('v1/players')->group(function () {
         ->middleware('player.api:players:points')
         ->name('api.v1.players.points');
 });
+
+// CI webhook for Auth-Guard build manifest synchronization
+Route::post('/v1/auth-guard/manifests', [\App\Http\Controllers\api\AuthGuardApiController::class, 'storeManifest'])
+    ->middleware('throttle:60,1')
+    ->name('api.v1.auth-guard.manifests.store');

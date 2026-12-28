@@ -10,9 +10,16 @@
     $globalBypassUsers = implode(', ', $securityOptions->maintenance_bypass_users ?? []);
 @endphp
 
-<div class="alert alert-info small py-2 mb-3 d-flex align-items-center gap-2">
-    <i class="bi bi-info-circle"></i>
-    <span>{{ __('messages.security.global_only_hint') }}</span>
+<div class="alert alert-info small py-2 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle"></i>
+        <span>{{ __('messages.security.global_only_hint') }}</span>
+    </div>
+    @if(!Auth::user() || Auth::user()->hasPermission('auth_guard.manage'))
+        <a href="{{ route('admin.auth-guard') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-shield-check me-1"></i>{{ __('messages.sidebar.auth_guard') }}
+        </a>
+    @endif
 </div>
 
 <div class="card shadow-sm">

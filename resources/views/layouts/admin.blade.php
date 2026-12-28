@@ -40,7 +40,7 @@
             ['route' => 'admin.ui-builder', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.interface'), 'match' => ['admin.ui-builder*', 'admin.bg*', 'admin.news*'], 'perm' => 'ui_builder.manage'],
         ],
         __('messages.sidebar.group_game') => [
-            ['route' => 'admin.general', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.server_config'), 'match' => ['admin.general*', 'admin.rpc*', 'admin.server*', 'admin.security*'], 'perm' => 'general.manage'],
+            ['route' => 'admin.general', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.server_config'), 'match' => ['admin.general*', 'admin.rpc*', 'admin.server*', 'admin.security*', 'admin.auth-guard*'], 'perm' => 'general.manage'],
             ['route' => 'admin.cdn', 'icon' => 'bi-cloud-check', 'label' => __('messages.sidebar.cdn'), 'match' => ['admin.cdn*'], 'perm' => 'cdn.manage'],
             ['route' => 'admin.players', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'match' => ['admin.players*', 'admin.roles*'], 'perm' => 'players.manage'],
         ],
@@ -207,11 +207,12 @@
                             ['route' => 'admin.bg', 'match' => 'admin.bg*', 'icon' => 'bi-image', 'label' => __('messages.sidebar.background'), 'perm' => 'bg.manage'],
                             ['route' => 'admin.news', 'match' => 'admin.news*', 'icon' => 'bi-newspaper', 'label' => __('messages.sidebar.news'), 'perm' => 'news.manage'],
                         ]],
-                        ['match' => ['admin.general*', 'admin.rpc*', 'admin.server*', 'admin.security*'], 'items' => [
+                        ['match' => ['admin.general*', 'admin.rpc*', 'admin.server*', 'admin.security*', 'admin.auth-guard*'], 'items' => [
                             ['route' => 'admin.general', 'match' => 'admin.general*', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.general'), 'perm' => 'general.manage'],
                             ['route' => 'admin.server', 'match' => 'admin.server*', 'icon' => 'bi-hdd-network', 'label' => __('messages.sidebar.server'), 'perm' => 'server.manage'],
                             ['route' => 'admin.rpc', 'match' => 'admin.rpc*', 'icon' => 'bi-discord', 'label' => __('messages.sidebar.rpc'), 'perm' => 'rpc.manage'],
                             ['route' => 'admin.security', 'match' => 'admin.security*', 'icon' => 'bi-shield-lock', 'label' => __('messages.sidebar.global_maintenance'), 'perm' => 'security.manage'],
+                            ['route' => 'admin.auth-guard', 'match' => 'admin.auth-guard*', 'icon' => 'bi-shield-check', 'label' => __('messages.sidebar.auth_guard'), 'perm' => 'auth_guard.manage'],
                         ]],
                         ['match' => ['admin.players*', 'admin.roles*'], 'items' => [
                             ['route' => 'admin.players', 'match' => 'admin.players*', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'perm' => 'players.manage'],

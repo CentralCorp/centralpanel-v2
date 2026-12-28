@@ -156,6 +156,23 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
         Route::post('/security/update', [AdminSecurityController::class, 'update'])->name('admin.security.update');
     });
 
+    // Auth-Guard (cc-ag-v1)
+    Route::middleware('perm:auth_guard.manage')->prefix('auth-guard')->name('admin.auth-guard')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'index']);
+        Route::post('/settings', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'updateSettings'])->name('.settings');
+        Route::post('/instances/{instance}/mode', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'updateInstanceMode'])->name('.instance-mode');
+        Route::post('/keys/rotate', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'rotateKey'])->name('.keys.rotate');
+        Route::post('/keys/{key}/revoke', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'revokeKey'])->name('.keys.revoke');
+        Route::post('/tokens', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'storeToken'])->name('.tokens.store');
+        Route::post('/tokens/{token}/revoke', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'revokeToken'])->name('.tokens.revoke');
+        Route::post('/manifests', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'storeManifest'])->name('.manifests.store');
+        Route::post('/manifests/sync', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'syncManifest'])->name('.manifests.sync');
+        Route::post('/manifests/{manifest}/toggle', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'toggleManifest'])->name('.manifests.toggle');
+        Route::delete('/manifests/{manifest}', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'destroyManifest'])->name('.manifests.destroy');
+        Route::post('/tickets/revoke', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'revokeTicket'])->name('.tickets.revoke');
+        Route::post('/events/prune', [\App\Http\Controllers\Admin\AdminAuthGuardController::class, 'pruneEvents'])->name('.events.prune');
+    });
+
     // Servers
     Route::middleware('perm:server.manage')->group(function () {
         Route::get('/server', [AdminServerController::class, 'show'])->name('admin.server');
@@ -268,6 +285,11 @@ Route::prefix('utils')->group(function () {
             'filename' => 'pkg-[a-zA-Z0-9_-]+\.zip',
         ]);
     Route::post('/auth/microsoft/sync', [MicrosoftAuthController::class, 'sync'])->middleware('throttle:30,1');
+    Route::prefix('auth-guard')->group(function () {
+        Route::get('/jwks', [\App\Http\Controllers\api\AuthGuardApiController::class, 'jwks']);
+        Route::post('/ticket', [\App\Http\Controllers\api\AuthGuardApiController::class, 'issueTicket'])->middleware('throttle:60,1');
+        Route::post('/verify', [\App\Http\Controllers\api\AuthGuardApiController::class, 'verifyTicket'])->middleware('throttle:300,1');
+    });
     Route::post('/logs', [\App\Http\Controllers\api\PlayerLogController::class, 'store'])->middleware('throttle:10,1');
 });
 

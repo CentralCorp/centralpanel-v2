@@ -15,12 +15,14 @@ class PlayerApiToken extends Model
     public const ABILITY_UNBAN = 'players:unban';
     public const ABILITY_ROLE = 'players:role';
     public const ABILITY_POINTS = 'players:points';
+    public const ABILITY_AUTH_GUARD_MANIFESTS = 'auth_guard:manifests';
 
     public const ALL_ABILITIES = [
         self::ABILITY_BAN,
         self::ABILITY_UNBAN,
         self::ABILITY_ROLE,
         self::ABILITY_POINTS,
+        self::ABILITY_AUTH_GUARD_MANIFESTS,
     ];
 
     protected $table = 'player_api_tokens';

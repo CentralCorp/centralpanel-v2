@@ -41,6 +41,7 @@ class AdminSecurityController extends Controller
                 'instance_bypass_roles.*' => 'string|max:100',
                 'instance_bypass_roles_text' => 'nullable|string|max:1000',
                 'instance_bypass_users_text' => 'nullable|string|max:2000',
+                'auth_guard_mode' => 'nullable|string|in:inherit,strict,permissive,off',
             ]);
 
             $activeInstance = ActiveInstance::current();
@@ -50,12 +51,18 @@ class AdminSecurityController extends Controller
             );
             $bypassUsers = $this->parseDelimited($validated['instance_bypass_users_text'] ?? '');
 
-            $activeInstance->update([
+            $updateData = [
                 'maintenance' => $request->boolean('instance_maintenance'),
                 'maintenance_message' => $validated['instance_maintenance_message'] ?? null,
                 'maintenance_bypass_roles' => $bypassRoles,
                 'maintenance_bypass_users' => $bypassUsers,
-            ]);
+            ];
+
+            if (!empty($validated['auth_guard_mode'])) {
+                $updateData['auth_guard_mode'] = $validated['auth_guard_mode'];
+            }
+
+            $activeInstance->update($updateData);
 
             LauncherCache::flushMetadata();
 

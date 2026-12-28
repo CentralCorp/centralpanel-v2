@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'utils/auth/microsoft/*',
+            'utils/auth-guard/*',
             'utils/logs',
         ]);
 
