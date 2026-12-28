@@ -77,9 +77,13 @@
         settings_ram_tab: 'terminal',
         settings_launch_tab: 'play',
         settings_mods_tab: 'layers',
-        settings_skin_tab: 'sparkles',
+        settings_skin_tab: 'tshirt',
+        settings_lang_tab: 'globe',
         settings_save_tab: 'save',
         settings_add_account_btn: 'user',
+        settings_launch_close: 'minus',
+        settings_launch_close_all: 'x-circle',
+        settings_launch_open: 'restore',
     };
 
     const SYSTEM_BUTTON_IDS = new Set([
@@ -91,6 +95,7 @@
         'login_microsoft_section',
         'login_forgot_link',
         'login_register_link',
+        'login_cancel_btn',
         'settings_accounts_tab',
         'settings_ram_tab',
         'settings_launch_tab',
@@ -99,6 +104,9 @@
         'settings_lang_tab',
         'settings_save_tab',
         'settings_add_account_btn',
+        'settings_launch_close',
+        'settings_launch_close_all',
+        'settings_launch_open',
         'settings_lang_selector',
         'settings_lang_panel',
     ]);
@@ -108,6 +116,7 @@
         'player_avatar',
         'player_role',
         'player_money',
+        'login_card',
         'login_azuriom_form',
         'settings_sidebar',
         'settings_accounts_panel',
@@ -173,6 +182,10 @@
         folder: { els: [['path', { d: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z' }]] },
         refresh: { els: [['polyline', { points: '23 4 23 10 17 10' }], ['polyline', { points: '1 20 1 14 7 14' }], ['path', { d: 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' }]] },
         save: { els: [['path', { d: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z' }], ['polyline', { points: '17 21 17 13 7 13 7 21' }], ['polyline', { points: '7 3 7 8 15 8' }]] },
+        tshirt: { els: [['path', { d: 'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z' }]] },
+        minus: { els: [['rect', { x: 4, y: 15, width: 16, height: 3, rx: 1.5, fill: 'currentColor', stroke: 'none' }]] },
+        'x-circle': { els: [['circle', { cx: 12, cy: 12, r: 9.5 }], ['line', { x1: 15, y1: 9, x2: 9, y2: 15 }], ['line', { x1: 9, y1: 9, x2: 15, y2: 15 }]] },
+        restore: { els: [['rect', { x: 4, y: 8, width: 12, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2' }]] },
     };
 
     function systemLabel(item) {
@@ -634,6 +647,12 @@
         settings_mods_info: () => lStr('mods_detailed_info'),
         settings_skin_title: () => `${lStr('skin_of')} Riptiaz`,
         settings_lang_title: () => lStr('language'),
+        login_username_field: () => lStr('username'),
+        login_password_field: () => lStr('password'),
+        login_auth_divider: () => lStr('or_divider'),
+        settings_launch_close: () => lStr('close_launcher'),
+        settings_launch_close_all: () => lStr('close_all'),
+        settings_launch_open: () => lStr('open_launcher'),
     };
 
     const SETTINGS_CATEGORIES = ['accounts', 'ram', 'launch', 'mods', 'skin', 'lang'];
@@ -647,6 +666,9 @@
         settings_ram_panel: 'ram',
         settings_launch_title: 'launch',
         settings_launch_options: 'launch',
+        settings_launch_close: 'launch',
+        settings_launch_close_all: 'launch',
+        settings_launch_open: 'launch',
         settings_launch_panel: 'launch',
         settings_mods_title: 'mods',
         settings_mods_info: 'mods',
@@ -726,7 +748,8 @@
         if (!item) return false;
         if (state.activePageId === 'login' && item.type === 'system') {
             const m = state.previewAuthMode || 'azuriom';
-            if ((item.id === 'login_azuriom_form' || item.id === 'login_button') && m === 'microsoft') return false;
+            if ((item.id === 'login_azuriom_form' || item.id === 'login_username_field' || item.id === 'login_password_field' || item.id === 'login_button') && m === 'microsoft') return false;
+            if (item.id === 'login_auth_divider' && m !== 'both') return false;
             if (item.id === 'login_microsoft_section' && m === 'azuriom') return false;
             // login_forgot_link and login_register_link ALWAYS visible in ALL auth modes!
         }
@@ -2442,7 +2465,10 @@
             node.style.top = `${rect.y}%`;
             node.style.width = `${rect.w}%`;
             node.style.height = `${rect.h}%`;
-            node.style.zIndex = String(item.type === 'backdrop' ? Math.min(Number(item.layout?.z || 2), 4) : (item.layout?.z || 5));
+            let hitboxZ = item.type === 'backdrop' ? Math.min(Number(item.layout?.z || 2), 4) : (item.layout?.z || 5);
+            if (item.id === 'login_card') hitboxZ = 1;
+            else if (item.id === 'login_azuriom_form' || item.id === 'settings_launch_options' || String(item.id || '').endsWith('_panel')) hitboxZ = Math.min(hitboxZ, 3);
+            node.style.zIndex = String(hitboxZ);
             const radiusPx = s.radius !== null && s.radius !== undefined ? s.radius : (theme.border_radius ?? 12);
             node.style.borderRadius = `${Math.round(radiusPx * scale)}px`;
             if (!useLiveIframe) {
@@ -3064,6 +3090,17 @@
                     oninput: (e) => { setLocText(item, 'text', 'text_i18n', e.target.value); renderCanvas(); },
                 })));
             }
+        }
+
+        // Placeholder input for granular login text fields
+        if (item.id === 'login_username_field' || item.id === 'login_password_field') {
+            rightBody.appendChild(field(`${tr('labels.placeholder_text')}${langSuffix}`, el('input', {
+                type: 'text',
+                className: 'form-control form-control-sm',
+                value: getLocText(c, 'placeholder', 'placeholder_i18n'),
+                placeholder: tr('labels.placeholder_hint'),
+                oninput: (e) => { setLocText(c, 'placeholder', 'placeholder_i18n', e.target.value); renderCanvas(); },
+            })));
         }
 
         // Hover Tooltip input available for ALL elements (except pure backdrop)!

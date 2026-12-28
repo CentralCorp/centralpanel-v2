@@ -95,6 +95,10 @@ class LauncherLayout
         'folder',
         'refresh',
         'save',
+        'tshirt',
+        'minus',
+        'x-circle',
+        'restore',
     ];
 
     /** @var array<int, string> */
@@ -343,13 +347,18 @@ class LauncherLayout
     private static function defaultLoginElements(): array
     {
         return [
-            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 36.7, 10.5, 26.6, 15.5, 10, 0, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 27.0, 26.6, 22.0, 10, 1, 'left')),
-            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 50.5, 26.6, 6.8, 12, 2, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
-            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 61.5, 26.6, 6.8, 10, 3, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
-            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 70.2, 26.6, 3.4, 12, 4, 'center')),
-            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 73.8, 26.6, 3.4, 12, 5, 'center')),
-            self::systemElement('login_cancel_btn', 'Bouton Annuler', true, false, '', self::makeLayout('default', 42.5, 78.8, 15.0, 4.4, 12, 6, 'center')),
+            self::systemElement('login_card', 'Carte de connexion (fond)', true, false, '', self::makeLayout('default', 33.6, 12.5, 32.8, 79.5, 2, 0, 'center')),
+            self::systemElement('login_header', 'En-tête de connexion', true, true, '', self::makeLayout('default', 36.7, 15.0, 26.6, 12.0, 10, 1, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
+            self::systemElement('login_info', 'Message / Statut connexion', true, true, '', self::makeLayout('default', 36.7, 27.5, 26.6, 4.0, 10, 2, 'center')),
+            self::systemElement('login_azuriom_form', 'Formulaire Azuriom', true, false, '', self::makeLayout('default', 36.7, 32.0, 26.6, 26.0, 8, 3, 'left')),
+            self::systemElement('login_username_field', 'Champ Identifiant', true, false, '', self::makeLayout('default', 36.7, 32.0, 26.6, 9.0, 11, 4, 'left')),
+            self::systemElement('login_password_field', 'Champ Mot de passe', true, false, '', self::makeLayout('default', 36.7, 42.0, 26.6, 9.0, 11, 5, 'left')),
+            self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 52.0, 26.6, 6.2, 12, 6, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
+            self::systemElement('login_auth_divider', 'Séparateur OU', true, true, '', self::makeLayout('default', 36.7, 59.5, 26.6, 3.0, 10, 7, 'center')),
+            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 63.5, 26.6, 6.2, 10, 8, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 71.2, 26.6, 3.4, 12, 9, 'center')),
+            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 74.8, 26.6, 3.4, 12, 10, 'center')),
+            self::systemElement('login_cancel_btn', 'Bouton Annuler', true, false, '', self::makeLayout('default', 42.5, 79.8, 15.0, 4.4, 12, 11, 'center')),
         ];
     }
 
@@ -364,7 +373,7 @@ class LauncherLayout
             self::systemElement('settings_ram_tab', 'Onglet RAM', true, true, '', self::makeLayout('default', 0.9, 20.3, 10.7, 6.1, 10, 2, 'left'), ['icon' => 'terminal', 'icon_mode' => 'both']),
             self::systemElement('settings_launch_tab', 'Onglet Lancement', true, true, '', self::makeLayout('default', 0.9, 28.1, 10.7, 6.1, 10, 3, 'left'), ['icon' => 'play', 'icon_mode' => 'both']),
             self::systemElement('settings_mods_tab', 'Onglet Mods', true, true, '', self::makeLayout('default', 0.9, 35.9, 10.7, 6.1, 10, 4, 'left'), ['icon' => 'layers', 'icon_mode' => 'both']),
-            self::systemElement('settings_skin_tab', 'Onglet Skin', true, true, '', self::makeLayout('default', 0.9, 43.7, 10.7, 6.1, 10, 5, 'left'), ['icon' => 'sparkles', 'icon_mode' => 'both']),
+            self::systemElement('settings_skin_tab', 'Onglet Skin', true, true, '', self::makeLayout('default', 0.9, 43.7, 10.7, 6.1, 10, 5, 'left'), ['icon' => 'tshirt', 'icon_mode' => 'both']),
             self::systemElement('settings_lang_tab', 'Onglet Langue', true, false, '', self::makeLayout('default', 0.9, 51.5, 10.7, 6.1, 10, 6, 'left'), ['icon' => 'globe', 'icon_mode' => 'both']),
             self::systemElement('settings_save_tab', 'Bouton Enregistrer', true, false, '', self::makeLayout('default', 0.9, 91.1, 10.7, 6.1, 12, 7, 'center'), ['icon' => 'save', 'icon_mode' => 'both']),
 
@@ -378,23 +387,26 @@ class LauncherLayout
             self::systemElement('settings_ram_panel', 'Zone RAM', true, true, '', self::makeLayout('default', 32.8, 15.6, 46.9, 61.5, 4, 14, 'center')),
 
             self::systemElement('settings_launch_title', 'Titre Lancement', true, true, '', self::makeLayout('default', 32.8, 12.5, 46.9, 5.0, 6, 15, 'center')),
-            self::systemElement('settings_launch_options', 'Options de lancement', true, true, '', self::makeLayout('default', 32.8, 20.5, 46.9, 21.0, 6, 16, 'center')),
-            self::systemElement('settings_launch_panel', 'Zone Lancement', true, true, '', self::makeLayout('default', 32.8, 10.5, 46.9, 34.0, 4, 17, 'center')),
+            self::systemElement('settings_launch_options', 'Options de lancement', true, true, '', self::makeLayout('default', 32.8, 20.5, 46.9, 21.0, 5, 16, 'center')),
+            self::systemElement('settings_launch_close', 'Option Fermer au lancement', true, true, '', self::makeLayout('default', 39.8, 22.0, 8.6, 15.3, 8, 17, 'center'), ['icon' => 'minus', 'icon_mode' => 'icon']),
+            self::systemElement('settings_launch_close_all', 'Option Tout fermer', true, true, '', self::makeLayout('default', 50.8, 22.0, 8.6, 15.3, 8, 18, 'center'), ['icon' => 'x-circle', 'icon_mode' => 'icon']),
+            self::systemElement('settings_launch_open', 'Option Garder ouvert', true, true, '', self::makeLayout('default', 61.8, 22.0, 8.6, 15.3, 8, 19, 'center'), ['icon' => 'restore', 'icon_mode' => 'icon']),
+            self::systemElement('settings_launch_panel', 'Zone Lancement', true, true, '', self::makeLayout('default', 32.8, 10.5, 46.9, 34.0, 4, 20, 'center')),
 
-            self::systemElement('settings_mods_title', 'Titre Mods', true, true, '', self::makeLayout('default', 28.9, 10.5, 54.7, 5.0, 6, 18, 'center')),
-            self::systemElement('settings_mods_info', 'Texte info Mods', true, true, '', self::makeLayout('default', 28.9, 18.5, 54.7, 22.0, 6, 19, 'left')),
-            self::systemElement('settings_mods_list', 'Liste des mods optionnels', true, true, '', self::makeLayout('default', 28.9, 43.0, 54.7, 36.0, 6, 20, 'left')),
-            self::systemElement('settings_mods_panel', 'Zone Mods', true, true, '', self::makeLayout('default', 28.9, 16.5, 54.7, 65.5, 4, 21, 'left')),
+            self::systemElement('settings_mods_title', 'Titre Mods', true, true, '', self::makeLayout('default', 28.9, 10.5, 54.7, 5.0, 6, 21, 'center')),
+            self::systemElement('settings_mods_info', 'Texte info Mods', true, true, '', self::makeLayout('default', 28.9, 18.5, 54.7, 22.0, 6, 22, 'left')),
+            self::systemElement('settings_mods_list', 'Liste des mods optionnels', true, true, '', self::makeLayout('default', 28.9, 43.0, 54.7, 36.0, 6, 23, 'left')),
+            self::systemElement('settings_mods_panel', 'Zone Mods', true, true, '', self::makeLayout('default', 28.9, 16.5, 54.7, 65.5, 4, 24, 'left')),
 
-            self::systemElement('settings_skin_title', 'Titre Skin', true, true, '', self::makeLayout('default', 28.9, 10.0, 54.7, 5.0, 6, 22, 'center')),
-            self::systemElement('settings_skin_viewer', 'Aperçu 3D Skin & Modèle', true, true, '', self::makeLayout('default', 34.2, 18.5, 25.0, 45.0, 6, 23, 'center')),
-            self::systemElement('settings_skin_dropzone', 'Zone import Skin PNG', true, true, '', self::makeLayout('default', 61.2, 22.0, 17.2, 28.0, 6, 24, 'center')),
-            self::systemElement('settings_capes_section', 'Capes officielles', true, true, '', self::makeLayout('default', 30.5, 68.5, 51.5, 16.5, 6, 25, 'center')),
-            self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 28.9, 8.0, 54.7, 80.0, 4, 26, 'center')),
+            self::systemElement('settings_skin_title', 'Titre Skin', true, true, '', self::makeLayout('default', 28.9, 10.0, 54.7, 5.0, 6, 25, 'center')),
+            self::systemElement('settings_skin_viewer', 'Aperçu 3D Skin & Modèle', true, true, '', self::makeLayout('default', 34.2, 18.5, 25.0, 45.0, 6, 26, 'center')),
+            self::systemElement('settings_skin_dropzone', 'Zone import Skin PNG', true, true, '', self::makeLayout('default', 61.2, 22.0, 17.2, 28.0, 6, 27, 'center')),
+            self::systemElement('settings_capes_section', 'Capes officielles', true, true, '', self::makeLayout('default', 30.5, 68.5, 51.5, 16.5, 6, 28, 'center')),
+            self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 28.9, 8.0, 54.7, 80.0, 4, 29, 'center')),
 
-            self::systemElement('settings_lang_title', 'Titre Langue', true, true, '', self::makeLayout('default', 37.5, 14.5, 37.5, 5.0, 6, 27, 'center')),
-            self::systemElement('settings_lang_selector', 'Sélecteur de langue', true, false, '', self::makeLayout('default', 37.5, 22.5, 37.5, 21.0, 6, 28, 'center'), ['icon' => 'globe', 'icon_mode' => 'both']),
-            self::systemElement('settings_lang_panel', 'Zone Langue', true, false, '', self::makeLayout('default', 37.5, 12.5, 37.5, 34.0, 4, 29, 'center')),
+            self::systemElement('settings_lang_title', 'Titre Langue', true, true, '', self::makeLayout('default', 37.5, 14.5, 37.5, 5.0, 6, 30, 'center')),
+            self::systemElement('settings_lang_selector', 'Sélecteur de langue', true, false, '', self::makeLayout('default', 37.5, 22.5, 37.5, 21.0, 6, 31, 'center'), ['icon' => 'globe', 'icon_mode' => 'both']),
+            self::systemElement('settings_lang_panel', 'Zone Langue', true, false, '', self::makeLayout('default', 37.5, 12.5, 37.5, 34.0, 4, 32, 'center')),
         ];
     }
 
@@ -1052,6 +1064,8 @@ class LauncherLayout
             'icon_mode' => $iconMode,
             'tooltip' => $tooltip,
             'tooltip_i18n' => self::normalizeI18nMap($input['tooltip_i18n'] ?? null, 200),
+            'placeholder' => self::sanitizePlainText($input['placeholder'] ?? '', 120),
+            'placeholder_i18n' => self::normalizeI18nMap($input['placeholder_i18n'] ?? null, 120),
             'scroll' => $scroll,
             'scroll_speed' => $scrollSpeed,
             'menu_dir' => $menuDir,

@@ -59,6 +59,8 @@ return [
         'layer_name' => 'Nom du calque',
         'tooltip_text' => 'Texte au survol (info-bulle)',
         'tooltip_placeholder' => 'Texte affiché au survol de la souris',
+        'placeholder_text' => 'Texte d\'indice (placeholder)',
+        'placeholder_hint' => 'Texte indicatif à l\'intérieur du champ',
         'visible_in_launcher' => 'Visible dans le launcher',
         'position_mode' => 'Mode de position',
         'mode_auto' => 'Automatique (barre / grille)',
@@ -368,6 +370,14 @@ return [
         'settings_lang_title' => 'Titre Langue',
         'settings_lang_selector' => 'Sélecteur de langue',
         'settings_lang_panel' => 'Zone Langue',
+        'login_card' => 'Carte de connexion (fond)',
+        'login_info' => 'Message / Statut connexion',
+        'login_username_field' => 'Champ Identifiant',
+        'login_password_field' => 'Champ Mot de passe',
+        'login_auth_divider' => 'Séparateur OU',
+        'settings_launch_close' => 'Option Fermer au lancement',
+        'settings_launch_close_all' => 'Option Tout fermer',
+        'settings_launch_open' => 'Option Garder ouvert',
 
     ],
     'icons' => [
@@ -415,5 +425,9 @@ return [
         'folder' => 'Dossier',
         'refresh' => 'Actualiser',
         'save' => 'Enregistrer',
+        'tshirt' => 'Skin (T-shirt)',
+        'minus' => 'Réduire / Fermer',
+        'x-circle' => 'Fermer (X)',
+        'restore' => 'Garder ouvert',
     ],
 ];

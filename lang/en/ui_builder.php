@@ -59,6 +59,8 @@ return [
         'layer_name' => 'Layer name',
         'tooltip_text' => 'Hover text (tooltip)',
         'tooltip_placeholder' => 'Text shown when hovering',
+        'placeholder_text' => 'Field placeholder text',
+        'placeholder_hint' => 'Hint text shown inside the input',
         'visible_in_launcher' => 'Visible in launcher',
         'position_mode' => 'Position mode',
         'mode_auto' => 'Automatic (bar / grid)',
@@ -368,6 +370,14 @@ return [
         'settings_lang_title' => 'Language title',
         'settings_lang_selector' => 'Language selector',
         'settings_lang_panel' => 'Language zone',
+        'login_card' => 'Login card (backdrop)',
+        'login_info' => 'Login status / message',
+        'login_username_field' => 'Username field',
+        'login_password_field' => 'Password field',
+        'login_auth_divider' => 'OR divider',
+        'settings_launch_close' => 'Close launcher option',
+        'settings_launch_close_all' => 'Close all option',
+        'settings_launch_open' => 'Keep open option',
 
     ],
     'icons' => [
@@ -415,5 +425,9 @@ return [
         'folder' => 'Folder',
         'refresh' => 'Refresh',
         'save' => 'Save',
+        'tshirt' => 'Skin (T-shirt)',
+        'minus' => 'Minimize / Close',
+        'x-circle' => 'Close (X)',
+        'restore' => 'Keep open',
     ],
 ];

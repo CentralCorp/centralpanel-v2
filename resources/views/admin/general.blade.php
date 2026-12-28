@@ -19,8 +19,6 @@
                             ['id' => 'file_verification', 'label' => __('messages.general.file_verification')],
                             ['id' => 'embedded_java', 'label' => __('messages.general.embedded_java')],
                             $showAzuriomOptions ? ['id' => 'email_verified', 'label' => __('messages.general.email_verified')] : null,
-                            ['id' => 'role_display', 'label' => __('messages.general.role_display')],
-                            ['id' => 'money_display', 'label' => __('messages.general.money_display')],
                         ]));
                     @endphp
 
