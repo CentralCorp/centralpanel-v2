@@ -468,6 +468,7 @@ return array (
     'settings_logs_tab' => 'Pestaña Registros',
     'settings_logs_panel' => 'Zona Registros',
     'settings_logs_title' => 'Título Registros',
+    'settings_logs_info' => 'Texto info Registros',
     'settings_logs_viewer' => 'Visor de registros anonimizados',
     'settings_logs_refresh_btn' => 'Botón Actualizar registros',
     'settings_logs_send_btn' => 'Botón Enviar registros',

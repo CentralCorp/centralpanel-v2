@@ -468,6 +468,7 @@ return array (
     'settings_logs_tab' => 'Logs Tab',
     'settings_logs_panel' => 'Logs Area',
     'settings_logs_title' => 'Logs Title',
+    'settings_logs_info' => 'Logs info text',
     'settings_logs_viewer' => 'Anonymized Logs Viewer',
     'settings_logs_refresh_btn' => 'Refresh Logs Button',
     'settings_logs_send_btn' => 'Send Logs Button',

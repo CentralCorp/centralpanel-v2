@@ -7,7 +7,7 @@
  */
 'use strict';
 
-import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=56080e1ce141';
+import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=544d5eac87ef';
 
 const SUPPORTED_LANGS = ['fr', 'en', 'es', 'de', 'ru'];
 
@@ -76,6 +76,7 @@ const SELECTOR_MAPS = {
         settings_lang_selector: '#lang-selector-card',
         settings_lang_panel: { selector: '.panel.settings .tabs-settings-content', index: 5 },
         settings_logs_title: '#logs-title',
+        settings_logs_info: '#logs-info',
         settings_logs_viewer: '#logs-viewer',
         settings_logs_refresh_btn: '#logs-refresh-btn',
         settings_logs_send_btn: '#logs-send-btn',
@@ -121,6 +122,7 @@ const SETTINGS_CAT_MAP = {
     settings_lang_selector: 'lang',
     settings_lang_panel: 'lang',
     settings_logs_title: 'logs',
+    settings_logs_info: 'logs',
     settings_logs_viewer: 'logs',
     settings_logs_refresh_btn: 'logs',
     settings_logs_send_btn: 'logs',
@@ -197,7 +199,7 @@ async function loadTranslations(lang, layout) {
     const fileLang = SUPPORTED_LANGS.includes(short) ? short : 'en';
     if (!translationCache.has(fileLang)) {
         try {
-            const res = await fetch(`./assets/translations/${fileLang}.json?v=56080e1ce141`);
+            const res = await fetch(`./assets/translations/${fileLang}.json?v=544d5eac87ef`);
             translationCache.set(fileLang, res.ok ? await res.json() : {});
         } catch {
             translationCache.set(fileLang, {});
@@ -886,9 +888,9 @@ function patchElementRect({ id, layout }) {
 async function mount() {
     if (mounted) return;
     const [homeHtml, loginHtml, settingsHtml] = await Promise.all([
-        fetch('./panels/home.html?v=56080e1ce141').then((r) => r.text()),
-        fetch('./panels/login.html?v=56080e1ce141').then((r) => r.text()),
-        fetch('./panels/settings.html?v=56080e1ce141').then((r) => r.text()),
+        fetch('./panels/home.html?v=544d5eac87ef').then((r) => r.text()),
+        fetch('./panels/login.html?v=544d5eac87ef').then((r) => r.text()),
+        fetch('./panels/settings.html?v=544d5eac87ef').then((r) => r.text()),
     ]);
     originalTemplates = { home: homeHtml, login: loginHtml, settings: settingsHtml };
     mounted = true;

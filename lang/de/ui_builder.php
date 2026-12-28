@@ -468,6 +468,7 @@ return array (
     'settings_logs_tab' => 'Tab Logs',
     'settings_logs_panel' => 'Bereich Logs',
     'settings_logs_title' => 'Titel Logs',
+    'settings_logs_info' => 'Logs-Infotext',
     'settings_logs_viewer' => 'Anonymisierter Log-Viewer',
     'settings_logs_refresh_btn' => 'Schaltfläche Logs aktualisieren',
     'settings_logs_send_btn' => 'Schaltfläche Logs senden',

@@ -5,7 +5,7 @@
  */
 'use strict';
 
-import { LUCIDE_ICONS } from './lucide-icons.js?v=56080e1ce141';
+import { LUCIDE_ICONS } from './lucide-icons.js?v=544d5eac87ef';
 
 const FONT_STACKS = {
     Poppins: "'Poppins', system-ui, sans-serif",
@@ -303,6 +303,7 @@ const SETTINGS_SELECTOR_MAP = {
     settings_lang_selector: '#lang-selector-card',
     settings_lang_panel: { selector: '.panel.settings .tabs-settings-content', index: 5 },
     settings_logs_title: '#logs-title',
+    settings_logs_info: '#logs-info',
     settings_logs_viewer: '#logs-viewer',
     settings_logs_refresh_btn: '#logs-refresh-btn',
     settings_logs_send_btn: '#logs-send-btn',
@@ -1802,8 +1803,9 @@ function applySystemButtonCustomization(target, item) {
             target.classList.add('cc-has-custom-content');
             populateButtonNode(target, item, fallback, false);
         }
-    } else if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info') {
+    } else if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'settings_logs_info') {
         if (locText) {
+            target.classList.add('cc-has-custom-content');
             appendSafeRichText(target, locText);
         }
     } else if (

@@ -468,6 +468,7 @@ return array (
     'settings_logs_tab' => 'Вкладка Логи',
     'settings_logs_panel' => 'Область Логов',
     'settings_logs_title' => 'Заголовок Логов',
+    'settings_logs_info' => 'Текст информации логов',
     'settings_logs_viewer' => 'Просмотр анонимизированных логов',
     'settings_logs_refresh_btn' => 'Кнопка Обновить логи',
     'settings_logs_send_btn' => 'Кнопка Отправить логи',

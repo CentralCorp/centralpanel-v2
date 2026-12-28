@@ -866,6 +866,7 @@
         settings_lang_title: () => lStr('language'),
         settings_lang_selector: () => lStr('language_desc'),
         settings_logs_title: () => lStr('logs_title'),
+        settings_logs_info: () => lStr('logs_info'),
         settings_logs_refresh_btn: () => lStr('logs_refresh'),
         settings_logs_send_btn: () => lStr('logs_send'),
         login_username_field: () => lStr('username'),
@@ -904,6 +905,7 @@
         settings_lang_selector: 'lang',
         settings_lang_panel: 'lang',
         settings_logs_title: 'logs',
+        settings_logs_info: 'logs',
         settings_logs_viewer: 'logs',
         settings_logs_refresh_btn: 'logs',
         settings_logs_send_btn: 'logs',
@@ -2573,7 +2575,7 @@
             box.appendChild(mkAccountCard('Riptiaz', 'Azuriom', 'bc3f5da2-2869-4c8f-a18e-6b25f7361655', true));
             return box;
         }
-        if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info') {
+        if (item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'settings_logs_info') {
             box.style.background = s.bg || 'transparent';
             box.style.color = s.color || 'rgba(255,255,255,0.78)';
             box.style.fontSize = `${Math.max(8, Math.round((s.font_size || 13) * scale))}px`;
@@ -4090,7 +4092,7 @@
         const hideTextInput = item.id === '__page_header__' || item.type === 'divider' || item.type === 'image' || item.type === 'video' || item.type === 'backdrop' || NO_TEXT_INPUT_IDS.has(item.id);
         const langSuffix = state.editLang ? ` [${state.editLang.toUpperCase()}]` : '';
         if (!hideTextInput) {
-            const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'login_microsoft_desc' || item.type === 'text';
+            const useRichEditor = item.id === 'settings_ram_info' || item.id === 'settings_mods_info' || item.id === 'settings_logs_info' || item.id === 'login_microsoft_desc' || item.type === 'text';
             const defPlaceholder = DEFAULT_SYSTEM_MOCK_TEXT[item.id] ? `${tr('labels.default_prefix')}: ${DEFAULT_SYSTEM_MOCK_TEXT[item.id]()}` : tr('labels.display_text_placeholder');
             let elTextHist = false;
             const recElTextHist = () => { if (!elTextHist) { pushHistory(); elTextHist = true; } };

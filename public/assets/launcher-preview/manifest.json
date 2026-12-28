@@ -1,13 +1,13 @@
 {
-  "version": "56080e1ce141",
+  "version": "544d5eac87ef",
   "files": {
     "index.html": "f178ef827d2faba9b3b2aeb4b3472365247f1f8a69f19dd7b9cedd2989b44825",
-    "preview-runtime.js": "161b01a6eff6e937ec99c0fc2903c847ca59392137dc53266bdad24d739d5754",
+    "preview-runtime.js": "6e11fe88176d7eb6f2e68c597a1608e6cabfc9ee190bbed2faf867eddff9a0a7",
     "panels/home.html": "fff27c2a848b9d30b84c57094feb6f896338cd545eea41e11800d835c2e9c6e3",
     "panels/login.html": "73e1afd7a7fb73789ad1bc5fa16a4fdd034a71624b31b46850ae9b3a5655df49",
     "panels/settings.html": "13f44a13fcf64fd25b6a7463f49e98c046c669c51338aaf68e8e797281293e5a",
     "assets/js/utils/lucide-icons.js": "7867e023efc20e754651cce45d4b3f28adef2aa246940adf55b7f050ed4c0639",
-    "assets/js/utils/ui-layout.js": "4e37042b2c21f5ba65cdbf87e384aebec69b742c4ec3f7b9a0a5480a204f144f",
+    "assets/js/utils/ui-layout.js": "a9e64cbf3013c114418a6007b0c6417fa4f3489bc51202c241ed281f3c912819",
     "assets/css/font.css": "c793c5d4ef4aa52bfb985ce0f64312a19e655f939c040bbbcbddc3cb2aa9935a",
     "assets/css/icons-fa.css": "76657d5b6c9527c91a4d0add29f46b3791a06070200d1b14626a186e61bad961",
     "assets/css/launcher.css": "f77daa43610aa4e15d23a4937528dc7161e308d0b2dafd1e52d2997480006f95",

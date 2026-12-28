@@ -468,6 +468,7 @@ return array (
     'settings_logs_tab' => 'Onglet Logs',
     'settings_logs_panel' => 'Zone Logs',
     'settings_logs_title' => 'Titre Logs',
+    'settings_logs_info' => 'Texte info Logs',
     'settings_logs_viewer' => 'Visionneuse Logs anonymisés',
     'settings_logs_refresh_btn' => 'Bouton Actualiser Logs',
     'settings_logs_send_btn' => 'Bouton Envoyer Logs',

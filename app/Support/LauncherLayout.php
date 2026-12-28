@@ -641,6 +641,7 @@ class LauncherLayout
             self::systemElement('settings_lang_panel', 'Zone Langue', true, false, '', self::makeLayout('default', 37.5, 12.5, 37.5, 34.0, 4, 32, 'center')),
             self::systemElement('settings_logs_tab', 'Onglet Logs', true, true, '', self::makeLayout('default', 0.9, 59.3, 10.7, 6.1, 10, 7, 'left', 'settings_sidebar'), ['icon' => 'file-text', 'icon_mode' => 'both']),
             self::systemElement('settings_logs_title', 'Titre Logs', true, true, '', self::makeLayout('default', 28.9, 9.7, 54.7, 5.0, 6, 33, 'center')),
+            self::systemElement('settings_logs_info', 'Texte info Logs', true, true, '', self::makeLayout('default', 28.9, 14.5, 54.7, 3.0, 6, 39, 'center')),
             self::systemElement('settings_logs_viewer', 'Visionneuse Logs anonymisés', true, true, '', self::makeLayout('default', 28.9, 17.5, 54.7, 47.0, 6, 34, 'left')),
             self::systemElement('settings_logs_refresh_btn', 'Bouton Actualiser Logs', true, true, '', self::makeLayout('default', 41.0, 67.5, 14.5, 6.5, 8, 35, 'center'), ['icon' => 'refresh', 'icon_mode' => 'both']),
             self::systemElement('settings_logs_send_btn', 'Bouton Envoyer Logs', true, true, '', self::makeLayout('default', 57.0, 67.5, 16.0, 6.5, 8, 36, 'center'), ['icon' => 'send', 'icon_mode' => 'both']),
@@ -1075,7 +1076,7 @@ class LauncherLayout
                 $def = $protectedMap[$id];
                 $seenIds[$id] = true;
                 $visible = $def['hideable'] ? (bool) ($raw['visible'] ?? true) : true;
-                $isMultiline = in_array($def['id'], ['settings_ram_info', 'settings_mods_info', 'login_microsoft_desc'], true);
+                $isMultiline = in_array($def['id'], ['settings_ram_info', 'settings_mods_info', 'settings_logs_info', 'login_microsoft_desc'], true);
                 $textLimit = $isMultiline ? self::MAX_TEXT_LENGTH : self::MAX_LABEL_LENGTH;
                 $result[] = [
                     'id' => $def['id'],
@@ -1587,7 +1588,7 @@ class LauncherLayout
             }
             $cleanEntries = [];
             $entryCount = 0;
-            $multilineKeys = ['ram_detailed_info', 'mods_detailed_info', 'microsoft_login_desc', 'settings_ram_info', 'settings_mods_info', 'login_microsoft_desc'];
+            $multilineKeys = ['ram_detailed_info', 'mods_detailed_info', 'microsoft_login_desc', 'settings_ram_info', 'settings_mods_info', 'settings_logs_info', 'login_microsoft_desc'];
             foreach ((array) $entries as $strKey => $val) {
                 if ($entryCount >= self::MAX_STRING_OVERRIDES) {
                     break;
