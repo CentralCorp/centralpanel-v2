@@ -8,7 +8,7 @@ CentralCorp Panel is the self-hosted web administration panel for CentralCorp Mi
 
 [![Latest release](https://img.shields.io/github/v/release/CentralCorp/centralpanel-v2?label=release)](https://github.com/CentralCorp/centralpanel-v2/releases/latest)
 [![CentralCorp CI](https://github.com/CentralCorp/centralpanel-v2/actions/workflows/tests.yml/badge.svg)](https://github.com/CentralCorp/centralpanel-v2/actions/workflows/tests.yml)
-[![License: CC0 1.0](https://img.shields.io/badge/license-CC0%201.0-3451b2.svg)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-3451b2.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-centralcorp.github.io-0ea5e9.svg)](https://centralcorp.github.io/)
 
 **[Documentation](https://centralcorp.github.io/)** · **[Launcher](https://github.com/CentralCorp/CentralCorp-Launcher)** · **[Installer](https://github.com/CentralCorp/Installer)** · **[Panel guide](https://centralcorp.github.io/en/minecraft-launcher-panel)**
@@ -86,4 +86,4 @@ PHP dependencies and application tests use Composer and Artisan.
 
 ## License
 
-This repository's `LICENSE` file applies [CC0 1.0 Universal](LICENSE). It dedicates the covered work to the public domain to the extent legally possible, with a permissive fallback license. Trademark, patent and third-party rights are not granted by CC0.
+CentralCorp Panel v2 is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (source-available, non-commercial use only). You may use, modify, and self-host it for non-commercial purposes while preserving notices. Using this source code to produce a product or service for sale requires explicit written permission from CentralCorp.

@@ -6,7 +6,7 @@
         "laravel",
         "framework"
     ],
-    "license": "CC0-1.0",
+    "license": "PolyForm-Noncommercial-1.0.0",
     "require": {
         "php": "^8.2",
         "alexusmai/laravel-file-manager": "^3.3.3",
