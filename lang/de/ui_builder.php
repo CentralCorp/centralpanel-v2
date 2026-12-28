@@ -242,6 +242,7 @@ return array (
     'cat_mods' => 'Mods',
     'cat_skin' => 'Skin',
     'cat_lang' => 'Sprache',
+    'cat_logs' => 'Logs',
     'show_page_header' => 'Oberes Banner anzeigen',
     'show_page_title' => 'Titel im Banner anzeigen',
     'show_back_btn' => 'Startseite-Schaltfläche anzeigen',

@@ -242,6 +242,7 @@ return array (
     'cat_mods' => 'Моды',
     'cat_skin' => 'Скин',
     'cat_lang' => 'Язык',
+    'cat_logs' => 'Логи',
     'show_page_header' => 'Показывать верхний баннер',
     'show_page_title' => 'Показывать заголовок в баннере',
     'show_back_btn' => 'Показывать кнопку «Главная»',

@@ -850,6 +850,7 @@
         settings_mods_tab: () => lStr('optional_mods'),
         settings_skin_tab: () => lStr('skin'),
         settings_lang_tab: () => lStr('language'),
+        settings_logs_tab: () => lStr('logs'),
         settings_save_tab: () => lStr('save'),
         settings_add_account_btn: () => lStr('add_account'),
         login_forgot_link: () => lStr('forgot_password'),
