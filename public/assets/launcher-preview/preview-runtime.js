@@ -7,7 +7,7 @@
  */
 'use strict';
 
-import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=cd1bd5696113';
+import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=1e95fe75e801';
 
 const SUPPORTED_LANGS = ['fr', 'en', 'es', 'de', 'ru'];
 
@@ -34,6 +34,7 @@ const SELECTOR_MAPS = {
         login_password_field: '.panel.login .azuriom-auth-section .login-input-group:nth-of-type(2)',
         login_button: '#login-btn',
         login_auth_divider: '#auth-divider',
+        login_microsoft_desc: '#microsoft-auth-desc',
         login_microsoft_section: '#microsoft-auth-section',
         login_forgot_link: '#password-reset-link',
         login_register_link: '#new-user-link',
@@ -174,7 +175,7 @@ async function loadTranslations(lang, layout) {
     const fileLang = SUPPORTED_LANGS.includes(short) ? short : 'en';
     if (!translationCache.has(fileLang)) {
         try {
-            const res = await fetch(`./assets/translations/${fileLang}.json?v=cd1bd5696113`);
+            const res = await fetch(`./assets/translations/${fileLang}.json?v=1e95fe75e801`);
             translationCache.set(fileLang, res.ok ? await res.json() : {});
         } catch {
             translationCache.set(fileLang, {});
@@ -774,9 +775,9 @@ function patchElementRect({ id, layout }) {
 async function mount() {
     if (mounted) return;
     const [homeHtml, loginHtml, settingsHtml] = await Promise.all([
-        fetch('./panels/home.html?v=cd1bd5696113').then((r) => r.text()),
-        fetch('./panels/login.html?v=cd1bd5696113').then((r) => r.text()),
-        fetch('./panels/settings.html?v=cd1bd5696113').then((r) => r.text()),
+        fetch('./panels/home.html?v=1e95fe75e801').then((r) => r.text()),
+        fetch('./panels/login.html?v=1e95fe75e801').then((r) => r.text()),
+        fetch('./panels/settings.html?v=1e95fe75e801').then((r) => r.text()),
     ]);
     originalTemplates = { home: homeHtml, login: loginHtml, settings: settingsHtml };
     mounted = true;

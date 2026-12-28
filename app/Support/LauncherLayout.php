@@ -41,11 +41,33 @@ class LauncherLayout
     public const ALLOWED_FONTS = [
         'Poppins',
         'Inter',
+        'Roboto',
         'Roboto Mono',
         'Outfit',
         'Space Grotesk',
         'Plus Jakarta Sans',
         'Montserrat',
+        'Open Sans',
+        'Lato',
+        'Nunito',
+        'Raleway',
+        'Sora',
+        'Syne',
+        'DM Sans',
+        'Urbanist',
+        'Manrope',
+        'Lexend',
+        'Rubik',
+        'Work Sans',
+        'Ubuntu',
+        'Fira Code',
+        'JetBrains Mono',
+        'Orbitron',
+        'Oxanium',
+        'Rajdhani',
+        'Playfair Display',
+        'Merriweather',
+        'Bebas Neue',
         'System UI',
     ];
 
@@ -99,6 +121,80 @@ class LauncherLayout
         'minus',
         'x-circle',
         'restore',
+        'upload',
+        'cloud-upload',
+        'trash',
+        'edit',
+        'plus',
+        'plus-circle',
+        'check',
+        'check-circle',
+        'x',
+        'alert-triangle',
+        'alert-circle',
+        'ban',
+        'eye',
+        'eye-off',
+        'key',
+        'unlock',
+        'log-out',
+        'search',
+        'sliders',
+        'palette',
+        'brush',
+        'wand',
+        'zap',
+        'flame',
+        'snowflake',
+        'sun',
+        'moon',
+        'music',
+        'headphones',
+        'mic',
+        'volume',
+        'camera',
+        'monitor',
+        'smartphone',
+        'laptop',
+        'cpu',
+        'hard-drive',
+        'database',
+        'wifi',
+        'server',
+        'package',
+        'box',
+        'archive',
+        'bookmark',
+        'flag',
+        'tag',
+        'award',
+        'gem',
+        'coins',
+        'rocket',
+        'gamepad',
+        'dice',
+        'target',
+        'smile',
+        'message-circle',
+        'share',
+        'copy',
+        'clock',
+        'hourglass',
+        'power',
+        'pause',
+        'chevron-up',
+        'chevron-left',
+        'chevron-right',
+        'arrow-left',
+        'arrow-right',
+        'arrow-up',
+        'arrow-down',
+        'list',
+        'grid',
+        'layout',
+        'youtube',
+        'twitch',
+        'github',
     ];
 
     /** @var array<int, string> */
@@ -344,6 +440,38 @@ class LauncherLayout
     /**
      * @return array<int, array<string, mixed>>
      */
+    public static function defaultAccountCard(): array
+    {
+        return [
+            'show_avatar' => true,
+            'show_name' => true,
+            'show_uuid' => true,
+            'show_badge' => true,
+            'show_delete' => true,
+            'avatar_size' => 50,
+            'avatar_radius' => 10,
+            'card_bg' => '',
+            'card_border' => '',
+            'card_radius' => null,
+            'card_height' => 80,
+            'gap' => 12,
+            'name_color' => '',
+            'uuid_color' => '',
+            'delete_bg' => '',
+            'delete_border' => '',
+            'delete_color' => '',
+            'delete_icon' => '',
+            'delete_icon_url' => '',
+            'badge_az_bg' => '',
+            'badge_az_color' => '',
+            'badge_ms_bg' => '',
+            'badge_ms_color' => '',
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     private static function defaultLoginElements(): array
     {
         return [
@@ -355,10 +483,11 @@ class LauncherLayout
             self::systemElement('login_password_field', 'Champ Mot de passe', true, false, '', self::makeLayout('default', 36.7, 42.0, 26.6, 9.0, 11, 5, 'left')),
             self::systemElement('login_button', 'Bouton Connexion', true, false, '', self::makeLayout('default', 36.7, 52.0, 26.6, 6.2, 12, 6, 'center'), ['icon' => 'login', 'icon_mode' => 'text']),
             self::systemElement('login_auth_divider', 'Séparateur OU', true, true, '', self::makeLayout('default', 36.7, 59.5, 26.6, 3.0, 10, 7, 'center')),
-            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 63.5, 26.6, 6.2, 10, 8, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
-            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 71.2, 26.6, 3.4, 12, 9, 'center')),
-            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 74.8, 26.6, 3.4, 12, 10, 'center')),
-            self::systemElement('login_cancel_btn', 'Bouton Annuler', true, false, '', self::makeLayout('default', 42.5, 79.8, 15.0, 4.4, 12, 11, 'center')),
+            self::systemElement('login_microsoft_desc', 'Texte connexion Microsoft', true, true, '', self::makeLayout('default', 36.7, 56.5, 26.6, 6.0, 11, 8, 'center')),
+            self::systemElement('login_microsoft_section', 'Connexion Microsoft', true, false, '', self::makeLayout('default', 36.7, 63.5, 26.6, 6.2, 10, 9, 'center'), ['icon' => 'microsoft', 'icon_mode' => 'both']),
+            self::systemElement('login_forgot_link', 'Lien Mot de passe oublié', true, false, '', self::makeLayout('default', 36.7, 71.2, 26.6, 3.4, 12, 10, 'center')),
+            self::systemElement('login_register_link', 'Lien Pas de compte ?', true, false, '', self::makeLayout('default', 36.7, 74.8, 26.6, 3.4, 12, 11, 'center')),
+            self::systemElement('login_cancel_btn', 'Bouton Annuler', true, false, '', self::makeLayout('default', 42.5, 79.8, 15.0, 4.4, 12, 12, 'center')),
         ];
     }
 
@@ -378,7 +507,7 @@ class LauncherLayout
             self::systemElement('settings_save_tab', 'Bouton Enregistrer', true, false, '', self::makeLayout('default', 0.9, 91.1, 10.7, 6.1, 12, 7, 'center'), ['icon' => 'save', 'icon_mode' => 'both']),
 
             self::systemElement('settings_add_account_btn', 'Bouton Ajouter compte', true, true, '', self::makeLayout('default', 36.7, 13.0, 39.1, 6.9, 8, 8, 'center'), ['icon' => 'user', 'icon_mode' => 'both']),
-            self::systemElement('settings_accounts_panel', 'Zone Comptes', true, true, '', self::makeLayout('default', 36.7, 22.8, 39.1, 62.0, 4, 9, 'center')),
+            self::systemElement('settings_accounts_panel', 'Zone Comptes', true, true, '', self::makeLayout('default', 36.7, 22.8, 39.1, 62.0, 4, 9, 'center'), ['account_card' => self::defaultAccountCard()]),
 
             self::systemElement('settings_ram_title', 'Titre RAM', true, true, '', self::makeLayout('default', 32.8, 9.7, 46.9, 5.0, 6, 10, 'center')),
             self::systemElement('settings_ram_info', 'Texte info RAM', true, true, '', self::makeLayout('default', 32.8, 17.5, 46.9, 34.0, 6, 11, 'left')),
@@ -400,7 +529,7 @@ class LauncherLayout
 
             self::systemElement('settings_skin_title', 'Titre Skin', true, true, '', self::makeLayout('default', 28.9, 10.0, 54.7, 5.0, 6, 25, 'center')),
             self::systemElement('settings_skin_viewer', 'Aperçu 3D Skin & Modèle', true, true, '', self::makeLayout('default', 34.2, 18.5, 25.0, 45.0, 6, 26, 'center')),
-            self::systemElement('settings_skin_dropzone', 'Zone import Skin PNG', true, true, '', self::makeLayout('default', 61.2, 22.0, 17.2, 28.0, 6, 27, 'center')),
+            self::systemElement('settings_skin_dropzone', 'Zone import Skin PNG', true, true, '', self::makeLayout('default', 61.2, 22.0, 17.2, 28.0, 6, 27, 'center'), ['icon' => 'cloud-upload', 'icon_mode' => 'both']),
             self::systemElement('settings_capes_section', 'Capes officielles', true, true, '', self::makeLayout('default', 30.5, 68.5, 51.5, 16.5, 6, 28, 'center')),
             self::systemElement('settings_skin_panel', 'Zone Skin', true, true, '', self::makeLayout('default', 28.9, 8.0, 54.7, 80.0, 4, 29, 'center')),
 
@@ -493,6 +622,18 @@ class LauncherLayout
             'padding' => $padding,
             'blur' => $blur,
             'shadow' => $shadow,
+            'hover_bg' => '',
+            'hover_color' => '',
+            'hover_border_color' => '',
+            'hover_shadow' => '',
+            'active_bg' => '',
+            'active_color' => '',
+            'active_border_color' => '',
+            'active_shadow' => '',
+            'placeholder_color' => '',
+            'icon_color' => '',
+            'icon_size' => null,
+            'custom_font' => '',
         ];
     }
 
@@ -518,11 +659,14 @@ class LauncherLayout
             'icon_mode' => 'default',
             'tooltip' => '',
             'tooltip_i18n' => (object) [],
+            'placeholder' => '',
+            'placeholder_i18n' => (object) [],
             'scroll' => true,
             'scroll_speed' => 18,
             'menu_dir' => 'auto',
             'menu_items' => [],
             'popover' => null,
+            'account_card' => null,
         ], $overrides);
     }
 
@@ -578,6 +722,7 @@ class LauncherLayout
             'text_primary' => self::sanitizeColor($themeInput['text_primary'] ?? null, $defaultTheme['text_primary']),
             'text_secondary' => self::sanitizeColor($themeInput['text_secondary'] ?? null, $defaultTheme['text_secondary']),
             'font_family' => $fontFamily,
+            'custom_font' => self::sanitizeFontName($themeInput['custom_font'] ?? ''),
             'border_radius' => self::clampInt($themeInput['border_radius'] ?? $defaultTheme['border_radius'], 0, 48),
             'glass_blur' => self::clampInt($themeInput['glass_blur'] ?? $defaultTheme['glass_blur'], 0, 32),
             'sidebar_bg' => self::sanitizeColor($themeInput['sidebar_bg'] ?? null, $defaultTheme['sidebar_bg']),
@@ -961,6 +1106,11 @@ class LauncherLayout
             ? $shadowRaw
             : '';
 
+        $hoverShadowRaw = (string) ($input['hover_shadow'] ?? '');
+        $hoverShadow = in_array($hoverShadowRaw, ['', 'none', 'soft', 'strong', 'glow'], true) ? $hoverShadowRaw : '';
+        $activeShadowRaw = (string) ($input['active_shadow'] ?? '');
+        $activeShadow = in_array($activeShadowRaw, ['', 'none', 'soft', 'strong', 'glow'], true) ? $activeShadowRaw : '';
+
         return [
             'bg' => self::sanitizeColor($input['bg'] ?? '', ''),
             'color' => self::sanitizeColor($input['color'] ?? '', ''),
@@ -974,6 +1124,18 @@ class LauncherLayout
             'padding' => self::nullableClampInt($input['padding'] ?? null, 0, 64),
             'blur' => self::nullableClampInt($input['blur'] ?? null, 0, 32),
             'shadow' => $shadow,
+            'hover_bg' => self::sanitizeColor($input['hover_bg'] ?? '', ''),
+            'hover_color' => self::sanitizeColor($input['hover_color'] ?? '', ''),
+            'hover_border_color' => self::sanitizeColor($input['hover_border_color'] ?? '', ''),
+            'hover_shadow' => $hoverShadow,
+            'active_bg' => self::sanitizeColor($input['active_bg'] ?? '', ''),
+            'active_color' => self::sanitizeColor($input['active_color'] ?? '', ''),
+            'active_border_color' => self::sanitizeColor($input['active_border_color'] ?? '', ''),
+            'active_shadow' => $activeShadow,
+            'placeholder_color' => self::sanitizeColor($input['placeholder_color'] ?? '', ''),
+            'icon_color' => self::sanitizeColor($input['icon_color'] ?? '', ''),
+            'icon_size' => self::nullableClampInt($input['icon_size'] ?? null, 10, 64),
+            'custom_font' => self::sanitizeFontName($input['custom_font'] ?? ''),
         ];
     }
 
@@ -1047,6 +1209,12 @@ class LauncherLayout
         } elseif (isset($fallback['popover']) && is_array($fallback['popover'])) {
             $popover = self::normalizePopover($fallback['popover']);
         }
+        $accountCard = null;
+        if (isset($input['account_card']) && is_array($input['account_card'])) {
+            $accountCard = self::normalizeAccountCard($input['account_card']);
+        } elseif (isset($fallback['account_card']) && is_array($fallback['account_card'])) {
+            $accountCard = self::normalizeAccountCard($fallback['account_card']);
+        }
 
         return [
             'subtitle' => self::sanitizePlainText($input['subtitle'] ?? '', 300),
@@ -1071,7 +1239,58 @@ class LauncherLayout
             'menu_dir' => $menuDir,
             'menu_items' => $menuItems,
             'popover' => $popover,
+            'account_card' => $accountCard,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function normalizeAccountCard(array $input): array
+    {
+        $def = self::defaultAccountCard();
+        $rawIcon = (string) ($input['delete_icon'] ?? '');
+        $delIcon = ($rawIcon === '' || in_array($rawIcon, self::ALLOWED_ICONS, true)) ? $rawIcon : '';
+
+        return [
+            'show_avatar' => array_key_exists('show_avatar', $input) ? (bool) $input['show_avatar'] : true,
+            'show_name' => array_key_exists('show_name', $input) ? (bool) $input['show_name'] : true,
+            'show_uuid' => array_key_exists('show_uuid', $input) ? (bool) $input['show_uuid'] : true,
+            'show_badge' => array_key_exists('show_badge', $input) ? (bool) $input['show_badge'] : true,
+            'show_delete' => array_key_exists('show_delete', $input) ? (bool) $input['show_delete'] : true,
+            'avatar_size' => self::clampInt($input['avatar_size'] ?? $def['avatar_size'], 24, 72),
+            'avatar_radius' => self::clampInt($input['avatar_radius'] ?? $def['avatar_radius'], 0, 36),
+            'card_bg' => self::sanitizeColor($input['card_bg'] ?? '', ''),
+            'card_border' => self::sanitizeColor($input['card_border'] ?? '', ''),
+            'card_radius' => self::nullableClampInt($input['card_radius'] ?? null, 0, 48),
+            'card_height' => self::clampInt($input['card_height'] ?? $def['card_height'], 52, 120),
+            'gap' => self::clampInt($input['gap'] ?? $def['gap'], 4, 32),
+            'name_color' => self::sanitizeColor($input['name_color'] ?? '', ''),
+            'uuid_color' => self::sanitizeColor($input['uuid_color'] ?? '', ''),
+            'delete_bg' => self::sanitizeColor($input['delete_bg'] ?? '', ''),
+            'delete_border' => self::sanitizeColor($input['delete_border'] ?? '', ''),
+            'delete_color' => self::sanitizeColor($input['delete_color'] ?? '', ''),
+            'delete_icon' => $delIcon,
+            'delete_icon_url' => self::sanitizeUrl($input['delete_icon_url'] ?? ''),
+            'badge_az_bg' => self::sanitizeColor($input['badge_az_bg'] ?? '', ''),
+            'badge_az_color' => self::sanitizeColor($input['badge_az_color'] ?? '', ''),
+            'badge_ms_bg' => self::sanitizeColor($input['badge_ms_bg'] ?? '', ''),
+            'badge_ms_color' => self::sanitizeColor($input['badge_ms_color'] ?? '', ''),
+        ];
+    }
+
+    public static function sanitizeFontName(mixed $value): string
+    {
+        if (!is_string($value)) {
+            return '';
+        }
+        $clean = trim(preg_replace('/\s+/', ' ', $value) ?? '');
+        if ($clean === '' || strlen($clean) < 2 || strlen($clean) > 48) {
+            return '';
+        }
+
+        return preg_match('/^[A-Za-z0-9 ]+$/', $clean) ? $clean : '';
     }
 
     /**

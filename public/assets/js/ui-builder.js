@@ -50,13 +50,83 @@
     const FONT_STACKS = {
         Poppins: "'Poppins', system-ui, sans-serif",
         Inter: "'Inter', system-ui, sans-serif",
+        Roboto: "'Roboto', system-ui, sans-serif",
         'Roboto Mono': "'Roboto Mono', monospace",
         Outfit: "'Outfit', system-ui, sans-serif",
         'Space Grotesk': "'Space Grotesk', system-ui, sans-serif",
         'Plus Jakarta Sans': "'Plus Jakarta Sans', system-ui, sans-serif",
         Montserrat: "'Montserrat', system-ui, sans-serif",
+        'Open Sans': "'Open Sans', system-ui, sans-serif",
+        Lato: "'Lato', system-ui, sans-serif",
+        Nunito: "'Nunito', system-ui, sans-serif",
+        Raleway: "'Raleway', system-ui, sans-serif",
+        Sora: "'Sora', system-ui, sans-serif",
+        Syne: "'Syne', system-ui, sans-serif",
+        'DM Sans': "'DM Sans', system-ui, sans-serif",
+        Urbanist: "'Urbanist', system-ui, sans-serif",
+        Manrope: "'Manrope', system-ui, sans-serif",
+        Lexend: "'Lexend', system-ui, sans-serif",
+        Rubik: "'Rubik', system-ui, sans-serif",
+        'Work Sans': "'Work Sans', system-ui, sans-serif",
+        Ubuntu: "'Ubuntu', system-ui, sans-serif",
+        'Fira Code': "'Fira Code', monospace",
+        'JetBrains Mono': "'JetBrains Mono', monospace",
+        Orbitron: "'Orbitron', system-ui, sans-serif",
+        Oxanium: "'Oxanium', system-ui, sans-serif",
+        Rajdhani: "'Rajdhani', system-ui, sans-serif",
+        'Playfair Display': "'Playfair Display', Georgia, serif",
+        Merriweather: "'Merriweather', Georgia, serif",
+        'Bebas Neue': "'Bebas Neue', system-ui, sans-serif",
         'System UI': 'system-ui, -apple-system, sans-serif',
     };
+
+    const CUSTOM_FONT_RE = /^[A-Za-z0-9 ]{2,48}$/;
+
+    function sanitizeFontName(raw) {
+        if (typeof raw !== 'string') return '';
+        const clean = raw.trim().replace(/\s+/g, ' ');
+        return CUSTOM_FONT_RE.test(clean) ? clean : '';
+    }
+
+    function googleFontUrl(fontName) {
+        const familyParam = encodeURIComponent(fontName).replace(/%20/g, '+');
+        return `https://fonts.googleapis.com/css2?family=${familyParam}:wght@400;500;600;700;800&display=swap`;
+    }
+
+    function loadGoogleFont(fontName) {
+        const clean = sanitizeFontName(fontName);
+        if (!clean || clean === 'System UI' || clean === 'Poppins') return;
+        const key = clean.toLowerCase();
+        if (!document.head.querySelector(`link[data-cc-gfont="${CSS.escape(key)}"]`)) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.dataset.ccGfont = key;
+            link.href = googleFontUrl(clean);
+            document.head.appendChild(link);
+        }
+    }
+
+    async function verifyGoogleFont(rawName) {
+        const clean = sanitizeFontName(rawName);
+        if (!clean) return { ok: false, reason: 'invalid', name: '' };
+        if (clean === 'System UI' || clean === 'Poppins') return { ok: true, name: clean };
+        const url = googleFontUrl(clean);
+        try {
+            const res = await fetch(url, { method: 'GET', mode: 'cors' });
+            if (!res.ok) return { ok: false, reason: 'missing', name: clean };
+            const css = await res.text();
+            if (!css || !css.includes('@font-face')) return { ok: false, reason: 'missing', name: clean };
+            loadGoogleFont(clean);
+            if (document.fonts && typeof document.fonts.load === 'function') {
+                try { await document.fonts.load(`16px "${clean}"`); } catch (_) { /* ignore */ }
+            }
+            return { ok: true, name: clean };
+        } catch (_) {
+            // Fallback: inject <link> directly if CORS fetch is blocked by proxy/browser
+            loadGoogleFont(clean);
+            return { ok: true, name: clean };
+        }
+    }
 
     const SHADOW_MAP = {
         '': '',
@@ -84,6 +154,8 @@
         settings_launch_close: 'minus',
         settings_launch_close_all: 'x-circle',
         settings_launch_open: 'restore',
+        settings_skin_dropzone: 'cloud-upload',
+        settings_lang_selector: 'globe',
     };
 
     const SYSTEM_BUTTON_IDS = new Set([
@@ -107,8 +179,8 @@
         'settings_launch_close',
         'settings_launch_close_all',
         'settings_launch_open',
+        'settings_skin_dropzone',
         'settings_lang_selector',
-        'settings_lang_panel',
     ]);
 
     // System elements where a custom "Display text" input makes no sense (dynamic data or pure container)
@@ -128,10 +200,8 @@
         'settings_mods_list',
         'settings_mods_panel',
         'settings_skin_viewer',
-        'settings_skin_dropzone',
         'settings_capes_section',
         'settings_skin_panel',
-        'settings_lang_selector',
         'settings_lang_panel',
     ]);
 
@@ -186,6 +256,80 @@
         minus: { els: [['rect', { x: 4, y: 15, width: 16, height: 3, rx: 1.5, fill: 'currentColor', stroke: 'none' }]] },
         'x-circle': { els: [['circle', { cx: 12, cy: 12, r: 9.5 }], ['line', { x1: 15, y1: 9, x2: 9, y2: 15 }], ['line', { x1: 9, y1: 9, x2: 15, y2: 15 }]] },
         restore: { els: [['rect', { x: 4, y: 8, width: 12, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2' }]] },
+        upload: { els: [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '17 8 12 3 7 8' }], ['line', { x1: 12, y1: 3, x2: 12, y2: 15 }]] },
+        'cloud-upload': { els: [['polyline', { points: '16 16 12 12 8 16' }], ['line', { x1: 12, y1: 12, x2: 12, y2: 21 }], ['path', { d: 'M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3' }]] },
+        trash: { els: [['polyline', { points: '3 6 5 6 21 6' }], ['path', { d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' }], ['path', { d: 'M10 11v6' }], ['path', { d: 'M14 11v6' }], ['path', { d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' }]] },
+        edit: { els: [['path', { d: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' }], ['path', { d: 'M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' }]] },
+        plus: { els: [['line', { x1: 12, y1: 5, x2: 12, y2: 19 }], ['line', { x1: 5, y1: 12, x2: 19, y2: 12 }]] },
+        'plus-circle': { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['line', { x1: 12, y1: 8, x2: 12, y2: 16 }], ['line', { x1: 8, y1: 12, x2: 16, y2: 12 }]] },
+        check: { els: [['polyline', { points: '20 6 9 17 4 12' }]] },
+        'check-circle': { els: [['path', { d: 'M22 11.08V12a10 10 0 1 1-5.93-9.14' }], ['polyline', { points: '22 4 12 14.01 9 11.01' }]] },
+        x: { els: [['line', { x1: 18, y1: 6, x2: 6, y2: 18 }], ['line', { x1: 6, y1: 6, x2: 18, y2: 18 }]] },
+        'alert-triangle': { els: [['path', { d: 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' }], ['line', { x1: 12, y1: 9, x2: 12, y2: 13 }], ['circle', { cx: 12, cy: 17, r: 0.7, fill: 'currentColor' }]] },
+        'alert-circle': { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['line', { x1: 12, y1: 8, x2: 12, y2: 12 }], ['circle', { cx: 12, cy: 16, r: 0.7, fill: 'currentColor' }]] },
+        ban: { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['line', { x1: 4.93, y1: 4.93, x2: 19.07, y2: 19.07 }]] },
+        eye: { els: [['path', { d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' }], ['circle', { cx: 12, cy: 12, r: 3 }]] },
+        'eye-off': { els: [['path', { d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94' }], ['path', { d: 'M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19' }], ['line', { x1: 1, y1: 1, x2: 23, y2: 23 }]] },
+        key: { els: [['path', { d: 'm21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4' }]] },
+        unlock: { els: [['rect', { x: 3, y: 11, width: 18, height: 11, rx: 2 }], ['path', { d: 'M7 11V7a5 5 0 0 1 9.9-1' }]] },
+        'log-out': { els: [['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }], ['polyline', { points: '16 17 21 12 16 7' }], ['line', { x1: 21, y1: 12, x2: 9, y2: 12 }]] },
+        search: { els: [['circle', { cx: 11, cy: 11, r: 8 }], ['line', { x1: 21, y1: 21, x2: 16.65, y2: 16.65 }]] },
+        sliders: { els: [['line', { x1: 4, y1: 21, x2: 4, y2: 14 }], ['line', { x1: 4, y1: 10, x2: 4, y2: 3 }], ['line', { x1: 12, y1: 21, x2: 12, y2: 12 }], ['line', { x1: 12, y1: 8, x2: 12, y2: 3 }], ['line', { x1: 20, y1: 21, x2: 20, y2: 16 }], ['line', { x1: 20, y1: 12, x2: 20, y2: 3 }], ['line', { x1: 1, y1: 14, x2: 7, y2: 14 }], ['line', { x1: 9, y1: 8, x2: 15, y2: 8 }], ['line', { x1: 17, y1: 16, x2: 23, y2: 16 }]] },
+        palette: { els: [['circle', { cx: 13.5, cy: 6.5, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 17.5, cy: 10.5, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 8.5, cy: 7.5, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 6.5, cy: 12.5, r: 0.7, fill: 'currentColor' }], ['path', { d: 'M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z' }]] },
+        brush: { els: [['path', { d: 'm9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08' }], ['path', { d: 'M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z' }]] },
+        wand: { els: [['path', { d: 'm15 4-1 1 4 4 1-1a2.83 2.83 0 0 0-4-4z' }], ['path', { d: 'm13 6-9.5 9.5a2.12 2.12 0 0 0 3 3L16 9' }], ['path', { d: 'M5 3v4M3 5h4M19 15v4M17 17h4' }]] },
+        zap: { els: [['polygon', { points: '13 2 3 14 12 14 11 22 21 10 12 10 13 2' }]] },
+        flame: { els: [['path', { d: 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z' }]] },
+        snowflake: { els: [['line', { x1: 2, y1: 12, x2: 22, y2: 12 }], ['line', { x1: 12, y1: 2, x2: 12, y2: 22 }], ['path', { d: 'm20 16-4-4 4-4' }], ['path', { d: 'm4 8 4 4-4 4' }], ['path', { d: 'm16 4-4 4-4-4' }], ['path', { d: 'm8 20 4-4 4 4' }]] },
+        sun: { els: [['circle', { cx: 12, cy: 12, r: 5 }], ['line', { x1: 12, y1: 1, x2: 12, y2: 3 }], ['line', { x1: 12, y1: 21, x2: 12, y2: 23 }], ['line', { x1: 4.22, y1: 4.22, x2: 5.64, y2: 5.64 }], ['line', { x1: 18.36, y1: 18.36, x2: 19.78, y2: 19.78 }], ['line', { x1: 1, y1: 12, x2: 3, y2: 12 }], ['line', { x1: 21, y1: 12, x2: 23, y2: 12 }], ['line', { x1: 4.22, y1: 19.78, x2: 5.64, y2: 18.36 }], ['line', { x1: 18.36, y1: 5.64, x2: 19.78, y2: 4.22 }]] },
+        moon: { els: [['path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' }]] },
+        music: { els: [['path', { d: 'M9 18V5l12-2v13' }], ['circle', { cx: 6, cy: 18, r: 3 }], ['circle', { cx: 18, cy: 16, r: 3 }]] },
+        headphones: { els: [['path', { d: 'M3 18v-6a9 9 0 0 1 18 0v6' }], ['path', { d: 'M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z' }]] },
+        mic: { els: [['path', { d: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z' }], ['path', { d: 'M19 10v2a7 7 0 0 1-14 0v-2' }], ['line', { x1: 12, y1: 19, x2: 12, y2: 23 }], ['line', { x1: 8, y1: 23, x2: 16, y2: 23 }]] },
+        volume: { els: [['polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }], ['path', { d: 'M15.54 8.46a5 5 0 0 1 0 7.07' }], ['path', { d: 'M19.07 4.93a10 10 0 0 1 0 14.14' }]] },
+        camera: { els: [['path', { d: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z' }], ['circle', { cx: 12, cy: 13, r: 4 }]] },
+        monitor: { els: [['rect', { x: 2, y: 3, width: 20, height: 14, rx: 2 }], ['line', { x1: 8, y1: 21, x2: 16, y2: 21 }], ['line', { x1: 12, y1: 17, x2: 12, y2: 21 }]] },
+        smartphone: { els: [['rect', { x: 5, y: 2, width: 14, height: 20, rx: 2 }], ['line', { x1: 12, y1: 18, x2: 12.01, y2: 18 }]] },
+        laptop: { els: [['path', { d: 'M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9' }], ['path', { d: 'M2 16h20l-1.5 3h-17z' }]] },
+        cpu: { els: [['rect', { x: 4, y: 4, width: 16, height: 16, rx: 2 }], ['rect', { x: 9, y: 9, width: 6, height: 6 }], ['path', { d: 'M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3' }]] },
+        'hard-drive': { els: [['line', { x1: 22, y1: 12, x2: 2, y2: 12 }], ['path', { d: 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z' }], ['circle', { cx: 6, cy: 16, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 10, cy: 16, r: 0.7, fill: 'currentColor' }]] },
+        database: { els: [['ellipse', { cx: 12, cy: 5, rx: 9, ry: 3 }], ['path', { d: 'M21 12c0 1.66-4 3-9 3s-9-1.34-9-3' }], ['path', { d: 'M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5' }]] },
+        wifi: { els: [['path', { d: 'M5 12.55a11 11 0 0 1 14.08 0' }], ['path', { d: 'M1.42 9a16 16 0 0 1 21.16 0' }], ['path', { d: 'M8.53 16.11a6 6 0 0 1 6.95 0' }], ['circle', { cx: 12, cy: 20, r: 0.8, fill: 'currentColor' }]] },
+        server: { els: [['rect', { x: 2, y: 2, width: 20, height: 8, rx: 2 }], ['rect', { x: 2, y: 14, width: 20, height: 8, rx: 2 }], ['circle', { cx: 6, cy: 6, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 6, cy: 18, r: 0.7, fill: 'currentColor' }]] },
+        package: { els: [['path', { d: 'm7.5 4.27 9 5.15' }], ['path', { d: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z' }], ['path', { d: 'm3.3 7 8.7 5 8.7-5' }], ['path', { d: 'M12 22V12' }]] },
+        box: { els: [['path', { d: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' }], ['polyline', { points: '3.27 6.96 12 12.01 20.73 6.96' }], ['line', { x1: 12, y1: 22.08, x2: 12, y2: 12 }]] },
+        archive: { els: [['polyline', { points: '21 8 21 21 3 21 3 8' }], ['rect', { x: 1, y: 3, width: 22, height: 5 }], ['line', { x1: 10, y1: 12, x2: 14, y2: 12 }]] },
+        bookmark: { els: [['path', { d: 'm19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z' }]] },
+        flag: { els: [['path', { d: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' }], ['line', { x1: 4, y1: 22, x2: 4, y2: 15 }]] },
+        tag: { els: [['path', { d: 'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z' }], ['circle', { cx: 7, cy: 7, r: 0.8, fill: 'currentColor' }]] },
+        award: { els: [['circle', { cx: 12, cy: 8, r: 6 }], ['path', { d: 'M15.477 12.89 17 22l-5-3-5 3 1.523-9.11' }]] },
+        gem: { els: [['polygon', { points: '6 3 18 3 22 9 12 22 2 9 6 3' }], ['polyline', { points: '2 9 22 9' }], ['polyline', { points: '12 22 8 9 12 3 16 9 12 22' }]] },
+        coins: { els: [['circle', { cx: 8, cy: 8, r: 6 }], ['path', { d: 'M18.09 10.37A6 6 0 1 1 10.34 18' }], ['path', { d: 'M7 6h1v4' }]] },
+        rocket: { els: [['path', { d: 'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z' }], ['path', { d: 'm12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z' }], ['path', { d: 'M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0' }], ['path', { d: 'M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5' }]] },
+        gamepad: { els: [['rect', { x: 2, y: 6, width: 20, height: 12, rx: 2 }], ['path', { d: 'M6 12h4M8 10v4' }], ['circle', { cx: 15, cy: 13, r: 0.8, fill: 'currentColor' }], ['circle', { cx: 18, cy: 11, r: 0.8, fill: 'currentColor' }]] },
+        dice: { els: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['circle', { cx: 8.5, cy: 8.5, r: 0.9, fill: 'currentColor' }], ['circle', { cx: 15.5, cy: 8.5, r: 0.9, fill: 'currentColor' }], ['circle', { cx: 12, cy: 12, r: 0.9, fill: 'currentColor' }], ['circle', { cx: 8.5, cy: 15.5, r: 0.9, fill: 'currentColor' }], ['circle', { cx: 15.5, cy: 15.5, r: 0.9, fill: 'currentColor' }]] },
+        target: { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['circle', { cx: 12, cy: 12, r: 6 }], ['circle', { cx: 12, cy: 12, r: 2 }]] },
+        smile: { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['path', { d: 'M8 14s1.5 2 4 2 4-2 4-2' }], ['circle', { cx: 9, cy: 9, r: 0.8, fill: 'currentColor' }], ['circle', { cx: 15, cy: 9, r: 0.8, fill: 'currentColor' }]] },
+        'message-circle': { els: [['path', { d: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z' }]] },
+        share: { els: [['circle', { cx: 18, cy: 5, r: 3 }], ['circle', { cx: 6, cy: 12, r: 3 }], ['circle', { cx: 18, cy: 19, r: 3 }], ['line', { x1: 8.59, y1: 13.51, x2: 15.42, y2: 17.49 }], ['line', { x1: 15.41, y1: 6.51, x2: 8.59, y2: 10.49 }]] },
+        copy: { els: [['rect', { x: 9, y: 9, width: 13, height: 13, rx: 2 }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]] },
+        clock: { els: [['circle', { cx: 12, cy: 12, r: 10 }], ['polyline', { points: '12 6 12 12 16 14' }]] },
+        hourglass: { els: [['path', { d: 'M5 22h14M5 2h14' }], ['path', { d: 'M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22' }], ['path', { d: 'M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2' }]] },
+        power: { els: [['path', { d: 'M18.36 6.64a9 9 0 1 1-12.73 0' }], ['line', { x1: 12, y1: 2, x2: 12, y2: 12 }]] },
+        pause: { els: [['rect', { x: 6, y: 4, width: 4, height: 16 }], ['rect', { x: 14, y: 4, width: 4, height: 16 }]] },
+        'chevron-up': { els: [['polyline', { points: '18 15 12 9 6 15' }]] },
+        'chevron-left': { els: [['polyline', { points: '15 18 9 12 15 6' }]] },
+        'chevron-right': { els: [['polyline', { points: '9 18 15 12 9 6' }]] },
+        'arrow-left': { els: [['line', { x1: 19, y1: 12, x2: 5, y2: 12 }], ['polyline', { points: '12 19 5 12 12 5' }]] },
+        'arrow-right': { els: [['line', { x1: 5, y1: 12, x2: 19, y2: 12 }], ['polyline', { points: '12 5 19 12 12 19' }]] },
+        'arrow-up': { els: [['line', { x1: 12, y1: 19, x2: 12, y2: 5 }], ['polyline', { points: '5 12 12 5 19 12' }]] },
+        'arrow-down': { els: [['line', { x1: 12, y1: 5, x2: 12, y2: 19 }], ['polyline', { points: '19 12 12 19 5 12' }]] },
+        list: { els: [['line', { x1: 8, y1: 6, x2: 21, y2: 6 }], ['line', { x1: 8, y1: 12, x2: 21, y2: 12 }], ['line', { x1: 8, y1: 18, x2: 21, y2: 18 }], ['circle', { cx: 3.5, cy: 6, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 3.5, cy: 12, r: 0.7, fill: 'currentColor' }], ['circle', { cx: 3.5, cy: 18, r: 0.7, fill: 'currentColor' }]] },
+        grid: { els: [['rect', { x: 3, y: 3, width: 7, height: 7 }], ['rect', { x: 14, y: 3, width: 7, height: 7 }], ['rect', { x: 14, y: 14, width: 7, height: 7 }], ['rect', { x: 3, y: 14, width: 7, height: 7 }]] },
+        layout: { els: [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['line', { x1: 3, y1: 9, x2: 21, y2: 9 }], ['line', { x1: 9, y1: 21, x2: 9, y2: 9 }]] },
+        youtube: { fill: true, els: [['path', { d: 'M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z' }]] },
+        twitch: { els: [['path', { d: 'M21 2H3v16h5v4l4-4h5l4-4V2z' }], ['line', { x1: 11, y1: 7, x2: 11, y2: 11 }], ['line', { x1: 16, y1: 7, x2: 16, y2: 11 }]] },
+        github: { fill: true, els: [['path', { d: 'M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55C20.21 21.39 23.5 17.08 23.5 12 23.5 5.73 18.27.5 12 .5z' }]] },
     };
 
     function systemLabel(item) {
@@ -628,6 +772,7 @@
         instance_selector: () => lStr('instances'),
         login_header: () => lStr('connect'),
         login_button: () => lStr('login_btn'),
+        login_microsoft_desc: () => lStr('microsoft_auth_subtitle'),
         login_microsoft_section: () => (state.previewAuthMode === 'microsoft' ? lStr('microsoft_login') : lStr('continue_with_microsoft')),
         settings_accounts_tab: () => lStr('accounts'),
         settings_ram_tab: () => lStr('ram_settings'),
@@ -646,7 +791,9 @@
         settings_mods_title: () => lStr('optional_mods'),
         settings_mods_info: () => lStr('mods_detailed_info'),
         settings_skin_title: () => `${lStr('skin_of')} Riptiaz`,
+        settings_skin_dropzone: () => lStr('dropzone_drag'),
         settings_lang_title: () => lStr('language'),
+        settings_lang_selector: () => lStr('language_desc'),
         login_username_field: () => lStr('username'),
         login_password_field: () => lStr('password'),
         login_auth_divider: () => lStr('or_divider'),
@@ -750,6 +897,7 @@
             const m = state.previewAuthMode || 'azuriom';
             if ((item.id === 'login_azuriom_form' || item.id === 'login_username_field' || item.id === 'login_password_field' || item.id === 'login_button') && m === 'microsoft') return false;
             if (item.id === 'login_auth_divider' && m !== 'both') return false;
+            if (item.id === 'login_microsoft_desc' && m !== 'microsoft') return false;
             if (item.id === 'login_microsoft_section' && m === 'azuriom') return false;
             // login_forgot_link and login_register_link ALWAYS visible in ALL auth modes!
         }
@@ -2459,7 +2607,7 @@
         const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
 
         const CONTAINER_HITBOX_LOW = new Set(['login_card', 'settings_sidebar']);
-        const CONTAINER_HITBOX_MID = new Set(['login_azuriom_form', 'settings_launch_options']);
+        const CONTAINER_HITBOX_MID = new Set(['login_azuriom_form', 'login_microsoft_section', 'settings_launch_options']);
 
         list.forEach((item) => {
             ensureContent(item);
@@ -2763,24 +2911,184 @@
     }
 
     function iconPicker(currentIcon, onSelect) {
-        const grid = el('div', { className: 'cc-icon-picker-grid' });
-        ALLOWED_ICONS.forEach((ic) => {
-            grid.appendChild(el('button', {
-                type: 'button',
-                className: `cc-icon-swatch${currentIcon === ic ? ' active' : ''}`,
-                title: iconLabel(ic),
-                onclick: () => onSelect(ic),
-            }, [
-                ic === 'none'
-                    ? el('span', { style: { fontSize: '11px', fontWeight: '700' }, textContent: '∅' })
-                    : (createSvgIcon(ic, 16) || el('span', { textContent: '?' })),
-            ]));
+        const wrap = el('div', { className: 'cc-icon-picker-wrap' });
+        const searchIn = el('input', {
+            type: 'search',
+            className: 'form-control form-control-sm mb-1',
+            placeholder: tr('labels.icon_search'),
         });
-        return grid;
+        const grid = el('div', { className: 'cc-icon-picker-grid' });
+        const renderGrid = (query) => {
+            grid.textContent = '';
+            const q = String(query || '').trim().toLowerCase();
+            ALLOWED_ICONS.forEach((ic) => {
+                const lbl = iconLabel(ic);
+                if (q && !ic.toLowerCase().includes(q) && !lbl.toLowerCase().includes(q)) return;
+                grid.appendChild(el('button', {
+                    type: 'button',
+                    className: `cc-icon-swatch${currentIcon === ic ? ' active' : ''}`,
+                    title: lbl,
+                    onclick: () => onSelect(ic),
+                }, [
+                    ic === 'none'
+                        ? el('span', { style: { fontSize: '11px', fontWeight: '700' }, textContent: '∅' })
+                        : (createSvgIcon(ic, 16) || el('span', { textContent: '?' })),
+                ]));
+            });
+        };
+        searchIn.addEventListener('input', () => renderGrid(searchIn.value));
+        renderGrid('');
+        wrap.appendChild(searchIn);
+        wrap.appendChild(grid);
+        return wrap;
+    }
+
+    function createCustomFontField(targetObj, onApply) {
+        const wrap = el('div', { className: 'cc-custom-font-wrap' });
+        const input = el('input', {
+            type: 'text',
+            className: 'form-control form-control-sm',
+            value: targetObj.custom_font || '',
+            placeholder: tr('labels.custom_font_placeholder'),
+        });
+        const statusEl = el('div', { className: 'small mt-1' });
+        const setMsg = (txt, cls) => {
+            statusEl.className = `small mt-1 ${cls || 'text-muted'}`;
+            statusEl.textContent = txt || '';
+        };
+        const btn = el('button', {
+            type: 'button',
+            className: 'btn btn-sm btn-outline-primary flex-shrink-0',
+            textContent: tr('labels.verify_font'),
+            onclick: async () => {
+                const raw = input.value.trim();
+                if (!raw) {
+                    pushHistory();
+                    targetObj.custom_font = '';
+                    setMsg('', '');
+                    onApply('');
+                    return;
+                }
+                btn.disabled = true;
+                setMsg('…', 'text-muted');
+                const res = await verifyGoogleFont(raw);
+                btn.disabled = false;
+                if (!res.ok) {
+                    setMsg(tr(res.reason === 'invalid' ? 'labels.font_invalid' : 'labels.font_missing'), 'text-danger');
+                    return;
+                }
+                pushHistory();
+                input.value = res.name;
+                targetObj.custom_font = res.name;
+                setMsg(tr('labels.font_ok'), 'text-success');
+                onApply(res.name);
+            },
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                btn.click();
+            }
+        });
+        input.addEventListener('change', () => {
+            if (!input.value.trim()) {
+                pushHistory();
+                targetObj.custom_font = '';
+                setMsg('', '');
+                onApply('');
+            }
+        });
+        wrap.appendChild(el('div', { className: 'd-flex gap-1' }, [input, btn]));
+        wrap.appendChild(statusEl);
+        return field(tr('labels.custom_font'), wrap);
+    }
+
+    function ensureAccountCard(item) {
+        const c = ensureContent(item);
+        if (!c.account_card || typeof c.account_card !== 'object') {
+            c.account_card = {
+                show_avatar: true,
+                show_name: true,
+                show_uuid: true,
+                show_badge: true,
+                show_delete: true,
+                avatar_size: 50,
+                avatar_radius: 10,
+                card_bg: '',
+                card_border: '',
+                card_radius: null,
+                card_height: 80,
+                gap: 12,
+                name_color: '',
+                uuid_color: '',
+                delete_bg: '',
+                delete_border: '',
+                delete_color: '',
+                delete_icon: '',
+                delete_icon_url: '',
+                badge_az_bg: '',
+                badge_az_color: '',
+                badge_ms_bg: '',
+                badge_ms_color: '',
+            };
+        }
+        return c.account_card;
+    }
+
+    function renderAccountCardInspector(item, container) {
+        if (item.id !== 'settings_accounts_panel') return;
+        const ac = ensureAccountCard(item);
+        container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.account_card_style') }));
+
+        const toggleRow = (key, labelKey) => {
+            const id = `cc-acc-${key}`;
+            container.appendChild(el('div', { className: 'form-check form-switch mb-1' }, [
+                el('input', {
+                    type: 'checkbox',
+                    className: 'form-check-input',
+                    id,
+                    checked: ac[key] !== false,
+                    onchange: (e) => { pushHistory(); ac[key] = e.target.checked; renderCanvas(); },
+                }),
+                el('label', { className: 'form-check-label small', for: id, textContent: tr(`labels.${labelKey}`) }),
+            ]));
+        };
+        toggleRow('show_avatar', 'acc_show_avatar');
+        toggleRow('show_name', 'acc_show_name');
+        toggleRow('show_uuid', 'acc_show_uuid');
+        toggleRow('show_badge', 'acc_show_badge');
+        toggleRow('show_delete', 'acc_show_delete');
+
+        container.appendChild(el('div', { className: 'cc-builder-inspector-grid mt-1' }, [
+            field(tr('labels.acc_avatar_size'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '24', max: '72', value: String(ac.avatar_size ?? 50), onchange: (e) => { pushHistory(); ac.avatar_size = clamp(e.target.value, 24, 72); renderCanvas(); } })),
+            field(tr('labels.acc_avatar_radius'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '36', value: String(ac.avatar_radius ?? 10), onchange: (e) => { pushHistory(); ac.avatar_radius = clamp(e.target.value, 0, 36); renderCanvas(); } })),
+            field(tr('labels.acc_card_height'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '52', max: '120', value: String(ac.card_height ?? 80), onchange: (e) => { pushHistory(); ac.card_height = clamp(e.target.value, 52, 120); renderCanvas(); } })),
+            field(tr('labels.acc_card_radius'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '48', value: ac.card_radius ?? '', placeholder: tr('labels.auto'), onchange: (e) => { pushHistory(); ac.card_radius = e.target.value === '' ? null : clamp(e.target.value, 0, 48); renderCanvas(); } })),
+            field(tr('labels.acc_gap'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '4', max: '32', value: String(ac.gap ?? 12), onchange: (e) => { pushHistory(); ac.gap = clamp(e.target.value, 4, 32); renderCanvas(); } })),
+        ]));
+
+        container.appendChild(colorField(tr('labels.acc_card_bg'), ac.card_bg || '', (v) => { pushHistory(); ac.card_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_card_border'), ac.card_border || '', (v) => { pushHistory(); ac.card_border = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_name_color'), ac.name_color || '', (v) => { pushHistory(); ac.name_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_uuid_color'), ac.uuid_color || '', (v) => { pushHistory(); ac.uuid_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_delete_bg'), ac.delete_bg || '', (v) => { pushHistory(); ac.delete_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_delete_border'), ac.delete_border || '', (v) => { pushHistory(); ac.delete_border = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_delete_color'), ac.delete_color || '', (v) => { pushHistory(); ac.delete_color = v; renderCanvas(); }));
+        container.appendChild(field(`${tr('labels.acc_delete_icon')} (${iconLabel(ac.delete_icon || 'trash')})`, iconPicker(ac.delete_icon || '', (chosen) => {
+            pushHistory();
+            ac.delete_icon = chosen === 'none' ? '' : chosen;
+            renderCanvas();
+            renderRightPanel();
+        })));
+        container.appendChild(colorField(tr('labels.acc_badge_az_bg'), ac.badge_az_bg || '', (v) => { pushHistory(); ac.badge_az_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_badge_az_color'), ac.badge_az_color || '', (v) => { pushHistory(); ac.badge_az_color = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_badge_ms_bg'), ac.badge_ms_bg || '', (v) => { pushHistory(); ac.badge_ms_bg = v; renderCanvas(); }));
+        container.appendChild(colorField(tr('labels.acc_badge_ms_color'), ac.badge_ms_color || '', (v) => { pushHistory(); ac.badge_ms_color = v; renderCanvas(); }));
     }
 
     function renderIconControls(item, container) {
         const c = ensureContent(item);
+        const s = item.style || {};
         if (item.type !== 'button' && item.type !== 'dropdown' && !SYSTEM_BUTTON_IDS.has(item.id)) return;
 
         container.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.icon_display') }));
@@ -2804,6 +3112,19 @@
             renderCanvas();
             renderRightPanel();
         })));
+
+        container.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
+            field(tr('labels.icon_size'), el('input', {
+                type: 'number',
+                className: 'form-control form-control-sm',
+                min: '10',
+                max: '64',
+                value: s.icon_size ?? '',
+                placeholder: tr('labels.auto'),
+                onchange: (e) => { pushHistory(); item.style.icon_size = e.target.value === '' ? null : clamp(e.target.value, 10, 64); renderCanvas(); },
+            })),
+        ]));
+        container.appendChild(colorField(tr('labels.icon_color'), s.icon_color || '', (v) => { pushHistory(); item.style.icon_color = v; renderCanvas(); }));
 
         container.appendChild(field(tr('labels.custom_icon_url'), el('input', {
             type: 'url',
@@ -3118,7 +3439,7 @@
             }
         }
 
-        // Placeholder input for granular login text fields
+        // Placeholder text & color for granular login text fields
         if (item.id === 'login_username_field' || item.id === 'login_password_field') {
             rightBody.appendChild(field(`${tr('labels.placeholder_text')}${langSuffix}`, el('input', {
                 type: 'text',
@@ -3126,6 +3447,30 @@
                 value: getLocText(c, 'placeholder', 'placeholder_i18n'),
                 placeholder: tr('labels.placeholder_hint'),
                 oninput: (e) => { setLocText(c, 'placeholder', 'placeholder_i18n', e.target.value); renderCanvas(); },
+            })));
+            rightBody.appendChild(colorField(tr('labels.placeholder_color'), item.style.placeholder_color || '', (v) => {
+                pushHistory();
+                item.style.placeholder_color = v;
+                renderCanvas();
+            }));
+        }
+
+        // Extra texts for skin PNG dropzone (subtext + format requirements badge)
+        if (item.id === 'settings_skin_dropzone') {
+            rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.dropzone_texts') }));
+            rightBody.appendChild(field(`${tr('labels.dropzone_subtext')}${langSuffix}`, el('input', {
+                type: 'text',
+                className: 'form-control form-control-sm',
+                value: getLocText(c, 'subtitle', 'subtitle_i18n'),
+                placeholder: lStr('dropzone_click'),
+                oninput: (e) => { setLocText(c, 'subtitle', 'subtitle_i18n', e.target.value); renderCanvas(); },
+            })));
+            rightBody.appendChild(field(`${tr('labels.dropzone_requirements')}${langSuffix}`, el('input', {
+                type: 'text',
+                className: 'form-control form-control-sm',
+                value: getLocText(c, 'body', 'body_i18n'),
+                placeholder: lStr('dropzone_requirements'),
+                oninput: (e) => { setLocText(c, 'body', 'body_i18n', e.target.value); renderCanvas(); },
             })));
         }
 
@@ -3151,6 +3496,7 @@
 
         renderIconControls(item, rightBody);
         renderPopoverInspector(item, rightBody);
+        renderAccountCardInspector(item, rightBody);
 
         if (item.type === 'advert') {
             rightBody.appendChild(el('div', { className: 'cc-builder-section-label', textContent: tr('sections.advert_options') }));
@@ -3278,6 +3624,7 @@
             el('option', { value: '', textContent: tr('labels.global_font'), selected: !item.style.font_family }),
             ...ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: item.style.font_family === f })),
         ])));
+        rightBody.appendChild(createCustomFontField(item.style, () => renderCanvas()));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
             field(tr('labels.font_size'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '10', max: '72', value: item.style.font_size ?? '', placeholder: tr('labels.auto'), onchange: (e) => { pushHistory(); item.style.font_size = e.target.value === '' ? null : clamp(e.target.value, 10, 72); renderCanvas(); } })),
@@ -3289,6 +3636,24 @@
             field(tr('labels.shadow'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.shadow = e.target.value; renderCanvas(); } }, ['', 'none', 'soft', 'strong', 'glow'].map((val) => el('option', { value: val, textContent: tr(`shadows.${val || 'auto'}`), selected: (item.style.shadow || '') === val })))),
             field(tr('labels.opacity'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0.1', max: '1', step: '0.05', value: String(item.style.opacity ?? 1), onchange: (e) => { pushHistory(); item.style.opacity = clamp(e.target.value, 0.1, 1); renderCanvas(); } })),
         ]));
+
+        const hasStateOverride = Boolean(
+            item.style.hover_bg || item.style.hover_color || item.style.hover_border_color || item.style.hover_shadow ||
+            item.style.active_bg || item.style.active_color || item.style.active_border_color || item.style.active_shadow
+        );
+        const statesDetails = el('details', { className: 'cc-states-details mt-2', open: hasStateOverride });
+        statesDetails.appendChild(el('summary', { className: 'cc-builder-section-label mb-1', style: { cursor: 'pointer' }, textContent: tr('sections.states_style') }));
+        const statesBody = el('div', { className: 'pt-1' });
+        statesBody.appendChild(colorField(tr('labels.hover_bg'), item.style.hover_bg || '', (v) => { pushHistory(); item.style.hover_bg = v; renderCanvas(); }));
+        statesBody.appendChild(colorField(tr('labels.hover_color'), item.style.hover_color || '', (v) => { pushHistory(); item.style.hover_color = v; renderCanvas(); }));
+        statesBody.appendChild(colorField(tr('labels.hover_border_color'), item.style.hover_border_color || '', (v) => { pushHistory(); item.style.hover_border_color = v; renderCanvas(); }));
+        statesBody.appendChild(field(tr('labels.hover_shadow'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.hover_shadow = e.target.value; renderCanvas(); } }, ['', 'none', 'soft', 'strong', 'glow'].map((val) => el('option', { value: val, textContent: tr(`shadows.${val || 'auto'}`), selected: (item.style.hover_shadow || '') === val })))));
+        statesBody.appendChild(colorField(tr('labels.active_bg'), item.style.active_bg || '', (v) => { pushHistory(); item.style.active_bg = v; renderCanvas(); }));
+        statesBody.appendChild(colorField(tr('labels.active_color'), item.style.active_color || '', (v) => { pushHistory(); item.style.active_color = v; renderCanvas(); }));
+        statesBody.appendChild(colorField(tr('labels.active_border_color'), item.style.active_border_color || '', (v) => { pushHistory(); item.style.active_border_color = v; renderCanvas(); }));
+        statesBody.appendChild(field(tr('labels.active_shadow'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); item.style.active_shadow = e.target.value; renderCanvas(); } }, ['', 'none', 'soft', 'strong', 'glow'].map((val) => el('option', { value: val, textContent: tr(`shadows.${val || 'auto'}`), selected: (item.style.active_shadow || '') === val })))));
+        statesDetails.appendChild(statesBody);
+        rightBody.appendChild(statesDetails);
 
         if (!item.protected) {
             rightBody.appendChild(el('div', { className: 'd-flex gap-2 mt-2' }, [
@@ -3522,6 +3887,7 @@
         rightBody.appendChild(el('div', { className: 'small text-muted p-2 rounded border mb-2', textContent: tr('labels.navbar_hint') }));
 
         rightBody.appendChild(field(tr('labels.font'), el('select', { className: 'form-select form-select-sm', onchange: (e) => { pushHistory(); theme.font_family = e.target.value; renderCanvas(); } }, ALLOWED_FONTS.map((f) => el('option', { value: f, textContent: f, selected: theme.font_family === f })))));
+        rightBody.appendChild(createCustomFontField(theme, () => renderCanvas()));
 
         rightBody.appendChild(el('div', { className: 'cc-builder-inspector-grid' }, [
             field(tr('labels.global_radius'), el('input', { type: 'number', className: 'form-control form-control-sm', min: '0', max: '48', value: String(theme.border_radius ?? 12), onchange: (e) => { pushHistory(); theme.border_radius = clamp(e.target.value, 0, 48); renderCanvas(); } })),
