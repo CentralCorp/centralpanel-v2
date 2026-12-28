@@ -473,7 +473,7 @@ class AuthGuardService
         $expectedInstance = $instanceInput !== '' ? $instanceInput : (string) ($serverToken->instance_slug ?? '');
         $username = trim((string) ($input['username'] ?? ''));
         $uuidInput = trim((string) ($input['uuid'] ?? ''));
-        $clientIp = trim((string) ($input['client_ip'] ?? ''));
+        $clientIp = trim((string) ($input['client_ip'] ?? ($input['player_ip'] ?? ($input['ip'] ?? ''))));
         $ipHash = self::hashIp($clientIp !== '' ? $clientIp : null);
         $nonce = (string) ($input['nonce'] ?? '');
         $proof = trim((string) ($input['proof'] ?? ''));
