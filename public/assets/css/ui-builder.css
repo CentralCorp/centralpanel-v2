@@ -474,10 +474,15 @@
     outline-offset: 1px;
 }
 
-.cc-canvas-el.selected {
+.cc-canvas-el.selected:not(.is-container-hitbox) {
     outline: 2px solid #38bdf8;
     outline-offset: 1px;
     z-index: 95 !important;
+}
+
+.cc-canvas-el.is-container-hitbox.selected {
+    outline: 2px solid #38bdf8;
+    outline-offset: -1px;
 }
 
 .cc-canvas-el.hidden-el {

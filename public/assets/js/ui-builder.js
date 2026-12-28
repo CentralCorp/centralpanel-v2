@@ -943,9 +943,14 @@
             const cy = dragbar + (vp.h - dragbar - cardH) / 2;
             const innerW = cardW - 72;
             const ix = cx + 36;
+            if (itemId === 'login_card') return pct(cx, cy, cardW, cardH);
             if (itemId === 'login_header') return pct(ix, cy + 24 * sY, innerW, 104 * sY);
+            if (itemId === 'login_info') return pct(ix, cy + 124 * sY, innerW, 22 * sY);
             if (itemId === 'login_azuriom_form') return pct(ix, cy + 136 * sY, innerW, 160 * sY);
+            if (itemId === 'login_username_field') return pct(ix, cy + 148 * sY, innerW, 66 * sY);
+            if (itemId === 'login_password_field') return pct(ix, cy + 224 * sY, innerW, 66 * sY);
             if (itemId === 'login_button') return pct(ix, cy + 304 * sY, innerW, 48 * sY);
+            if (itemId === 'login_auth_divider') return pct(ix, cy + 358 * sY, innerW, 18 * sY);
             if (itemId === 'login_microsoft_section') return pct(ix, cy + 382 * sY, innerW, 48 * sY);
             if (itemId === 'login_forgot_link') return pct(ix, cy + 446 * sY, innerW, 24 * sY);
             if (itemId === 'login_register_link') return pct(ix, cy + 474 * sY, innerW, 24 * sY);
@@ -982,6 +987,9 @@
             if (itemId === 'settings_launch_title') return pct(launchX, dragbar + 84 * sy, launchW, 36);
             if (itemId === 'settings_launch_panel') return pct(launchX, dragbar + 70 * sy, launchW, 240 * sy);
             if (itemId === 'settings_launch_options') return pct(launchX + 30, dragbar + 138 * sy, launchW - 60, 148 * sy);
+            if (itemId === 'settings_launch_close') return pct(contentCenterX - 195, dragbar + 157 * sy, 110, 110);
+            if (itemId === 'settings_launch_close_all') return pct(contentCenterX - 55, dragbar + 157 * sy, 110, 110);
+            if (itemId === 'settings_launch_open') return pct(contentCenterX + 85, dragbar + 157 * sy, 110, 110);
 
             const modsW = Math.min(700, vp.w - sbW - 80);
             const modsX = contentCenterX - modsW / 2;
@@ -2450,14 +2458,30 @@
         }
         const list = getCurrentElements().filter((it) => isElementShownInActivePreview(it));
 
+        const CONTAINER_HITBOX_LOW = new Set(['login_card', 'settings_sidebar']);
+        const CONTAINER_HITBOX_MID = new Set(['login_azuriom_form', 'settings_launch_options']);
+
         list.forEach((item) => {
             ensureContent(item);
+            if (useLiveIframe && previewReady && draggingItemId !== item.id && item.type === 'system') {
+                const lr = liveRects && liveRects[item.id];
+                // Never draw phantom fallback hitboxes at (10%, 10%, 20%, 10%) for hidden/0px/unmeasured real elements
+                if (!lr || (!lr.visible && item.visible !== false)) {
+                    return;
+                }
+            }
             const rect = getVisualRect(item);
             const s = item.style || {};
             const isSelected = state.selectedElementId === item.id;
+            const idStr = String(item.id || '');
+            const isBackdrop = item.type === 'backdrop';
+            const isContainer = isBackdrop
+                || CONTAINER_HITBOX_LOW.has(idStr)
+                || CONTAINER_HITBOX_MID.has(idStr)
+                || idStr.endsWith('_panel');
 
             const node = el('div', {
-                className: `cc-canvas-el${isSelected ? ' selected' : ''}${item.visible === false ? ' hidden-el' : ''}`,
+                className: `cc-canvas-el${isContainer ? ' is-container-hitbox' : ''}${isSelected ? ' selected' : ''}${item.visible === false ? ' hidden-el' : ''}`,
                 'data-el-id': item.id,
                 title: getLocText(item.content, 'tooltip', 'tooltip_i18n') || '',
             });
@@ -2465,9 +2489,11 @@
             node.style.top = `${rect.y}%`;
             node.style.width = `${rect.w}%`;
             node.style.height = `${rect.h}%`;
-            let hitboxZ = item.type === 'backdrop' ? Math.min(Number(item.layout?.z || 2), 4) : (item.layout?.z || 5);
-            if (item.id === 'login_card') hitboxZ = 1;
-            else if (item.id === 'login_azuriom_form' || item.id === 'settings_launch_options' || String(item.id || '').endsWith('_panel')) hitboxZ = Math.min(hitboxZ, 3);
+            let hitboxZ = Math.max(15, Number(item.layout?.z || 20));
+            if (isBackdrop || CONTAINER_HITBOX_LOW.has(idStr)) hitboxZ = 1;
+            else if (idStr.endsWith('_panel')) hitboxZ = 2;
+            else if (CONTAINER_HITBOX_MID.has(idStr)) hitboxZ = 3;
+            else if (idStr === 'news_section') hitboxZ = 4;
             node.style.zIndex = String(hitboxZ);
             const radiusPx = s.radius !== null && s.radius !== undefined ? s.radius : (theme.border_radius ?? 12);
             node.style.borderRadius = `${Math.round(radiusPx * scale)}px`;

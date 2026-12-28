@@ -10,13 +10,21 @@
 @section('content')
 @php
     $studioI18n = __('ui_builder');
+    $previewManifestPath = public_path('assets/launcher-preview/manifest.json');
+    $previewVer = \App\Support\PanelVersion::current();
+    if (is_file($previewManifestPath)) {
+        $pm = json_decode((string) file_get_contents($previewManifestPath), true);
+        if (is_array($pm) && !empty($pm['version']) && is_string($pm['version'])) {
+            $previewVer = $pm['version'];
+        }
+    }
     $builderConfig = [
         'layout' => $layout,
         'presets' => $presets,
         'allowedFonts' => $allowedFonts,
         'allowedIcons' => $allowedIcons,
         'authMode' => $authMode ?? 'azuriom',
-        'previewUrl' => asset('assets/launcher-preview/index.html') . '?v=' . rawurlencode(\App\Support\PanelVersion::current()),
+        'previewUrl' => asset('assets/launcher-preview/index.html') . '?v=' . rawurlencode($previewVer),
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save'),
