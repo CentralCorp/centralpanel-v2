@@ -1271,6 +1271,13 @@
         const centerX = sbX + railW / 2;
         const midY = dragbar + (vp.h - dragbar) / 2;
 
+        if (itemId === 'home_navbar') {
+            if (pos === 'right') return pct(vp.w - sbThick, dragbar, sbThick, vp.h - dragbar);
+            if (pos === 'top') return pct(0, dragbar, vp.w, sbThick);
+            if (pos === 'bottom') return pct(0, vp.h - sbThick, vp.w, sbThick);
+            return pct(0, dragbar, railW, vp.h - dragbar);
+        }
+
         if (itemId === 'player_avatar') return pct(centerX - 22, dragbar + 20, 44, 44);
         if (itemId === 'player_role') return pct(centerX - 31, dragbar + 70, 62, 19);
         if (itemId === 'player_money') return pct(centerX - 31, dragbar + 95, 62, 19);
@@ -1468,6 +1475,12 @@
     }
 
     const DEFAULT_PARENT_MAP = {
+        player_avatar: 'home_navbar',
+        player_role: 'home_navbar',
+        player_money: 'home_navbar',
+        instance_selector: 'home_navbar',
+        play_button: 'home_navbar',
+        settings_button: 'home_navbar',
         settings_launch_close: 'settings_launch_options',
         settings_launch_close_all: 'settings_launch_options',
         settings_launch_open: 'settings_launch_options',

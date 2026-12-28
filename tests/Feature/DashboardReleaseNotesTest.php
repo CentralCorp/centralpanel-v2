@@ -65,7 +65,7 @@ class DashboardReleaseNotesTest extends TestCase
             ]),
         ]);
 
-        $response = $this->actingAs(User::factory()->create())
+        $response = $this->actingAs(User::factory()->create(['is_admin' => true]))
             ->get('/admin');
 
         $response->assertOk()

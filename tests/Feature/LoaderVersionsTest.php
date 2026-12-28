@@ -20,7 +20,7 @@ class LoaderVersionsTest extends TestCase
         parent::setUp();
         Cache::clear();
         PanelOptions::ensureDefaults();
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_admin' => true]);
     }
 
     public function test_fetches_and_filters_neoforge_versions_for_mc_version(): void

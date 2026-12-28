@@ -328,12 +328,14 @@ class InstallController extends Controller
             Artisan::call('migrate:fresh', ['--force' => true]);
             \App\Support\PanelOptions::ensureDefaults();
 
-            // Step 3: Create admin user
+            // Step 3: Create admin user with full panel Admin role
+            $adminRole = \App\Support\PanelPermissions::ensureDefaults();
             $user = User::create([
                 'name' => $request->input('name'),
                 'email' => $request->input('email'),
                 'password' => Hash::make($request->input('password')),
                 'is_admin' => true,
+                'panel_role_id' => $adminRole?->id,
                 'email_verified_at' => now(),
             ]);
 

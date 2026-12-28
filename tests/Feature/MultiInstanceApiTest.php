@@ -35,7 +35,7 @@ class MultiInstanceApiTest extends TestCase
         $this->getJson('/file-manager/initialize')->assertUnauthorized();
 
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         $this->actingAs($admin)->get('/file-manager')->assertOk();
@@ -259,7 +259,7 @@ class MultiInstanceApiTest extends TestCase
     public function test_admin_instance_crud_active_switcher_and_cache_invalidation(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         // Warm cache
@@ -320,7 +320,7 @@ class MultiInstanceApiTest extends TestCase
     public function test_settings_export_v2_and_import_v1_and_v2(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         Instance::create([

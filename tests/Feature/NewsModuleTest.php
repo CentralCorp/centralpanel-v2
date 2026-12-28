@@ -24,7 +24,7 @@ class NewsModuleTest extends TestCase
     public function test_admin_news_crud_with_cover_image_and_views(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create(['name' => 'CentralAdmin']);
+        $admin = User::factory()->create(['name' => 'CentralAdmin', 'is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         $this->actingAs($admin)->get(route('admin.news'))->assertOk();

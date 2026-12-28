@@ -28,36 +28,39 @@
 </head>
 
 @php
+    $authUser = Auth::user();
     $navGroups = [
         __('messages.sidebar.panel') => [
-            ['route' => 'admin.index', 'icon' => 'bi-speedometer2', 'label' => __('messages.dashboard.title'), 'match' => 'admin.index'],
-            ['route' => 'admin.users', 'icon' => 'bi-people', 'label' => __('messages.sidebar.users'), 'match' => 'admin.users*'],
-            ['route' => 'admin.config', 'icon' => 'bi-gear', 'label' => __('messages.sidebar.config'), 'match' => 'admin.config*'],
-            ['route' => 'admin.file-manager', 'icon' => 'bi-folder', 'label' => __('messages.sidebar.file_manager'), 'match' => 'admin.file-manager'],
-            ['route' => 'admin.update', 'icon' => 'bi-cloud-arrow-up', 'label' => __('messages.sidebar.update'), 'match' => 'admin.update'],
+            ['route' => 'admin.index', 'icon' => 'bi-speedometer2', 'label' => __('messages.dashboard.title'), 'match' => 'admin.index', 'perm' => 'dashboard.view'],
+            ['route' => 'admin.users', 'icon' => 'bi-people', 'label' => __('messages.sidebar.users'), 'match' => 'admin.users*', 'perm' => 'users.manage'],
+            ['route' => 'admin.panel-roles', 'icon' => 'bi-shield-check', 'label' => __('messages.sidebar.panel_roles'), 'match' => 'admin.panel-roles*', 'perm' => 'panel_roles.manage'],
+            ['route' => 'admin.audit-logs', 'icon' => 'bi-journal-text', 'label' => __('messages.sidebar.audit_logs'), 'match' => 'admin.audit-logs*', 'perm' => 'audit_logs.view'],
+            ['route' => 'admin.config', 'icon' => 'bi-gear', 'label' => __('messages.sidebar.config'), 'match' => 'admin.config*', 'perm' => 'config.manage'],
+            ['route' => 'admin.file-manager', 'icon' => 'bi-folder', 'label' => __('messages.sidebar.file_manager'), 'match' => 'admin.file-manager', 'perm' => 'file_manager.manage'],
+            ['route' => 'admin.update', 'icon' => 'bi-cloud-arrow-up', 'label' => __('messages.sidebar.update'), 'match' => 'admin.update', 'perm' => 'updates.manage'],
         ],
         __('messages.sidebar.configuration') => [
-            ['route' => 'admin.general', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.general'), 'match' => 'admin.general*'],
-            ['route' => 'admin.rpc', 'icon' => 'bi-discord', 'label' => __('messages.sidebar.rpc'), 'match' => 'admin.rpc*'],
-            ['route' => 'admin.server', 'icon' => 'bi-hdd-network', 'label' => __('messages.sidebar.server'), 'match' => 'admin.server*'],
+            ['route' => 'admin.general', 'icon' => 'bi-sliders', 'label' => __('messages.sidebar.general'), 'match' => 'admin.general*', 'perm' => 'general.manage'],
+            ['route' => 'admin.rpc', 'icon' => 'bi-discord', 'label' => __('messages.sidebar.rpc'), 'match' => 'admin.rpc*', 'perm' => 'rpc.manage'],
+            ['route' => 'admin.server', 'icon' => 'bi-hdd-network', 'label' => __('messages.sidebar.server'), 'match' => 'admin.server*', 'perm' => 'server.manage'],
         ],
         __('messages.sidebar.security_header') => [
-            ['route' => 'admin.security', 'icon' => 'bi-shield-lock', 'label' => __('messages.sidebar.security_link'), 'match' => 'admin.security*'],
-            ['route' => 'admin.whitelist', 'icon' => 'bi-list-check', 'label' => __('messages.sidebar.whitelist'), 'match' => 'admin.whitelist*'],
-            ['route' => 'admin.roles', 'icon' => 'bi-person-badge', 'label' => __('messages.sidebar.roles'), 'match' => 'admin.roles*'],
-            ['route' => 'admin.players', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'match' => 'admin.players*'],
+            ['route' => 'admin.security', 'icon' => 'bi-shield-lock', 'label' => __('messages.sidebar.security_link'), 'match' => 'admin.security*', 'perm' => 'security.manage'],
+            ['route' => 'admin.whitelist', 'icon' => 'bi-list-check', 'label' => __('messages.sidebar.whitelist'), 'match' => 'admin.whitelist*', 'perm' => 'whitelist.manage'],
+            ['route' => 'admin.roles', 'icon' => 'bi-person-badge', 'label' => __('messages.sidebar.roles'), 'match' => 'admin.roles*', 'perm' => 'roles.manage'],
+            ['route' => 'admin.players', 'icon' => 'bi-controller', 'label' => __('messages.sidebar.players'), 'match' => 'admin.players*', 'perm' => 'players.manage'],
         ],
         __('messages.sidebar.client') => [
-            ['route' => 'admin.instances', 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'match' => 'admin.instances*'],
-            ['route' => 'admin.curseforge', 'icon' => 'bi-fire', 'label' => __('messages.sidebar.curseforge'), 'match' => 'admin.curseforge*'],
-            ['route' => 'admin.mods', 'icon' => 'bi-box-seam', 'label' => __('messages.sidebar.optional_mods'), 'match' => 'admin.mods*'],
-            ['route' => 'admin.loader', 'icon' => 'bi-cloud-arrow-down', 'label' => __('messages.sidebar.loader'), 'match' => 'admin.loader*'],
-            ['route' => 'admin.ignore', 'icon' => 'bi-slash-circle', 'label' => __('messages.sidebar.ignore'), 'match' => 'admin.ignore*'],
+            ['route' => 'admin.instances', 'icon' => 'bi-layers', 'label' => __('messages.sidebar.instances'), 'match' => 'admin.instances*', 'perm' => 'instances.manage'],
+            ['route' => 'admin.curseforge', 'icon' => 'bi-fire', 'label' => __('messages.sidebar.curseforge'), 'match' => 'admin.curseforge*', 'perm' => 'curseforge.manage'],
+            ['route' => 'admin.mods', 'icon' => 'bi-box-seam', 'label' => __('messages.sidebar.optional_mods'), 'match' => 'admin.mods*', 'perm' => 'mods.manage'],
+            ['route' => 'admin.loader', 'icon' => 'bi-cloud-arrow-down', 'label' => __('messages.sidebar.loader'), 'match' => 'admin.loader*', 'perm' => 'loader.manage'],
+            ['route' => 'admin.ignore', 'icon' => 'bi-slash-circle', 'label' => __('messages.sidebar.ignore'), 'match' => 'admin.ignore*', 'perm' => 'ignore.manage'],
         ],
         __('messages.sidebar.interface') => [
-            ['route' => 'admin.ui-builder', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.ui_builder'), 'match' => 'admin.ui-builder*'],
-            ['route' => 'admin.bg', 'icon' => 'bi-image', 'label' => __('messages.sidebar.background'), 'match' => 'admin.bg*'],
-            ['route' => 'admin.news', 'icon' => 'bi-newspaper', 'label' => __('messages.sidebar.news'), 'match' => 'admin.news*'],
+            ['route' => 'admin.ui-builder', 'icon' => 'bi-brush', 'label' => __('messages.sidebar.ui_builder'), 'match' => 'admin.ui-builder*', 'perm' => 'ui_builder.manage'],
+            ['route' => 'admin.bg', 'icon' => 'bi-image', 'label' => __('messages.sidebar.background'), 'match' => 'admin.bg*', 'perm' => 'bg.manage'],
+            ['route' => 'admin.news', 'icon' => 'bi-newspaper', 'label' => __('messages.sidebar.news'), 'match' => 'admin.news*', 'perm' => 'news.manage'],
         ],
     ];
 
@@ -75,9 +78,17 @@
 
             <ul class="sidebar-nav">
                 @foreach($navGroups as $header => $items)
+                    @php
+                        $visibleItems = array_filter($items, static function (array $item) use ($authUser): bool {
+                            if (($item['optional'] ?? false) && !Route::has($item['route'])) {
+                                return false;
+                            }
+                            return !$authUser || $authUser->hasPermission($item['perm']);
+                        });
+                    @endphp
+                    @continue(empty($visibleItems))
                     <li class="sidebar-header">{{ $header }}</li>
-                    @foreach($items as $item)
-                        @continue(($item['optional'] ?? false) && !Route::has($item['route']))
+                    @foreach($visibleItems as $item)
                         <li class="sidebar-item">
                             <a class="sidebar-link {{ request()->routeIs($item['match']) ? 'active' : '' }}" href="{{ route($item['route']) }}">
                                 <i class="bi {{ $item['icon'] }} align-middle"></i>
@@ -155,10 +166,21 @@
                 @include('partials.lang-switcher', ['id' => 'langDropdown'])
 
                 <div class="dropdown">
-                    <button class="btn btn-primary btn-sm dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <button class="btn btn-primary btn-sm dropdown-toggle d-inline-flex align-items-center gap-1" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         {{ Auth::user()->name }}
+                        @if(Auth::user()->hasTwoFactorEnabled())
+                            <i class="bi bi-shield-check small" title="{{ __('messages.two_factor.status_enabled') }}"></i>
+                        @elseif(Auth::user()->isTwoFactorRequired())
+                            <i class="bi bi-exclamation-triangle-fill text-warning small" title="{{ __('messages.two_factor.status_required_pending') }}"></i>
+                        @endif
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                        <li>
+                            <a class="dropdown-item" href="{{ route('admin.profile') }}">
+                                <i class="bi bi-person-gear me-2"></i>{{ __('messages.profile.title') }}
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
                         <li>
                             <a class="dropdown-item" href="{{ route('logout') }}"
                                onclick="event.preventDefault(); document.getElementById('logout-form').submit();">

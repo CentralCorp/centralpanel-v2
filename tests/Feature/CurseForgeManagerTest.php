@@ -35,7 +35,7 @@ class CurseForgeManagerTest extends TestCase
             Route::middleware('web')->group(base_path('routes/curseforge.php'));
         }
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_admin' => true]);
 
         $this->testDataDir = 'instances/cf-test-' . uniqid();
         $this->instance = Instance::create([

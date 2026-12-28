@@ -37,7 +37,7 @@ class PanelV2EnhancementsTest extends TestCase
             Route::middleware('web')->group(base_path('routes/curseforge.php'));
         }
 
-        $this->admin = User::factory()->create();
+        $this->admin = User::factory()->create(['is_admin' => true]);
         $this->testDataDir = 'instances/v2-enh-' . uniqid();
         $this->instance = Instance::create([
             'slug' => 'v2-enh',

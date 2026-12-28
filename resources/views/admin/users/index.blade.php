@@ -22,6 +22,9 @@
                         <th>{{ __('messages.users.id') }}</th>
                         <th>{{ __('messages.users.name') }}</th>
                         <th>{{ __('messages.users.email') }}</th>
+                        <th>{{ __('messages.panel_roles.role') }}</th>
+                        <th>{{ __('messages.two_factor.column') }}</th>
+                        <th>{{ __('messages.users.last_login') }}</th>
                         <th class="text-end">{{ __('messages.common.actions') }}</th>
                     </tr>
                 </thead>
@@ -31,19 +34,47 @@
                             <td>{{ $user->id }}</td>
                             <td>{{ $user->name }}</td>
                             <td>{{ $user->email }}</td>
-                            <td class="text-end">
+                            <td>
+                                @if($user->panelRole)
+                                    <span class="badge" style="background-color: {{ $user->panelRole->color }};">{{ $user->panelRole->name }}</span>
+                                @elseif($user->isAdmin())
+                                    <span class="badge text-bg-danger">Admin</span>
+                                @else
+                                    <span class="badge text-bg-secondary">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if($user->hasTwoFactorEnabled())
+                                    <span class="badge text-bg-success"><i class="bi bi-shield-check me-1"></i>{{ __('messages.two_factor.status_enabled') }}</span>
+                                @elseif($user->isTwoFactorRequired())
+                                    <span class="badge text-bg-warning"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('messages.two_factor.status_required_pending') }}</span>
+                                @else
+                                    <span class="badge text-bg-secondary">{{ __('messages.two_factor.status_disabled') }}</span>
+                                @endif
+                            </td>
+                            <td class="small">
+                                @if($user->last_login_at)
+                                    <div class="font-monospace">{{ $user->last_login_at->format('Y-m-d H:i') }}</div>
+                                    <div class="text-secondary font-monospace">{{ $user->last_login_ip ?: '—' }}</div>
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
+                            <td class="text-end text-nowrap">
                                 <a href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-sm btn-outline-primary btn-icon">
                                     <i class="bi bi-pencil"></i>
                                     {{ __('messages.common.edit') }}
                                 </a>
-                                <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" data-confirm="{{ __('messages.users.confirm_delete_user') }}">
-                                        <i class="bi bi-trash"></i>
-                                        {{ __('messages.common.delete') }}
-                                    </button>
-                                </form>
+                                @if((int) Auth::id() !== (int) $user->id)
+                                    <form action="{{ route('admin.users.delete', $user->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" data-confirm="{{ __('messages.users.confirm_delete_user') }}">
+                                            <i class="bi bi-trash"></i>
+                                            {{ __('messages.common.delete') }}
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

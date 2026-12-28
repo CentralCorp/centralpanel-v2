@@ -7,8 +7,11 @@ use Alexusmai\LaravelFileManager\Events\Rename as FileManagerRename;
 use App\Models\CurseForgeMod;
 use App\Models\OptionsMods;
 use App\Support\ActiveInstance;
+use App\Support\AuditLogger;
 use App\Support\LauncherCache;
 use App\Support\PanelUpdateCacheGuard;
+use Illuminate\Auth\Events\Failed as AuthFailed;
+use Illuminate\Auth\Events\Logout as AuthLogout;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +41,35 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(FileManagerRename::class, function (FileManagerRename $event): void {
             $this->handleFileManagerRename($event);
+        });
+
+        Event::listen(AuthFailed::class, function (AuthFailed $event): void {
+            $email = isset($event->credentials['email']) ? (string) $event->credentials['email'] : null;
+            AuditLogger::log(
+                'auth.login_failed',
+                'Failed panel login attempt' . ($email ? " for '{$email}'" : ''),
+                'user',
+                $event->user?->id,
+                ['email' => $email],
+                'danger',
+                $event->user,
+                $email
+            );
+        });
+
+        Event::listen(AuthLogout::class, function (AuthLogout $event): void {
+            if ($event->user) {
+                AuditLogger::log(
+                    'auth.logout',
+                    'Panel logout',
+                    'user',
+                    $event->user->id,
+                    null,
+                    'info',
+                    $event->user,
+                    $event->user->email ?? null
+                );
+            }
         });
     }
 

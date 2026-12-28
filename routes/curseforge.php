@@ -3,7 +3,7 @@
 use App\Http\Controllers\AdminCurseForgeController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/curseforge')->middleware('auth')->name('admin.curseforge')->group(function () {
+Route::prefix('admin/curseforge')->middleware(['auth', '2fa', 'audit.admin', 'perm:curseforge.manage'])->name('admin.curseforge')->group(function () {
     Route::get('/', [AdminCurseForgeController::class, 'index']);
     Route::post('/api-key', [AdminCurseForgeController::class, 'saveApiKey'])->name('.api-key');
     Route::get('/installed', [AdminCurseForgeController::class, 'installed'])->name('.installed');

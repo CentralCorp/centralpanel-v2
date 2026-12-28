@@ -29,7 +29,7 @@ class MicrosoftAuthParityTest extends TestCase
     public function test_microsoft_only_config_saves_without_azuriom_and_exposes_default_client_id(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         $this->actingAs($admin)->post(route('admin.config.update'), [
@@ -120,7 +120,7 @@ class MicrosoftAuthParityTest extends TestCase
     public function test_microsoft_sync_matches_preregistered_player_preserves_role_money_and_background(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
 
         $adminRole = PanelRole::where('name', 'Admin')->firstOrFail();
@@ -179,7 +179,7 @@ class MicrosoftAuthParityTest extends TestCase
 
     public function test_microsoft_sync_blocks_banned_player_with_403(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         $defaultRole = PanelOptions::ensureRoles();
 
         $player = MicrosoftPlayer::create([
@@ -214,7 +214,7 @@ class MicrosoftAuthParityTest extends TestCase
     public function test_manual_server_crud_and_azuriom_free_whitelist_and_roles_crud(): void
     {
         Storage::fake('public');
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::ensureDefaults();
         PanelOptions::general()->update([
             'auth_mode' => 'microsoft',

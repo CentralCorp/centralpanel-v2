@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'player.api' => \App\Http\Middleware\AuthenticatePlayerApiToken::class,
+            'perm' => \App\Http\Middleware\RequirePermission::class,
+            '2fa' => \App\Http\Middleware\EnsureTwoFactorPassed::class,
+            'audit.admin' => \App\Http\Middleware\AuditAdminMutations::class,
         ]);
 
         $middleware->web(append: [

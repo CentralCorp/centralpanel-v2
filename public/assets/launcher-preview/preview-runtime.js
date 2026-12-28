@@ -7,7 +7,7 @@
  */
 'use strict';
 
-import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=875df809aecc';
+import { applyUiLayout, appendSafeRichText } from './assets/js/utils/ui-layout.js?v=aeaae24f1fd2';
 
 const SUPPORTED_LANGS = ['fr', 'en', 'es', 'de', 'ru'];
 
@@ -183,7 +183,7 @@ async function loadTranslations(lang, layout) {
     const fileLang = SUPPORTED_LANGS.includes(short) ? short : 'en';
     if (!translationCache.has(fileLang)) {
         try {
-            const res = await fetch(`./assets/translations/${fileLang}.json?v=875df809aecc`);
+            const res = await fetch(`./assets/translations/${fileLang}.json?v=aeaae24f1fd2`);
             translationCache.set(fileLang, res.ok ? await res.json() : {});
         } catch {
             translationCache.set(fileLang, {});
@@ -839,9 +839,9 @@ function patchElementRect({ id, layout }) {
 async function mount() {
     if (mounted) return;
     const [homeHtml, loginHtml, settingsHtml] = await Promise.all([
-        fetch('./panels/home.html?v=875df809aecc').then((r) => r.text()),
-        fetch('./panels/login.html?v=875df809aecc').then((r) => r.text()),
-        fetch('./panels/settings.html?v=875df809aecc').then((r) => r.text()),
+        fetch('./panels/home.html?v=aeaae24f1fd2').then((r) => r.text()),
+        fetch('./panels/login.html?v=aeaae24f1fd2').then((r) => r.text()),
+        fetch('./panels/settings.html?v=aeaae24f1fd2').then((r) => r.text()),
     ]);
     originalTemplates = { home: homeHtml, login: loginHtml, settings: settingsHtml };
     mounted = true;

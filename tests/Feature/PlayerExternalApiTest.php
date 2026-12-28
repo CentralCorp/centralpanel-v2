@@ -230,7 +230,7 @@ class PlayerExternalApiTest extends TestCase
 
     public function test_admin_can_toggle_api_create_and_revoke_tokens(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
 
         $this->actingAs($admin)
             ->post(route('admin.players.api.toggle'), ['player_api_enabled' => '1'])
@@ -259,7 +259,7 @@ class PlayerExternalApiTest extends TestCase
 
     public function test_azuriom_exclusive_options_are_hidden_in_microsoft_only_mode(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
         PanelOptions::general()->update(['auth_mode' => 'microsoft']);
 
         $this->actingAs($admin)

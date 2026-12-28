@@ -42,6 +42,7 @@ class PanelPerformanceAndParityTest extends TestCase
     private function createAdmin(): User
     {
         return User::factory()->create([
+            'is_admin' => true,
             'email' => 'opti-admin@centralcorp.test',
         ]);
     }

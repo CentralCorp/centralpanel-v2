@@ -27,6 +27,28 @@
                 @enderror
             </div>
 
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label for="panel_role_id" class="form-label">{{ __('messages.panel_roles.role') }}</label>
+                    <select class="form-select @error('panel_role_id') is-invalid @enderror" id="panel_role_id" name="panel_role_id" required>
+                        @foreach($panelRoles as $role)
+                            <option value="{{ $role->id }}" {{ (string) old('panel_role_id') === (string) $role->id ? 'selected' : '' }}>
+                                {{ $role->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('panel_role_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" id="two_factor_required" name="two_factor_required" value="1" {{ old('two_factor_required') ? 'checked' : '' }}>
+                        <label class="form-check-label" for="two_factor_required">{{ __('messages.two_factor.require_label') }}</label>
+                    </div>
+                </div>
+            </div>
+
             <div class="row g-3">
                 <div class="col-md-6">
                     <label for="password" class="form-label">{{ __('messages.users.password') }}</label>
