@@ -40,7 +40,7 @@
                             @if($hasPanelBg)
                                 <div class="role-bg-preview mb-3">
                                     <img src="{{ asset('storage/' . $panelRole->background_path) }}"
-                                         alt="Background {{ $panelRole->name }}">
+                                         alt="{{ __('messages.errors.bg_alt_for_role', ['name' => $panelRole->name]) }}">
                                 </div>
                             @else
                                 <div class="role-bg-preview panel-muted-surface mb-3">
@@ -103,7 +103,7 @@
                                 <div>
                                     <h2 class="h6 mb-0">{{ $role['name'] }}</h2>
                                     @if($role['is_admin'] ?? false)
-                                        <span class="badge text-bg-danger mt-1">Admin</span>
+                                        <span class="badge text-bg-danger mt-1">{{ __('messages.common.admin_badge') }}</span>
                                     @endif
                                 </div>
                                 @if($hasBackground)

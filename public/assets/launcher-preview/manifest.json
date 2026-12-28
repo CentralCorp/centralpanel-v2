@@ -1,20 +1,20 @@
 {
-  "version": "aeaae24f1fd2",
+  "version": "56080e1ce141",
   "files": {
     "index.html": "f178ef827d2faba9b3b2aeb4b3472365247f1f8a69f19dd7b9cedd2989b44825",
-    "preview-runtime.js": "baae14327ce5f83acf93bb959cafb4a1313bd5e7844e0aad36710a396d764ef1",
+    "preview-runtime.js": "161b01a6eff6e937ec99c0fc2903c847ca59392137dc53266bdad24d739d5754",
     "panels/home.html": "fff27c2a848b9d30b84c57094feb6f896338cd545eea41e11800d835c2e9c6e3",
     "panels/login.html": "73e1afd7a7fb73789ad1bc5fa16a4fdd034a71624b31b46850ae9b3a5655df49",
-    "panels/settings.html": "253bc8b4de40633996f558586628a852c537890dd5b2907deed90464b8e7a17d",
+    "panels/settings.html": "13f44a13fcf64fd25b6a7463f49e98c046c669c51338aaf68e8e797281293e5a",
     "assets/js/utils/lucide-icons.js": "7867e023efc20e754651cce45d4b3f28adef2aa246940adf55b7f050ed4c0639",
-    "assets/js/utils/ui-layout.js": "0fae8674e471f5a7144be25d3a6ce92a53cd225bfa663a405a7a42134715f38b",
+    "assets/js/utils/ui-layout.js": "4e37042b2c21f5ba65cdbf87e384aebec69b742c4ec3f7b9a0a5480a204f144f",
     "assets/css/font.css": "c793c5d4ef4aa52bfb985ce0f64312a19e655f939c040bbbcbddc3cb2aa9935a",
     "assets/css/icons-fa.css": "76657d5b6c9527c91a4d0add29f46b3791a06070200d1b14626a186e61bad961",
     "assets/css/launcher.css": "f77daa43610aa4e15d23a4937528dc7161e308d0b2dafd1e52d2997480006f95",
     "assets/css/ui-layout.css": "f102998b95d7a69e3d83346ad9ec8d2cebdffc3c096435bdd43f2543c730042d",
     "assets/css/panels/home.css": "362f80494382b39563a4b2bd3299a8cc60264f8beab099007c35a1ba603a54c3",
     "assets/css/panels/login.css": "c539b5db777ac6c2c6ede8c837518f0c1ccf2611b56e2a88459056404568376d",
-    "assets/css/panels/settings.css": "d2bd87618b069109ebd6b48ee92292cf4604f80cf92629c78d1bb2fa4a3188b4",
+    "assets/css/panels/settings.css": "11418a631ef80581b599701ae838461c95f2efe51c4f2eb9a65b93729c8a7ee7",
     "assets/fonts/Icons.woff2": "c911f0422b6a0f3574f6d0a67c02f13486ded7fde39e099913a2377cf2cfd021",
     "assets/fonts/Poppins-Regular.woff2": "bbe2e3174fd579615df230807fa0d5ef9baba8ba2a54236f3c5e1b0b202c15ff",
     "assets/fonts/Poppins-Bold.woff2": "edbd9b8e69b4ca653d3b49df96bcede860cc01224d1458f944f3010e945f2a53",
@@ -22,10 +22,10 @@
     "assets/images/logo/microsoft.svg": "0ef42acf6abb43726fe08e0021bcc080c1f04962cdc8fbc05f7da9d3f02e0590",
     "assets/images/default/setve.png": "1b95fbc5a4ea9ddd02e5726d6c1fc29446214165daee2f9143a913acedb1dcbf",
     "assets/images/background/light.jpg": "a58f30d808c90cdb82466d969e5ea330b3ad8ccb7d35c4d79372ff5e657847a2",
-    "assets/translations/de.json": "3fd2086be23e58e7280232f0131c7fdce3622f441c3d8fd46aecafc456f4a993",
-    "assets/translations/en.json": "d8682db794c12ea75f05acf4c31be939928fe7ebe30dd21902931f68267a1882",
-    "assets/translations/es.json": "e8cac4772a81e6cdcfa25d0ceb10d25deb4616a755286fcbb313a9bc740873ae",
-    "assets/translations/fr.json": "12ca0145ea22eb66ba693e57cbb60361101787c8cc961ae3e3ebe27870acaebf",
-    "assets/translations/ru.json": "7f9f6da97907858725e7d58e9d2d10ff042c836f56c4300af047705feb33917d"
+    "assets/translations/de.json": "4b8b16e654ad21b49e9bcf890004a97057fd76672483ccbe0172aaff6c9546bc",
+    "assets/translations/en.json": "5e8b1607b03a254ff0e35b2869d72108719fae8c1f84acdd3262bbec646aa8e8",
+    "assets/translations/es.json": "42e678466ab86bdac59bf8cd41077812972f80fcfcec26a91e411e7968388335",
+    "assets/translations/fr.json": "506b68286d8a082f1306e2f4545b1335550c55710baf8880fe9cb99bbf640420",
+    "assets/translations/ru.json": "25a064fce9ceeaa28a4990e2f19eb67f9d97ca5ffc28742c673d603aad9db87f"
   }
 }

@@ -880,6 +880,8 @@ class CurseForgeService
 
             $installedCount = 0;
             $skippedCount = 0;
+            $skippedNonJarCount = 0;
+            $failedCount = 0;
             $overridesCount = 0;
             $errors = [];
             $installedMods = [];
@@ -893,6 +895,7 @@ class CurseForgeService
                 $fileData = $resolvedFiles[$entryFileId] ?? null;
                 if ($fileData === null) {
                     $skippedCount++;
+                    $failedCount++;
                     $errors[] = __('messages.curseforge_errors.manifest_file_not_found', ['file_id' => $entryFileId, 'project_id' => $projectId]);
                     continue;
                 }
@@ -900,6 +903,7 @@ class CurseForgeService
                 $fileUrl = $this->resolveDownloadUrl($fileData);
                 if ($fileUrl === null) {
                     $skippedCount++;
+                    $failedCount++;
                     $errors[] = __('messages.curseforge_errors.manifest_no_download_url', ['file_id' => $entryFileId]);
                     continue;
                 }
@@ -908,6 +912,7 @@ class CurseForgeService
                 if ($rawFileName === '' || !str_ends_with(strtolower($rawFileName), '.jar')) {
                     // Non-jar entries (e.g. resourcepacks/shaderpacks referenced in manifest) are skipped for mods/
                     $skippedCount++;
+                    $skippedNonJarCount++;
                     continue;
                 }
 
@@ -928,6 +933,7 @@ class CurseForgeService
                     $this->downloadBinaryFile($item['url'], $item['target_path'], $item['file_data']);
                 } catch (\Throwable $e) {
                     $skippedCount++;
+                    $failedCount++;
                     $errors[] = __('messages.curseforge_errors.mod_download_failed', ['file' => $item['file_name'], 'error' => $e->getMessage()]);
                     continue;
                 }
@@ -999,6 +1005,8 @@ class CurseForgeService
                 'installed_count' => $installedCount,
                 'overrides_count' => $overridesCount,
                 'skipped_count' => $skippedCount,
+                'skipped_non_jar_count' => $skippedNonJarCount,
+                'failed_count' => $failedCount,
                 'errors' => $errors,
                 'installed_mods' => $installedMods,
                 'installed_mod_ids' => array_values(array_unique($installedModIds)),
@@ -1132,6 +1140,8 @@ class CurseForgeService
 
             $queue = [];
             $skippedCount = 0;
+            $skippedNonJarCount = 0;
+            $failedCount = 0;
             $errors = [];
 
             foreach ($manifestFiles as $entry) {
@@ -1141,6 +1151,7 @@ class CurseForgeService
                 $fileData = $resolvedFiles[$entryFileId] ?? null;
                 if ($fileData === null) {
                     $skippedCount++;
+                    $failedCount++;
                     $errors[] = __('messages.curseforge_errors.manifest_file_not_found', ['file_id' => $entryFileId, 'project_id' => $projectId]);
                     continue;
                 }
@@ -1148,6 +1159,7 @@ class CurseForgeService
                 $fileUrl = $this->resolveDownloadUrl($fileData);
                 if ($fileUrl === null) {
                     $skippedCount++;
+                    $failedCount++;
                     $errors[] = __('messages.curseforge_errors.manifest_no_download_url', ['file_id' => $entryFileId]);
                     continue;
                 }
@@ -1155,6 +1167,7 @@ class CurseForgeService
                 $rawFileName = (string) ($fileData['fileName'] ?? '');
                 if ($rawFileName === '' || !str_ends_with(strtolower($rawFileName), '.jar')) {
                     $skippedCount++;
+                    $skippedNonJarCount++;
                     continue;
                 }
 
@@ -1197,6 +1210,8 @@ class CurseForgeService
                 'overrides_count' => $overridesCount,
                 'installed_count' => 0,
                 'skipped_count' => $skippedCount,
+                'skipped_non_jar_count' => $skippedNonJarCount,
+                'failed_count' => $failedCount,
                 'errors' => $errors,
                 'installed_mod_ids' => [],
                 'files' => $queue,
@@ -1212,6 +1227,8 @@ class CurseForgeService
                 'total' => count($queue),
                 'overrides_count' => $overridesCount,
                 'skipped_count' => $skippedCount,
+                'skipped_non_jar_count' => $skippedNonJarCount,
+                'failed_count' => $failedCount,
                 'errors' => $errors,
                 'files' => array_map(
                     static fn (array $item): array => [
@@ -1315,6 +1332,7 @@ class CurseForgeService
 
         $session['installed_count'] = (int) ($session['installed_count'] ?? 0) + $installedInBatch;
         $session['skipped_count'] = (int) ($session['skipped_count'] ?? 0) + $skippedInBatch;
+        $session['failed_count'] = (int) ($session['failed_count'] ?? 0) + $skippedInBatch;
         $session['installed_mod_ids'] = array_values(array_unique($session['installed_mod_ids'] ?? []));
 
         $this->writeModpackSession($sessionId, $session);
@@ -1401,6 +1419,8 @@ class CurseForgeService
             'installed_count' => (int) ($session['installed_count'] ?? 0),
             'overrides_count' => (int) ($session['overrides_count'] ?? 0),
             'skipped_count' => (int) ($session['skipped_count'] ?? 0),
+            'skipped_non_jar_count' => (int) ($session['skipped_non_jar_count'] ?? 0),
+            'failed_count' => (int) ($session['failed_count'] ?? 0),
             'removed_count' => $removedCount,
             'errors' => is_array($session['errors'] ?? null) ? $session['errors'] : [],
             'is_update' => (bool) ($session['is_update'] ?? false),

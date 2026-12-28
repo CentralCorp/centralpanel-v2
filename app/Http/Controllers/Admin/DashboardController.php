@@ -156,7 +156,7 @@ class DashboardController extends Controller
 
                 return (object) [
                     'title' => $tagName,
-                    'description' => $release?->description ?? 'No release note published for this tag.',
+                    'description' => $release?->description ?? __('messages.common.no_release_note'),
                     'date' => $release?->date ?? '',
                     'author' => $release?->author ?? '',
                     'link' => $release?->link ?? 'https://github.com/CentralCorp/centralpanel-v2/releases/tag/' . rawurlencode($tagName),
@@ -183,7 +183,7 @@ class DashboardController extends Controller
     {
         $description = trim(strip_tags((string) $description));
 
-        return $description !== '' ? $description : 'No content.';
+        return $description !== '' ? $description : __('messages.common.no_content');
     }
 
     private function formatReleaseDate(?string $date): string

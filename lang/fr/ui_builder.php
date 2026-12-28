@@ -464,6 +464,13 @@ return array (
     'login_microsoft_desc' => 'Texte connexion Microsoft',
     '__page_header__' => 'Bandeau supérieur (Page)',
     '__page_back__' => 'Bouton Accueil (Retour)',
+    'settings_logs_tab' => 'Onglet Logs',
+    'settings_logs_panel' => 'Zone Logs',
+    'settings_logs_title' => 'Titre Logs',
+    'settings_logs_viewer' => 'Visionneuse Logs anonymisés',
+    'settings_logs_refresh_btn' => 'Bouton Actualiser Logs',
+    'settings_logs_send_btn' => 'Bouton Envoyer Logs',
+    'settings_logs_report_id' => 'ID Rapport Support',
   ),
   'icons' => 
   array (

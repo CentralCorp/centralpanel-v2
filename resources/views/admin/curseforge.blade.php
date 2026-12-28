@@ -359,6 +359,9 @@
         'confirm_delete_mod' => __('messages.curseforge.confirm_delete_mod'),
         'confirm_delete_external' => __('messages.curseforge.confirm_delete_external'),
         'modpack_install_details' => __('messages.curseforge.modpack_install_details'),
+        'modpack_install_details_v2' => __('messages.curseforge.modpack_install_details_v2'),
+        'failed_details_title' => __('messages.curseforge.failed_details_title'),
+        'modpack_default_name' => __('messages.curseforge.modpack_default_name'),
         'progress_preparing' => __('messages.curseforge.progress_preparing'),
         'progress_downloading' => __('messages.curseforge.progress_downloading'),
         'progress_finalizing' => __('messages.curseforge.progress_finalizing'),
@@ -933,7 +936,7 @@
 
         const installPackBtn = e.target.closest('.cf-install-modpack-btn');
         if (installPackBtn) {
-            const packName = installPackBtn.dataset.name || 'Modpack';
+            const packName = installPackBtn.dataset.name || I18N.modpack_default_name;
             if (!confirm(t('confirm_install_modpack', { name: packName }))) return;
             installPackBtn.disabled = true;
             const orig = installPackBtn.innerHTML;
@@ -946,11 +949,22 @@
                     packName,
                 });
                 const s = res.data || {};
-                const details = t('modpack_install_details', {
+                const failed = Number(s.failed_count || 0);
+                const nonJar = Number(s.skipped_non_jar_count ?? Math.max(0, Number(s.skipped_count || 0) - failed));
+                const details = t('modpack_install_details_v2', {
                     overrides: s.overrides_count || 0,
-                    skipped: s.skipped_count || 0,
+                    non_jar: nonJar,
+                    failed,
                 });
-                showFeedback(`${res.message} ${details}`, 'success');
+                const errs = Array.isArray(s.errors) ? s.errors : [];
+                if (failed > 0 || errs.length > 0) {
+                    const zone = document.getElementById('cf-feedback-zone');
+                    const errTitle = t('failed_details_title', { count: errs.length || failed });
+                    const errItems = errs.slice(0, 50).map((msg) => `<li>${escapeHtml(String(msg))}</li>`).join('');
+                    zone.innerHTML = `<div class="alert alert-warning alert-dismissible fade show" role="alert"><div>${escapeHtml(`${res.message} ${details}`)}</div>${errItems ? `<details class="mt-2 small"><summary class="fw-semibold">${escapeHtml(errTitle)}</summary><ul class="mb-0 mt-1">${errItems}</ul></details>` : ''}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${escapeHtml(I18N.close)}"></button></div>`;
+                } else {
+                    showFeedback(`${res.message} ${details}`, 'success');
+                }
                 await refreshInstalled();
             } catch (err) {
                 showFeedback(err.message, 'danger');
@@ -964,7 +978,7 @@
 
         const updatePackBtn = e.target.closest('.cf-update-modpack-btn');
         if (updatePackBtn) {
-            const packName = updatePackBtn.dataset.name || 'Modpack';
+            const packName = updatePackBtn.dataset.name || I18N.modpack_default_name;
             if (!confirm(t('confirm_update_modpack', { name: packName }))) return;
             updatePackBtn.disabled = true;
             const orig = updatePackBtn.innerHTML;

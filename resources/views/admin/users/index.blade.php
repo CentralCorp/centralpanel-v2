@@ -38,7 +38,7 @@
                                 @if($user->panelRole)
                                     <span class="badge" style="background-color: {{ $user->panelRole->color }};">{{ $user->panelRole->name }}</span>
                                 @elseif($user->isAdmin())
-                                    <span class="badge text-bg-danger">Admin</span>
+                                    <span class="badge text-bg-danger">{{ __('messages.common.admin_badge') }}</span>
                                 @else
                                     <span class="badge text-bg-secondary">—</span>
                                 @endif

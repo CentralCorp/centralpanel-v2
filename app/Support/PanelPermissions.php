@@ -20,6 +20,7 @@ class PanelPermissions
                 'users.manage',
                 'panel_roles.manage',
                 'audit_logs.view',
+                'player_logs.view',
                 'config.manage',
                 'cdn.manage',
                 'file_manager.manage',

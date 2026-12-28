@@ -464,6 +464,13 @@ return array (
     'login_microsoft_desc' => 'Microsoft login text',
     '__page_header__' => 'Top banner (Page)',
     '__page_back__' => 'Home button (Back)',
+    'settings_logs_tab' => 'Logs Tab',
+    'settings_logs_panel' => 'Logs Area',
+    'settings_logs_title' => 'Logs Title',
+    'settings_logs_viewer' => 'Anonymized Logs Viewer',
+    'settings_logs_refresh_btn' => 'Refresh Logs Button',
+    'settings_logs_send_btn' => 'Send Logs Button',
+    'settings_logs_report_id' => 'Support Report ID',
   ),
   'icons' => 
   array (

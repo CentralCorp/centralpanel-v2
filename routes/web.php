@@ -73,6 +73,15 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
         Route::post('/audit-logs/retention', [AdminAuditLogController::class, 'updateRetention'])->middleware('perm:users.manage')->name('admin.audit-logs.retention');
     });
 
+    // Player Crash / Support Logs (anonymized)
+    Route::middleware('perm:player_logs.view')->prefix('player-logs')->name('admin.player-logs')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'index']);
+        Route::post('/prune', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'prune'])->name('.prune');
+        Route::get('/{log}', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'show'])->name('.show')->whereNumber('log');
+        Route::get('/{log}/download', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'download'])->name('.download')->whereNumber('log');
+        Route::delete('/{log}', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'destroy'])->name('.destroy')->whereNumber('log');
+    });
+
     // Cloudflare R2 CDN
     Route::middleware('perm:cdn.manage')->prefix('cdn')->name('admin.cdn')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\AdminCdnController::class, 'index']);
@@ -256,6 +265,7 @@ Route::prefix('utils')->group(function () {
             'filename' => 'pkg-[a-zA-Z0-9_-]+\.zip',
         ]);
     Route::post('/auth/microsoft/sync', [MicrosoftAuthController::class, 'sync'])->middleware('throttle:30,1');
+    Route::post('/logs', [\App\Http\Controllers\api\PlayerLogController::class, 'store'])->middleware('throttle:10,1');
 });
 
 Route::get('/data', [FileController::class, 'getFiles']);

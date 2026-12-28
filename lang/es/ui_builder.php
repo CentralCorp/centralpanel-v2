@@ -464,6 +464,13 @@ return array (
     'login_microsoft_desc' => 'Texto de inicio de sesión Microsoft',
     '__page_header__' => 'Banner superior (Página)',
     '__page_back__' => 'Botón Inicio (Atrás)',
+    'settings_logs_tab' => 'Pestaña Registros',
+    'settings_logs_panel' => 'Zona Registros',
+    'settings_logs_title' => 'Título Registros',
+    'settings_logs_viewer' => 'Visor de registros anonimizados',
+    'settings_logs_refresh_btn' => 'Botón Actualizar registros',
+    'settings_logs_send_btn' => 'Botón Enviar registros',
+    'settings_logs_report_id' => 'ID de informe de soporte',
   ),
   'icons' => 
   array (

@@ -639,6 +639,13 @@ class LauncherLayout
             self::systemElement('settings_lang_title', 'Titre Langue', true, true, '', self::makeLayout('default', 37.5, 14.5, 37.5, 5.0, 6, 30, 'center')),
             self::systemElement('settings_lang_selector', 'Sélecteur de langue', true, false, '', self::makeLayout('default', 37.5, 22.5, 37.5, 21.0, 6, 31, 'center'), ['icon' => 'globe', 'icon_mode' => 'both']),
             self::systemElement('settings_lang_panel', 'Zone Langue', true, false, '', self::makeLayout('default', 37.5, 12.5, 37.5, 34.0, 4, 32, 'center')),
+            self::systemElement('settings_logs_tab', 'Onglet Logs', true, true, '', self::makeLayout('default', 0.9, 59.3, 10.7, 6.1, 10, 7, 'left', 'settings_sidebar'), ['icon' => 'file-text', 'icon_mode' => 'both']),
+            self::systemElement('settings_logs_title', 'Titre Logs', true, true, '', self::makeLayout('default', 28.9, 9.7, 54.7, 5.0, 6, 33, 'center')),
+            self::systemElement('settings_logs_viewer', 'Visionneuse Logs anonymisés', true, true, '', self::makeLayout('default', 28.9, 17.5, 54.7, 47.0, 6, 34, 'left')),
+            self::systemElement('settings_logs_refresh_btn', 'Bouton Actualiser Logs', true, true, '', self::makeLayout('default', 41.0, 67.5, 14.5, 6.5, 8, 35, 'center'), ['icon' => 'refresh', 'icon_mode' => 'both']),
+            self::systemElement('settings_logs_send_btn', 'Bouton Envoyer Logs', true, true, '', self::makeLayout('default', 57.0, 67.5, 16.0, 6.5, 8, 36, 'center'), ['icon' => 'send', 'icon_mode' => 'both']),
+            self::systemElement('settings_logs_report_id', 'ID Rapport Support', true, true, '', self::makeLayout('default', 34.0, 76.5, 44.5, 8.0, 6, 37, 'center')),
+            self::systemElement('settings_logs_panel', 'Zone Logs', true, true, '', self::makeLayout('default', 28.9, 8.0, 54.7, 80.0, 4, 38, 'center')),
         ];
     }
 

@@ -464,6 +464,13 @@ return array (
     'login_microsoft_desc' => 'Текст входа Microsoft',
     '__page_header__' => 'Верхний баннер (страница)',
     '__page_back__' => 'Кнопка «Главная» (назад)',
+    'settings_logs_tab' => 'Вкладка Логи',
+    'settings_logs_panel' => 'Область Логов',
+    'settings_logs_title' => 'Заголовок Логов',
+    'settings_logs_viewer' => 'Просмотр анонимизированных логов',
+    'settings_logs_refresh_btn' => 'Кнопка Обновить логи',
+    'settings_logs_send_btn' => 'Кнопка Отправить логи',
+    'settings_logs_report_id' => 'ID отчёта поддержки',
   ),
   'icons' => 
   array (

@@ -171,6 +171,9 @@
         settings_launch_open: 'restore',
         settings_skin_dropzone: 'cloud-upload',
         settings_lang_selector: 'globe',
+        settings_logs_tab: 'file-text',
+        settings_logs_refresh_btn: 'refresh',
+        settings_logs_send_btn: 'send',
     };
 
     const SYSTEM_BUTTON_IDS = new Set([
@@ -196,6 +199,9 @@
         'settings_launch_open',
         'settings_skin_dropzone',
         'settings_lang_selector',
+        'settings_logs_tab',
+        'settings_logs_refresh_btn',
+        'settings_logs_send_btn',
     ]);
 
     // System elements where a custom "Display text" input makes no sense (dynamic data or pure container)
@@ -858,6 +864,9 @@
         settings_skin_dropzone: () => lStr('dropzone_drag'),
         settings_lang_title: () => lStr('language'),
         settings_lang_selector: () => lStr('language_desc'),
+        settings_logs_title: () => lStr('logs_title'),
+        settings_logs_refresh_btn: () => lStr('logs_refresh'),
+        settings_logs_send_btn: () => lStr('logs_send'),
         login_username_field: () => lStr('username'),
         login_password_field: () => lStr('password'),
         login_auth_divider: () => lStr('or_divider'),
@@ -866,7 +875,7 @@
         settings_launch_open: () => lStr('open_launcher'),
     };
 
-    const SETTINGS_CATEGORIES = ['accounts', 'ram', 'launch', 'mods', 'skin', 'lang'];
+    const SETTINGS_CATEGORIES = ['accounts', 'ram', 'launch', 'mods', 'skin', 'lang', 'logs'];
     const SETTINGS_CAT_MAP = {
         settings_add_account_btn: 'accounts',
         settings_accounts_panel: 'accounts',
@@ -893,6 +902,12 @@
         settings_lang_title: 'lang',
         settings_lang_selector: 'lang',
         settings_lang_panel: 'lang',
+        settings_logs_title: 'logs',
+        settings_logs_viewer: 'logs',
+        settings_logs_refresh_btn: 'logs',
+        settings_logs_send_btn: 'logs',
+        settings_logs_report_id: 'logs',
+        settings_logs_panel: 'logs',
     };
 
     const state = {
@@ -1481,6 +1496,7 @@
         instance_selector: 'home_navbar',
         play_button: 'home_navbar',
         settings_button: 'home_navbar',
+        settings_logs_tab: 'settings_sidebar',
         settings_launch_close: 'settings_launch_options',
         settings_launch_close_all: 'settings_launch_options',
         settings_launch_open: 'settings_launch_options',

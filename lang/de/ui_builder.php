@@ -464,6 +464,13 @@ return array (
     'login_microsoft_desc' => 'Text Microsoft-Anmeldung',
     '__page_header__' => 'Oberes Banner (Seite)',
     '__page_back__' => 'Startseite-Schaltfläche (Zurück)',
+    'settings_logs_tab' => 'Tab Logs',
+    'settings_logs_panel' => 'Bereich Logs',
+    'settings_logs_title' => 'Titel Logs',
+    'settings_logs_viewer' => 'Anonymisierter Log-Viewer',
+    'settings_logs_refresh_btn' => 'Schaltfläche Logs aktualisieren',
+    'settings_logs_send_btn' => 'Schaltfläche Logs senden',
+    'settings_logs_report_id' => 'Support-Berichts-ID',
   ),
   'icons' => 
   array (
