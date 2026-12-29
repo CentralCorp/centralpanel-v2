@@ -105,11 +105,19 @@
                             <label class="form-check-label" for="ag_bind_ip">{{ __('messages.auth_guard.bind_ip') }}</label>
                         </div>
 
-                        <div class="form-check form-switch mb-4">
+                        <div class="form-check form-switch mb-2">
                             <input type="hidden" name="allow_offline_fallback" value="0">
                             <input class="form-check-input" type="checkbox" id="ag_offline" name="allow_offline_fallback" value="1"
                                    {{ old('allow_offline_fallback', $settings['allow_offline_fallback']) ? 'checked' : '' }}>
                             <label class="form-check-label" for="ag_offline">{{ __('messages.auth_guard.allow_offline_fallback') }}</label>
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            <input type="hidden" name="block_azuriom_microsoft_username_collision" value="0">
+                            <input class="form-check-input" type="checkbox" id="ag_block_az_ms_collision" name="block_azuriom_microsoft_username_collision" value="1"
+                                   {{ old('block_azuriom_microsoft_username_collision', $settings['block_azuriom_microsoft_username_collision']) ? 'checked' : '' }}>
+                            <label class="form-check-label" for="ag_block_az_ms_collision">{{ __('messages.auth_guard.block_azuriom_microsoft_username_collision') }}</label>
+                            <div class="form-text">{{ __('messages.auth_guard.block_azuriom_microsoft_username_collision_hint') }}</div>
                         </div>
 
                         <button type="submit" class="btn btn-primary btn-icon">

@@ -16,9 +16,11 @@ use App\Models\OptionsWhitelist;
 use App\Models\OptionsWhitelistRole;
 use App\Models\PanelRole;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -108,6 +110,7 @@ class AuthGuardService
      *     enforce_build_manifest: bool,
      *     bind_ip: bool,
      *     allow_offline_fallback: bool,
+     *     block_azuriom_microsoft_username_collision: bool,
      *     event_retention_days: int,
      *     github_repo: string
      * }
@@ -372,6 +375,16 @@ class AuthGuardService
             'binary_hash' => $binaryHash !== '' ? $binaryHash : null,
             'ip_hash' => $ipHash,
         ];
+
+        // Hybrid-mode Azuriom vs Microsoft/Mojang username collision protection
+        if (
+            $provider === 'azuriom'
+            && ($settings['block_azuriom_microsoft_username_collision'] ?? true)
+            && strtolower(trim((string) (OptionsGeneral::first()?->auth_mode ?? 'azuriom'))) === 'both'
+            && $this->isUsernameReservedByMicrosoft($username)
+        ) {
+            return $this->denyIssue('username_reserved_microsoft', 403, $eventMeta);
+        }
 
         // Global + instance maintenance check
         if (!$this->passesMaintenanceCheck($instance, $username, $uuid, $roleName, $roleBypassesMaintenance)) {
@@ -1140,6 +1153,82 @@ class AuthGuardService
         ];
     }
 
+    /**
+     * Check whether a username collides with an existing local Microsoft player or an official Mojang profile.
+     * Fails open (returns false) if Mojang's API is unreachable or returns 5xx/unexpected errors.
+     */
+    private function isUsernameReservedByMicrosoft(string $username): bool
+    {
+        $normalized = strtolower(trim($username));
+        if ($normalized === '') {
+            return false;
+        }
+
+        // 1. Check local MicrosoftPlayer records first (case-insensitive) without calling Mojang
+        if (MicrosoftPlayer::query()->whereRaw('LOWER(username) = ?', [$normalized])->exists()) {
+            return true;
+        }
+
+        // 2. Check cached Mojang lookup result
+        $cacheKey = 'auth_guard:mojang_username:' . $normalized;
+        $cached = Cache::get($cacheKey);
+        if ($cached === 'reserved') {
+            return true;
+        }
+        if ($cached === 'free') {
+            return false;
+        }
+
+        // 3. Query Mojang official profile API (timeout 3s)
+        $url = 'https://api.mojang.com/users/profiles/minecraft/' . rawurlencode($username);
+        try {
+            $response = Http::timeout(3)
+                ->withOptions(['verify' => config('services.http_verify_ssl', true)])
+                ->acceptJson()
+                ->get($url);
+        } catch (\Throwable $e) {
+            Log::warning('Auth-Guard Mojang username check failed (fail-open).', [
+                'username' => $username,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+
+        $status = $response->status();
+        if ($status === 200) {
+            $data = $response->json();
+            if (
+                is_array($data)
+                && is_string($data['id'] ?? null) && trim($data['id']) !== ''
+                && is_string($data['name'] ?? null) && trim($data['name']) !== ''
+            ) {
+                Cache::put($cacheKey, 'reserved', now()->addHours(24));
+
+                return true;
+            }
+
+            Log::warning('Auth-Guard Mojang username check returned unexpected 200 payload (fail-open).', [
+                'username' => $username,
+            ]);
+
+            return false;
+        }
+
+        if ($status === 204 || $status === 404) {
+            Cache::put($cacheKey, 'free', now()->addHour());
+
+            return false;
+        }
+
+        Log::warning('Auth-Guard Mojang username check returned non-success status (fail-open).', [
+            'username' => $username,
+            'status' => $status,
+        ]);
+
+        return false;
+    }
+
     private function resolveInstance(string $slug): ?Instance
     {
         if ($slug !== '') {
@@ -1419,6 +1508,7 @@ class AuthGuardService
             'invalid_token' => 'Authentication token is invalid.',
             'azuriom_not_configured' => 'Azuriom URL is not configured.',
             'user_banned' => 'Account is banned.',
+            'username_reserved_microsoft' => 'This username belongs to an official Microsoft account. Please sign in with Microsoft or choose another username.',
             'maintenance' => 'Maintenance mode is active.',
             'not_whitelisted' => 'Player is not whitelisted for this instance.',
             'launcher_outdated' => 'Launcher version is outdated.',

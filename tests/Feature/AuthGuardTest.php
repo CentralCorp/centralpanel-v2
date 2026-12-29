@@ -19,6 +19,8 @@ use App\Models\PlayerApiToken;
 use App\Models\User;
 use App\Services\AuthGuardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -32,6 +34,7 @@ class AuthGuardTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Cache::flush();
 
         OptionsGeneral::query()->create([
             'mods_enabled' => true,
@@ -140,6 +143,7 @@ class AuthGuardTest extends TestCase
                 'banned' => false,
                 'role' => ['name' => 'Member'],
             ], 200),
+            'https://api.mojang.com/users/profiles/minecraft/*' => Http::response('', 204),
         ]);
 
         $issueRes = $this->postJson('/utils/auth-guard/ticket', [
@@ -417,6 +421,7 @@ class AuthGuardTest extends TestCase
                 'username' => 'IpUser',
                 'banned' => false,
             ], 200),
+            'https://api.mojang.com/users/profiles/minecraft/*' => Http::response('', 204),
         ]);
 
         $issue = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.10'])
@@ -566,16 +571,20 @@ class AuthGuardTest extends TestCase
             $this->actingAs($scopedUser)->get('/admin/auth-guard?tab=' . $tab)->assertOk();
         }
 
+        $this->assertTrue(AuthGuardSetting::allTyped()['block_azuriom_microsoft_username_collision']);
+
         $this->actingAs($scopedUser)->post('/admin/auth-guard/settings', [
             'enabled' => '1',
             'default_mode' => 'permissive',
             'ticket_ttl_seconds' => 90,
             'min_launcher_version' => '2.5.0',
+            'block_azuriom_microsoft_username_collision' => '0',
             'event_retention_days' => 14,
             'github_repo' => 'CentralCorp/CentralCorp-Launcher',
         ])->assertRedirect(route('admin.auth-guard', ['tab' => 'settings']));
 
         $this->assertSame('permissive', AuthGuardSetting::allTyped()['default_mode']);
+        $this->assertFalse(AuthGuardSetting::allTyped()['block_azuriom_microsoft_username_collision']);
 
         $this->actingAs($scopedUser)->post('/admin/auth-guard/keys/rotate', ['grace_hours' => 12])
             ->assertRedirect(route('admin.auth-guard', ['tab' => 'keys']));
@@ -606,5 +615,240 @@ class AuthGuardTest extends TestCase
 
         $this->assertTrue(sodium_crypto_sign_verify_detached((string) $sig, 'ccag1.' . $parts[1], (string) $pk));
         $this->assertSame(hash('sha256', $vec['nonce'] . ':' . $vec['ticket']), $vec['proof']);
+    }
+
+    public function test_hybrid_azuriom_denies_mojang_reserved_username_and_caches_result(): void
+    {
+        $mojangCalls = 0;
+        Http::fake([
+            'https://site.example.test/api/auth/verify' => Http::response([
+                'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                'username' => 'Notch',
+                'banned' => false,
+            ], 200),
+            'https://api.mojang.com/users/profiles/minecraft/Notch' => function () use (&$mojangCalls) {
+                $mojangCalls++;
+
+                return Http::response([
+                    'id' => '069a79f444e94726a5befca90e38aaf5',
+                    'name' => 'Notch',
+                ], 200);
+            },
+        ]);
+
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'az_tok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])
+            ->assertStatus(403)
+            ->assertJsonPath('reason', 'username_reserved_microsoft')
+            ->assertJsonPath('message', 'This username belongs to an official Microsoft account. Please sign in with Microsoft or choose another username.');
+
+        // Second request must hit Laravel cache instead of Mojang API
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'az_tok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])
+            ->assertStatus(403)
+            ->assertJsonPath('reason', 'username_reserved_microsoft');
+
+        $this->assertSame(1, $mojangCalls);
+    }
+
+    public function test_hybrid_azuriom_denies_local_microsoft_player_without_calling_mojang(): void
+    {
+        MicrosoftPlayer::query()->create([
+            'uuid' => '11111111222233334444555555555555',
+            'username' => 'RealMsOwner',
+            'is_banned' => false,
+        ]);
+
+        $mojangCalls = 0;
+        Http::fake([
+            'https://site.example.test/api/auth/verify' => Http::response([
+                'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                'username' => 'realmsowner',
+                'banned' => false,
+            ], 200),
+            'https://api.mojang.com/*' => function () use (&$mojangCalls) {
+                $mojangCalls++;
+
+                return Http::response('', 204);
+            },
+        ]);
+
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'az_tok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])
+            ->assertStatus(403)
+            ->assertJsonPath('reason', 'username_reserved_microsoft')
+            ->assertJsonPath('message', 'This username belongs to an official Microsoft account. Please sign in with Microsoft or choose another username.');
+
+        $this->assertSame(0, $mojangCalls);
+    }
+
+    public function test_hybrid_azuriom_allows_free_username_from_mojang_204_and_404_and_caches(): void
+    {
+        $calls204 = 0;
+        $calls404 = 0;
+        Http::fake([
+            'https://site.example.test/api/auth/verify' => function ($request) {
+                $tok = $request['access_token'] ?? '';
+
+                return Http::response([
+                    'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                    'username' => $tok === 'tok_404' ? 'FreeUser404' : 'FreeUser204',
+                    'banned' => false,
+                ], 200);
+            },
+            'https://api.mojang.com/users/profiles/minecraft/FreeUser204' => function () use (&$calls204) {
+                $calls204++;
+
+                return Http::response('', 204);
+            },
+            'https://api.mojang.com/users/profiles/minecraft/FreeUser404' => function () use (&$calls404) {
+                $calls404++;
+
+                return Http::response(['errorMessage' => 'Not found'], 404);
+            },
+        ]);
+
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_204',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        // Cached free result must not hit Mojang again
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_204',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_404',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_404',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        $this->assertSame(1, $calls204);
+        $this->assertSame(1, $calls404);
+    }
+
+    public function test_hybrid_azuriom_fails_open_on_mojang_503_and_timeout_without_caching(): void
+    {
+        $outageCalls = 0;
+        Http::fake([
+            'https://site.example.test/api/auth/verify' => function ($request) {
+                $tok = $request['access_token'] ?? '';
+
+                return Http::response([
+                    'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                    'username' => $tok === 'tok_timeout' ? 'TimeoutUser' : 'OutageUser',
+                    'banned' => false,
+                ], 200);
+            },
+            'https://api.mojang.com/users/profiles/minecraft/OutageUser' => function () use (&$outageCalls) {
+                $outageCalls++;
+                if ($outageCalls === 1) {
+                    return Http::response(['error' => 'Service Unavailable'], 503);
+                }
+
+                return Http::response([
+                    'id' => '069a79f444e94726a5befca90e38aaf5',
+                    'name' => 'OutageUser',
+                ], 200);
+            },
+            'https://api.mojang.com/users/profiles/minecraft/TimeoutUser' => function () {
+                throw new ConnectionException('Connection timed out');
+            },
+        ]);
+
+        // 503 fails open
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_503',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        // 503 must NOT have been cached, so next call re-hits Mojang and denies
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_503',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertStatus(403)->assertJsonPath('reason', 'username_reserved_microsoft');
+
+        $this->assertSame(2, $outageCalls);
+
+        // Network timeout fails open
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'tok_timeout',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        $this->assertNull(Cache::get('auth_guard:mojang_username:timeoutuser'));
+    }
+
+    public function test_hybrid_azuriom_allows_when_toggle_disabled_or_non_hybrid_mode(): void
+    {
+        $mojangCalls = 0;
+        Http::fake([
+            'https://site.example.test/api/auth/verify' => Http::response([
+                'uuid' => '550e8400-e29b-41d4-a716-446655440000',
+                'username' => 'Notch',
+                'banned' => false,
+            ], 200),
+            'https://api.mojang.com/*' => function () use (&$mojangCalls) {
+                $mojangCalls++;
+
+                return Http::response([
+                    'id' => '069a79f444e94726a5befca90e38aaf5',
+                    'name' => 'Notch',
+                ], 200);
+            },
+        ]);
+
+        // Hybrid mode with toggle OFF
+        AuthGuardSetting::setMany(['block_azuriom_microsoft_username_collision' => false]);
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'az_tok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        // Non-hybrid (azuriom-only) mode even with toggle ON
+        AuthGuardSetting::setMany(['block_azuriom_microsoft_username_collision' => true]);
+        OptionsGeneral::first()->update(['auth_mode' => 'azuriom']);
+        $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'azuriom',
+            'access_token' => 'az_tok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk();
+
+        $this->assertSame(0, $mojangCalls);
     }
 }

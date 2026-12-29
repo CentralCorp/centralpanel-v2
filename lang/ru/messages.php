@@ -1233,6 +1233,8 @@ return array (
     'enforce_build_manifest' => 'Требовать подписанный SHA-256 хеш сборки',
     'bind_ip' => 'Привязывать тикет к хешу IP клиента',
     'allow_offline_fallback' => 'Разрешить офлайн-резерв',
+    'block_azuriom_microsoft_username_collision' => 'Блокировать ники Azuriom, занятые аккаунтами Microsoft/Mojang',
+    'block_azuriom_microsoft_username_collision_hint' => 'Действует только для входов Azuriom в гибридном режиме (both). Сначала проверяет локальные аккаунты Microsoft, затем API Mojang; при недоступности Mojang пропускает вход (fail-open). Администраторам с настоящим аккаунтом Microsoft под тем же ником следует входить через Microsoft (или отключить эту опцию).',
     'endpoints_title' => 'Эндпоинты',
     'instances_title' => 'Переопределения по инстансам',
     'col_instance' => 'Инстанс',

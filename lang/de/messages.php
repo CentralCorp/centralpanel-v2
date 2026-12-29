@@ -1233,6 +1233,8 @@ return array (
     'enforce_build_manifest' => 'Signierten Build-Manifest-Hash erzwingen',
     'bind_ip' => 'Ticket an Client-IP-Hash binden',
     'allow_offline_fallback' => 'Offline-Fallback erlauben',
+    'block_azuriom_microsoft_username_collision' => 'Von Microsoft/Mojang reservierte Azuriom-Benutzernamen blockieren',
+    'block_azuriom_microsoft_username_collision_hint' => 'Gilt nur für Azuriom-Anmeldungen im Hybrid-Modus (both). Prüft zuerst lokale Microsoft-Konten und danach die Mojang-API; bei Nichterreichbarkeit von Mojang wird der Login zugelassen (Fail-Open). Admins mit einem echten Microsoft-Konto unter demselben Namen sollten sich über Microsoft anmelden (oder diese Option deaktivieren).',
     'endpoints_title' => 'Endpunkte',
     'instances_title' => 'Instanz-Überschreibungen',
     'col_instance' => 'Instanz',

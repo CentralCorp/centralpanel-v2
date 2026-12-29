@@ -73,6 +73,7 @@ class AdminAuthGuardController extends Controller
             'enforce_build_manifest' => 'nullable|boolean',
             'bind_ip' => 'nullable|boolean',
             'allow_offline_fallback' => 'nullable|boolean',
+            'block_azuriom_microsoft_username_collision' => 'nullable|boolean',
             'event_retention_days' => 'required|integer|min:1|max:3650',
             'github_repo' => 'required|string|max:160',
         ]);
@@ -87,6 +88,7 @@ class AdminAuthGuardController extends Controller
             'enforce_build_manifest' => $request->boolean('enforce_build_manifest'),
             'bind_ip' => $request->boolean('bind_ip'),
             'allow_offline_fallback' => $request->boolean('allow_offline_fallback'),
+            'block_azuriom_microsoft_username_collision' => $request->boolean('block_azuriom_microsoft_username_collision'),
             'event_retention_days' => (int) $validated['event_retention_days'],
             'github_repo' => trim($validated['github_repo']),
         ]);

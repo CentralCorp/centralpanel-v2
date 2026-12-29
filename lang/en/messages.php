@@ -1233,6 +1233,8 @@ return array (
     'enforce_build_manifest' => 'Enforce signed launcher build manifest hash',
     'bind_ip' => 'Bind ticket to client IP hash',
     'allow_offline_fallback' => 'Allow offline launcher fallback',
+    'block_azuriom_microsoft_username_collision' => 'Block Azuriom usernames reserved by Microsoft/Mojang accounts',
+    'block_azuriom_microsoft_username_collision_hint' => 'Applies only to Azuriom logins in Hybrid (both) mode. Checks local Microsoft accounts first, then Mojang API, and fails open if Mojang is unreachable. Admins who own an official Microsoft account with the same username should sign in with Microsoft (or disable this toggle to allow it).',
     'endpoints_title' => 'Endpoints',
     'instances_title' => 'Per-Instance Overrides',
     'col_instance' => 'Instance',

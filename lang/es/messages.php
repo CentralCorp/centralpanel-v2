@@ -1233,6 +1233,8 @@ return array (
     'enforce_build_manifest' => 'Exigir hash SHA-256 del manifiesto firmado',
     'bind_ip' => 'Vincular ticket al hash de IP del cliente',
     'allow_offline_fallback' => 'Permitir respaldo sin conexión',
+    'block_azuriom_microsoft_username_collision' => 'Bloquear nombres de usuario de Azuriom reservados por cuentas Microsoft/Mojang',
+    'block_azuriom_microsoft_username_collision_hint' => 'Solo se aplica a inicios de sesión de Azuriom en modo Híbrido (both). Comprueba primero las cuentas Microsoft locales y luego la API de Mojang, y permite el acceso si Mojang no responde. Los administradores con una cuenta oficial de Microsoft con el mismo nombre deben iniciar sesión con Microsoft (o desactivar esta opción).',
     'endpoints_title' => 'Endpoints',
     'instances_title' => 'Anulaciones por instancia',
     'col_instance' => 'Instancia',

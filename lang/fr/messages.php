@@ -1233,6 +1233,8 @@ return array (
     'enforce_build_manifest' => 'Exiger le hash SHA-256 d\'un build signé',
     'bind_ip' => 'Lier le ticket au hash de l\'IP client',
     'allow_offline_fallback' => 'Autoriser le mode hors-ligne de secours',
+    'block_azuriom_microsoft_username_collision' => 'Bloquer les pseudos Azuriom réservés par des comptes Microsoft/Mojang',
+    'block_azuriom_microsoft_username_collision_hint' => 'S\'applique uniquement aux connexions Azuriom en mode Hybride (both). Vérifie d\'abord les comptes Microsoft locaux puis l\'API Mojang, et laisse passer si Mojang est injoignable. Les administrateurs possédant un vrai compte Microsoft avec leur pseudo doivent se connecter via Microsoft (ou désactiver cette option).',
     'endpoints_title' => 'Points de terminaison',
     'instances_title' => 'Surcharges par instance',
     'col_instance' => 'Instance',
