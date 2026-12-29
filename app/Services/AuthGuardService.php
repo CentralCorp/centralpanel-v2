@@ -171,6 +171,7 @@ class AuthGuardService
             'mode' => $mode,
             'min_launcher_version' => $settings['min_launcher_version'],
             'enforce_build_manifest' => (bool) $settings['enforce_build_manifest'],
+            'block_azuriom_microsoft_username_collision' => (bool) ($settings['block_azuriom_microsoft_username_collision'] ?? true),
             'jwks_url' => $base . '/utils/auth-guard/jwks',
             'ticket_url' => $base . '/utils/auth-guard/ticket',
         ];

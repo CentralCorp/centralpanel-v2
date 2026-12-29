@@ -5,7 +5,7 @@
  */
 'use strict';
 
-import { LUCIDE_ICONS } from './lucide-icons.js?v=c1db0bb6306b';
+import { LUCIDE_ICONS } from './lucide-icons.js?v=bafdaf18f9d5';
 
 const FONT_STACKS = {
     Poppins: "'Poppins', system-ui, sans-serif",

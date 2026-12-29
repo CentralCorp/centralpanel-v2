@@ -1,7 +1,7 @@
-@import "font.css?v=c1db0bb6306b";
-@import "panels/login.css?v=c1db0bb6306b";
-@import "panels/home.css?v=c1db0bb6306b";
-@import "panels/settings.css?v=c1db0bb6306b";
+@import "font.css?v=bafdaf18f9d5";
+@import "panels/login.css?v=bafdaf18f9d5";
+@import "panels/home.css?v=bafdaf18f9d5";
+@import "panels/settings.css?v=bafdaf18f9d5";
 
 * {
     outline: none;

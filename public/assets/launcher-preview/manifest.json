@@ -1,5 +1,5 @@
 {
-  "version": "c1db0bb6306b",
+  "version": "bafdaf18f9d5",
   "files": {
     "index.html": "f178ef827d2faba9b3b2aeb4b3472365247f1f8a69f19dd7b9cedd2989b44825",
     "preview-runtime.js": "6e11fe88176d7eb6f2e68c597a1608e6cabfc9ee190bbed2faf867eddff9a0a7",
@@ -22,10 +22,10 @@
     "assets/images/logo/microsoft.svg": "0ef42acf6abb43726fe08e0021bcc080c1f04962cdc8fbc05f7da9d3f02e0590",
     "assets/images/default/setve.png": "1b95fbc5a4ea9ddd02e5726d6c1fc29446214165daee2f9143a913acedb1dcbf",
     "assets/images/background/light.jpg": "a58f30d808c90cdb82466d969e5ea330b3ad8ccb7d35c4d79372ff5e657847a2",
-    "assets/translations/de.json": "c1f804d06e5f747cdcdd51eee9d42ed4f8e0bf3064942205d3b67fe474ab2905",
-    "assets/translations/en.json": "6af47d7cf9fe61ebf4244da6618003fa1c92f8d9e19941d90f8be01037c7d4e4",
-    "assets/translations/es.json": "478713d279bb4298dd00715deeae1265807bdea31cb46afc07459725b58bb4ad",
-    "assets/translations/fr.json": "ebdad7e217c4d6f48c404c5dcf71d9db94872d64dba16161965b802423eae15b",
-    "assets/translations/ru.json": "ff34eeb0c2e282ca0a16cb60d181ae44c7310ade490f8fc0498ad6a1ef8bc684"
+    "assets/translations/de.json": "5fd3366e6f500382584da937c139de46ecdfdf4306805617923483ac37ed3f70",
+    "assets/translations/en.json": "b160e8e5628186e195de7fefa8f37ba6e80a085dd2999458f3e56de4b6f87b0f",
+    "assets/translations/es.json": "aac972cde4448676d64e154536f94b31570444e615644fabdb21c99971ca08ad",
+    "assets/translations/fr.json": "952335c95822266c2549fc5787bac073e8f4da4b79aab21aa2a5eb729f3cecc0",
+    "assets/translations/ru.json": "35850a9e02a4340b11188dba24618287f059ba0b7e95faf37d34c04dd230bb97"
   }
 }
