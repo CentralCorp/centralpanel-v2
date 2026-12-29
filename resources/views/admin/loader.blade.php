@@ -64,6 +64,12 @@
                     <div class="form-text">{{ __('messages.loader.java_version_help') }}</div>
                 </div>
 
+                <div class="col-12 {{ $selectedLoaderType === 'legacyfabric' ? '' : 'd-none' }}" id="legacyfabric-note">
+                    <div class="alert alert-info py-2 px-3 mb-0 small">
+                        <i class="bi bi-info-circle me-1"></i>{{ __('messages.loader.legacyfabric_hint') }}
+                    </div>
+                </div>
+
                 <div class="col-md-6">
                     <label for="min_ram" class="form-label">{{ __('messages.instances.min_ram') }}</label>
                     <input type="number" class="form-control" id="min_ram" name="min_ram" min="512" max="65536" step="128"
@@ -205,6 +211,8 @@
 
         function refreshBuildSource() {
             const normalizedType = (loaderType.value || '').toLowerCase();
+            const lfNote = document.getElementById('legacyfabric-note');
+            if (lfNote) lfNote.classList.toggle('d-none', normalizedType !== 'legacyfabric');
             if (normalizedType === 'vanilla') {
                 buildGroup.classList.add('d-none');
                 buildInput.value = '';

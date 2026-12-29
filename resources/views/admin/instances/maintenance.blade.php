@@ -73,6 +73,16 @@
 
             <div class="mb-4">
                 <label for="instance_bypass_users_text" class="form-label">{{ __('messages.security.bypass_users_label') }}</label>
+                @php
+                    $currentInstanceBypassUsers = old('instance_bypass_users_text') !== null
+                        ? array_filter(array_map('trim', preg_split('/[,;\r\n]+/', (string) old('instance_bypass_users_text')) ?: []))
+                        : ($activeInstance->maintenance_bypass_users ?? []);
+                @endphp
+                @include('admin.partials.microsoft-user-picker', [
+                    'inputId' => 'instance_bypass_users_text',
+                    'microsoftPlayers' => $microsoftPlayers ?? collect(),
+                    'currentUsers' => $currentInstanceBypassUsers,
+                ])
                 @include('admin.partials.azuriom-api-user-picker', ['inputId' => 'instance_bypass_users_text', 'hasAzuriomApi' => $hasAzuriomApi ?? false])
                 <input type="text" class="form-control" id="instance_bypass_users_text" name="instance_bypass_users_text"
                        value="{{ old('instance_bypass_users_text', $instanceBypassUsers) }}"

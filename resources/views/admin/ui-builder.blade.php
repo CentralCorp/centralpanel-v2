@@ -4,7 +4,7 @@
 @section('page-title', __('messages.ui_builder.title'))
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/css/ui-builder.css') }}?v={{ rawurlencode(\App\Support\PanelVersion::current()) }}">
+<link rel="stylesheet" href="{{ (parse_url(asset('assets/css/ui-builder.css'), PHP_URL_PATH) ?: '/assets/css/ui-builder.css') }}?v={{ rawurlencode(\App\Support\PanelVersion::current()) }}">
 @endpush
 
 @section('content')
@@ -25,8 +25,8 @@
         'allowedIcons' => $allowedIcons,
         'authMode' => $authMode ?? 'azuriom',
         'locale' => app()->getLocale(),
-        'previewUrl' => asset('assets/launcher-preview/index.html') . '?v=' . rawurlencode($previewVer),
-        'lucideIconsUrl' => asset('assets/launcher-preview/assets/js/utils/lucide-icons.js') . '?v=' . rawurlencode($previewVer),
+        'previewUrl' => (parse_url(asset('assets/launcher-preview/index.html'), PHP_URL_PATH) ?: '/assets/launcher-preview/index.html') . '?v=' . rawurlencode($previewVer),
+        'lucideIconsUrl' => (parse_url(asset('assets/launcher-preview/assets/js/utils/lucide-icons.js'), PHP_URL_PATH) ?: '/assets/launcher-preview/assets/js/utils/lucide-icons.js') . '?v=' . rawurlencode($previewVer),
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
             'save' => route('admin.ui-builder.save', [], false),
@@ -119,5 +119,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/js/ui-builder.js') }}?v={{ rawurlencode(\App\Support\PanelVersion::current()) }}"></script>
+<script src="{{ (parse_url(asset('assets/js/ui-builder.js'), PHP_URL_PATH) ?: '/assets/js/ui-builder.js') }}?v={{ rawurlencode(\App\Support\PanelVersion::current()) }}"></script>
 @endpush

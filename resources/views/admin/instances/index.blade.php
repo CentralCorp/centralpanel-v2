@@ -31,7 +31,7 @@
                             <td>
                                 <div class="d-flex align-items-center gap-3">
                                     @if($inst->icon_path)
-                                        <img src="{{ asset('storage/' . $inst->icon_path) }}" alt="{{ $inst->name }}"
+                                        <img src="{{ parse_url(asset('storage/' . $inst->icon_path), PHP_URL_PATH) ?: '/storage/' . $inst->icon_path }}" alt="{{ $inst->name }}"
                                              width="40" height="40" class="rounded" style="object-fit: cover;">
                                     @else
                                         <span class="d-inline-flex align-items-center justify-content-center rounded bg-body-secondary" style="width: 40px; height: 40px;">

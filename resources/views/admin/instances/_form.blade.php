@@ -33,7 +33,7 @@
                         <input type="file" class="form-control" id="icon" name="icon" accept="image/*">
                         @if($isEdit && $instance->icon_path)
                             <div class="d-flex align-items-center gap-2 mt-2">
-                                <img src="{{ asset('storage/' . $instance->icon_path) }}" alt="" width="36" height="36" class="rounded">
+                                <img src="{{ parse_url(asset('storage/' . $instance->icon_path), PHP_URL_PATH) ?: '/storage/' . $instance->icon_path }}" alt="" width="36" height="36" class="rounded">
                                 <div class="form-check">
                                     <input type="checkbox" class="form-check-input" name="remove_icon" value="1" id="remove_icon">
                                     <label class="form-check-label small" for="remove_icon">{{ __('messages.instances.remove_icon') }}</label>
@@ -47,7 +47,7 @@
                         <input type="file" class="form-control" id="background" name="background" accept="image/*">
                         @if($isEdit && $instance->background_path)
                             <div class="d-flex align-items-center gap-2 mt-2">
-                                <img src="{{ asset('storage/' . $instance->background_path) }}" alt="" width="64" height="36" class="rounded" style="object-fit: cover;">
+                                <img src="{{ parse_url(asset('storage/' . $instance->background_path), PHP_URL_PATH) ?: '/storage/' . $instance->background_path }}" alt="" width="64" height="36" class="rounded" style="object-fit: cover;">
                                 <div class="form-check">
                                     <input type="checkbox" class="form-check-input" name="remove_background" value="1" id="remove_background">
                                     <label class="form-check-label small" for="remove_background">{{ __('messages.instances.remove_background') }}</label>

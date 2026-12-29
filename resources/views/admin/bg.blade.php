@@ -39,7 +39,7 @@
                         <div class="card-body d-flex flex-column">
                             @if($hasPanelBg)
                                 <div class="role-bg-preview mb-3">
-                                    <img src="{{ asset('storage/' . $panelRole->background_path) }}"
+                                    <img src="{{ parse_url(asset('storage/' . $panelRole->background_path), PHP_URL_PATH) ?: '/storage/' . $panelRole->background_path }}"
                                          alt="{{ __('messages.errors.bg_alt_for_role', ['name' => $panelRole->name]) }}">
                                 </div>
                             @else
@@ -120,7 +120,7 @@
                             <div class="card-body d-flex flex-column">
                                 @if($hasBackground)
                                     <div class="role-bg-preview mb-3">
-                                        <img src="{{ asset('storage/' . $backgrounds[$role['id']]->image_path) }}"
+                                        <img src="{{ parse_url(asset('storage/' . $backgrounds[$role['id']]->image_path), PHP_URL_PATH) ?: '/storage/' . $backgrounds[$role['id']]->image_path }}"
                                              alt="{{ __('messages.errors.bg_alt_for_role', ['name' => $role['name']]) }}">
                                     </div>
                                 @else

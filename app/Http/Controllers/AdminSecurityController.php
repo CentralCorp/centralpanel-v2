@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MicrosoftPlayer;
 use App\Models\PanelRole;
 use App\Request\AzuriomApi;
 use App\Support\ActiveInstance;
@@ -18,8 +19,9 @@ class AdminSecurityController extends Controller
         $availableRoles = $this->collectAvailableRoleNames();
         $panelBypassRoles = PanelRole::where('bypass_maintenance', true)->pluck('name')->all();
         $hasAzuriomApi = $this->hasAzuriomApi();
+        $microsoftPlayers = $this->loadMicrosoftPlayers();
 
-        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles', 'hasAzuriomApi'));
+        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles', 'hasAzuriomApi', 'microsoftPlayers'));
     }
 
     public function instanceMaintenance()
@@ -27,8 +29,9 @@ class AdminSecurityController extends Controller
         $activeInstance = ActiveInstance::current();
         $availableRoles = $this->collectAvailableRoleNames();
         $hasAzuriomApi = $this->hasAzuriomApi();
+        $microsoftPlayers = $this->loadMicrosoftPlayers();
 
-        return view('admin.instances.maintenance', compact('activeInstance', 'availableRoles', 'hasAzuriomApi'));
+        return view('admin.instances.maintenance', compact('activeInstance', 'availableRoles', 'hasAzuriomApi', 'microsoftPlayers'));
     }
 
     public function update(Request $request)
@@ -148,6 +151,18 @@ class AdminSecurityController extends Controller
             return true;
         } catch (\Throwable) {
             return false;
+        }
+    }
+
+    private function loadMicrosoftPlayers()
+    {
+        try {
+            return MicrosoftPlayer::with('role')
+                ->where('is_banned', false)
+                ->orderBy('username')
+                ->get();
+        } catch (\Throwable) {
+            return collect();
         }
     }
 }

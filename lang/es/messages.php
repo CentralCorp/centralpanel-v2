@@ -317,6 +317,7 @@ return array (
     'jvm_args_help' => 'P. ej. -XX:+UseG1GC',
     'game_args' => 'Argumentos adicionales del juego (uno por línea)',
     'vanilla_label' => 'Vanilla (sin cargador de mods)',
+        'legacyfabric_hint' => 'LegacyFabric solo es compatible con Minecraft 1.13.2 y anteriores (ej.: 1.8.9, 1.12.2). Para versiones más recientes, selecciona Fabric.',
   ),
   'whitelist' => 
   array (

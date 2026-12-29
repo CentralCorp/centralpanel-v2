@@ -79,7 +79,7 @@
                     <input type="file" class="form-control" id="image" name="image" accept="image/*">
                     @if($isEdit && $article->image_path)
                         <div class="mt-2">
-                            <img src="{{ asset('storage/' . $article->image_path) }}" alt="" class="img-fluid rounded mb-2" style="max-height: 120px;">
+                            <img src="{{ parse_url(asset('storage/' . $article->image_path), PHP_URL_PATH) ?: '/storage/' . $article->image_path }}" alt="" class="img-fluid rounded mb-2" style="max-height: 120px;">
                             <div class="form-check">
                                 <input type="checkbox" class="form-check-input" name="remove_image" value="1" id="remove_image">
                                 <label class="form-check-label small" for="remove_image">{{ __('messages.news.remove_image') }}</label>

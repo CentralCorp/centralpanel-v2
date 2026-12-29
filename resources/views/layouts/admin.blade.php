@@ -20,10 +20,10 @@
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/vendor/admin.css') }}?v={{ $assetVersion }}">
-    <link id="file-manager-css" rel="stylesheet" href="{{ asset('vendor/file-manager/css/file-manager.css') }}?v={{ $assetVersion }}">
-    <link id="file-manager-dark-css" rel="stylesheet" href="{{ asset('vendor/file-manager/css/file-manager-dark.css') }}?v={{ $assetVersion }}" disabled>
-    <link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ $assetVersion }}">
+    <link rel="stylesheet" href="{{ parse_url(asset('assets/vendor/admin.css'), PHP_URL_PATH) ?: '/assets/vendor/admin.css' }}?v={{ $assetVersion }}">
+    <link id="file-manager-css" rel="stylesheet" href="{{ parse_url(asset('vendor/file-manager/css/file-manager.css'), PHP_URL_PATH) ?: '/vendor/file-manager/css/file-manager.css' }}?v={{ $assetVersion }}">
+    <link id="file-manager-dark-css" rel="stylesheet" href="{{ parse_url(asset('vendor/file-manager/css/file-manager-dark.css'), PHP_URL_PATH) ?: '/vendor/file-manager/css/file-manager-dark.css' }}?v={{ $assetVersion }}" disabled>
+    <link rel="stylesheet" href="{{ parse_url(asset('assets/css/app.css'), PHP_URL_PATH) ?: '/assets/css/app.css' }}?v={{ $assetVersion }}">
     @stack('styles')
 </head>
 
@@ -60,7 +60,7 @@
     <nav id="sidebar" class="sidebar js-sidebar">
         <div class="sidebar-content js-simplebar">
             <a class="sidebar-brand text-white" href="{{ route('admin.index') }}" aria-label="{{ config('app.name', 'CentralCorp Panel') }}">
-                <img src="{{ asset('assets/img/logo.png') }}?v={{ $assetVersion }}" alt="{{ config('app.name', 'CentralCorp Panel') }}" class="sidebar-brand-img">
+                <img src="{{ parse_url(asset('assets/img/logo.png'), PHP_URL_PATH) ?: '/assets/img/logo.png' }}?v={{ $assetVersion }}" alt="{{ config('app.name', 'CentralCorp Panel') }}" class="sidebar-brand-img">
             </a>
 
             <ul class="sidebar-nav">
@@ -254,10 +254,10 @@
     </div>
 </div>
 
-<script src="{{ asset('assets/vendor/admin.js') }}?v={{ $assetVersion }}"></script>
-<script src="{{ asset('vendor/file-manager/js/file-manager.js') }}?v={{ $assetVersion }}"></script>
+<script src="{{ parse_url(asset('assets/vendor/admin.js'), PHP_URL_PATH) ?: '/assets/vendor/admin.js' }}?v={{ $assetVersion }}"></script>
+<script src="{{ parse_url(asset('vendor/file-manager/js/file-manager.js'), PHP_URL_PATH) ?: '/vendor/file-manager/js/file-manager.js' }}?v={{ $assetVersion }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="{{ asset('assets/js/panel.js') }}?v={{ $assetVersion }}"></script>
+<script src="{{ parse_url(asset('assets/js/panel.js'), PHP_URL_PATH) ?: '/assets/js/panel.js' }}?v={{ $assetVersion }}"></script>
 @stack('scripts')
 @yield('scripts')
 </body>
