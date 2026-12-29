@@ -851,4 +851,84 @@ class AuthGuardTest extends TestCase
 
         $this->assertSame(0, $mojangCalls);
     }
+
+    public function test_microsoft_ticket_accepts_empty_and_offline_uuid_in_hybrid_mode(): void
+    {
+        Http::fake([
+            'https://api.minecraftservices.com/minecraft/profile' => Http::response([
+                'id' => '123e4567e89b12d3a456426614174000',
+                'name' => 'Riptiaz_off',
+            ], 200),
+        ]);
+
+        $serverTok = AuthGuardServerToken::generateToken('Hybrid Server', null);
+        OptionsGeneral::first()->update(['auth_mode' => 'both']);
+
+        // Empty UUID (Forge/Fabric online-mode=false GameProfile.id=<null>) succeeds in hybrid mode
+        $ticket1 = (string) $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'microsoft',
+            'access_token' => 'ms_ok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk()->json('ticket');
+
+        $this->withToken($serverTok['plain_text'])
+            ->postJson('/utils/auth-guard/verify', [
+                'ticket' => $ticket1,
+                'instance' => 'survival',
+                'username' => 'Riptiaz_off',
+                'uuid' => '',
+            ])
+            ->assertOk()
+            ->assertJsonPath('valid', true);
+
+        // Deterministic OfflinePlayer v3 UUID (Paper/Velocity online-mode=false) succeeds in hybrid mode
+        $ticket2 = (string) $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'microsoft',
+            'access_token' => 'ms_ok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk()->json('ticket');
+
+        $offlineUuid = AuthGuardService::computeOfflinePlayerUuid('Riptiaz_off');
+        $this->withToken($serverTok['plain_text'])
+            ->postJson('/utils/auth-guard/verify', [
+                'ticket' => $ticket2,
+                'instance' => 'survival',
+                'username' => 'Riptiaz_off',
+                'uuid' => $offlineUuid,
+            ])
+            ->assertOk()
+            ->assertJsonPath('valid', true);
+
+        // Mismatched non-offline UUID is still strictly denied in hybrid mode
+        $ticket3 = (string) $this->postJson('/utils/auth-guard/ticket', [
+            'provider' => 'microsoft',
+            'access_token' => 'ms_ok',
+            'instance' => 'survival',
+            'launcher_version' => '2.5.0',
+        ])->assertOk()->json('ticket');
+
+        $this->withToken($serverTok['plain_text'])
+            ->postJson('/utils/auth-guard/verify', [
+                'ticket' => $ticket3,
+                'instance' => 'survival',
+                'username' => 'Riptiaz_off',
+                'uuid' => '00000000-0000-0000-0000-000000000000',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('reason', 'uuid_mismatch');
+
+        // Pure microsoft-only (online-mode=true) still requires a matching online UUID
+        OptionsGeneral::first()->update(['auth_mode' => 'microsoft']);
+        $this->withToken($serverTok['plain_text'])
+            ->postJson('/utils/auth-guard/verify', [
+                'ticket' => $ticket3,
+                'instance' => 'survival',
+                'username' => 'Riptiaz_off',
+                'uuid' => '',
+            ])
+            ->assertStatus(403)
+            ->assertJsonPath('reason', 'uuid_mismatch');
+    }
 }

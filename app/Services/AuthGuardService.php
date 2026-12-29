@@ -75,6 +75,20 @@ class AuthGuardService
         return strtolower(trim($uuid));
     }
 
+    public static function computeOfflinePlayerUuid(string $username): string
+    {
+        $hash = md5('OfflinePlayer:' . $username, true);
+        $hash[6] = chr((ord($hash[6]) & 0x0f) | 0x30); // UUID version 3
+        $hash[8] = chr((ord($hash[8]) & 0x3f) | 0x80); // RFC 4122 variant
+        $hex = bin2hex($hash);
+
+        return substr($hex, 0, 8)
+            . '-' . substr($hex, 8, 4)
+            . '-' . substr($hex, 12, 4)
+            . '-' . substr($hex, 16, 4)
+            . '-' . substr($hex, 20, 12);
+    }
+
     public static function hashIp(?string $ip): ?string
     {
         if ($ip === null) {
@@ -595,14 +609,23 @@ class AuthGuardService
             return $this->denyVerify('username_mismatch', 403, $eventMeta);
         }
 
-        // UUID match (required for Microsoft provider, and always checked when supplied)
+        // UUID match:
+        // - In hybrid/offline-capable modes (auth_mode=both|azuriom), online-mode=false servers
+        //   receive GameProfile.id=<null> during LOGIN (Forge/Fabric) or an OfflinePlayer v3 UUID
+        //   (Paper/Velocity/Bungee). Accept those while still rejecting any mismatched UUID.
+        // - In microsoft-only mode (online-mode=true), strictly require a matching online UUID.
+        $authMode = strtolower(trim((string) (OptionsGeneral::first()?->auth_mode ?? 'azuriom')));
+        $isOfflineCapableMode = in_array($authMode, ['both', 'azuriom'], true);
         if ($uuidInput !== '') {
             $canonicalProvided = self::formatCanonicalUuid($uuidInput);
             $canonicalTicket = self::formatCanonicalUuid($ticketSub);
-            if (!hash_equals($canonicalTicket, $canonicalProvided)) {
+            $matchesTicket = hash_equals($canonicalTicket, $canonicalProvided);
+            $matchesOffline = $isOfflineCapableMode
+                && hash_equals(self::computeOfflinePlayerUuid($username), $canonicalProvided);
+            if (!$matchesTicket && !$matchesOffline) {
                 return $this->denyVerify('uuid_mismatch', 403, $eventMeta);
             }
-        } elseif ($ticketProvider === 'microsoft') {
+        } elseif ($ticketProvider === 'microsoft' && !$isOfflineCapableMode) {
             return $this->denyVerify('uuid_mismatch', 403, $eventMeta);
         }
 
