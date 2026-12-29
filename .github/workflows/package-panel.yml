@@ -44,7 +44,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
-          extensions: bcmath, ctype, curl, fileinfo, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml, xmlwriter, zip
+          extensions: bcmath, ctype, curl, fileinfo, mbstring, openssl, pdo, pdo_sqlite, sodium, tokenizer, xml, xmlwriter, zip
           tools: composer:v2
 
       - name: Install PHP dependencies
