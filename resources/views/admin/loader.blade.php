@@ -131,11 +131,11 @@
         const buildInput = document.getElementById('loader-build-version-input');
         const currentVersion = @json($row->loader_forge_version ?? $row->loader_build_version ?? '');
         const endpoints = {
-            forge: @json(route('admin.loader.builds')),
-            fabric: @json(route('admin.loader.fabric-versions')),
-            neoforge: @json(route('admin.loader.neoforge-versions')),
-            quilt: @json(route('admin.loader.quilt-versions')),
-            legacyfabric: @json(route('admin.loader.legacyfabric-versions')),
+            forge: @json(route('admin.loader.builds', [], false)),
+            fabric: @json(route('admin.loader.fabric-versions', [], false)),
+            neoforge: @json(route('admin.loader.neoforge-versions', [], false)),
+            quilt: @json(route('admin.loader.quilt-versions', [], false)),
+            legacyfabric: @json(route('admin.loader.legacyfabric-versions', [], false)),
         };
         let mcDebounceTimer = null;
 

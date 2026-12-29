@@ -385,20 +385,20 @@
     }
 
     const routes = {
-        installed: @json(route('admin.curseforge.installed')),
-        searchMods: @json(route('admin.curseforge.search.mods')),
-        searchModpacks: @json(route('admin.curseforge.search.modpacks')),
-        installMod: @json(route('admin.curseforge.mods.install')),
-        prepareModpack: @json(route('admin.curseforge.modpacks.prepare')),
-        installModpackBatch: @json(route('admin.curseforge.modpacks.install-batch')),
-        finalizeModpack: @json(route('admin.curseforge.modpacks.finalize')),
-        installModpack: @json(route('admin.curseforge.modpacks.install')),
-        modpacksBase: @json(url('admin/curseforge/modpacks')),
-        checkUpdates: @json(route('admin.curseforge.updates.check')),
-        updateModBase: @json(url('admin/curseforge/mods')),
-        deleteExternal: @json(route('admin.curseforge.external.delete')),
-        scanExternal: @json(route('admin.curseforge.external.scan')),
-        reconcileExternal: @json(route('admin.curseforge.external.reconcile')),
+        installed: @json(route('admin.curseforge.installed', [], false)),
+        searchMods: @json(route('admin.curseforge.search.mods', [], false)),
+        searchModpacks: @json(route('admin.curseforge.search.modpacks', [], false)),
+        installMod: @json(route('admin.curseforge.mods.install', [], false)),
+        prepareModpack: @json(route('admin.curseforge.modpacks.prepare', [], false)),
+        installModpackBatch: @json(route('admin.curseforge.modpacks.install-batch', [], false)),
+        finalizeModpack: @json(route('admin.curseforge.modpacks.finalize', [], false)),
+        installModpack: @json(route('admin.curseforge.modpacks.install', [], false)),
+        modpacksBase: @json(parse_url(url('admin/curseforge/modpacks'), PHP_URL_PATH) ?: '/admin/curseforge/modpacks'),
+        checkUpdates: @json(route('admin.curseforge.updates.check', [], false)),
+        updateModBase: @json(parse_url(url('admin/curseforge/mods'), PHP_URL_PATH) ?: '/admin/curseforge/mods'),
+        deleteExternal: @json(route('admin.curseforge.external.delete', [], false)),
+        scanExternal: @json(route('admin.curseforge.external.scan', [], false)),
+        reconcileExternal: @json(route('admin.curseforge.external.reconcile', [], false)),
     };
 
     const state = {

@@ -122,9 +122,9 @@
 @push('scripts')
 <script>
 (() => {
-    const browseUrl = @json(route('admin.ignore.browse'));
-    const storeUrl = @json(route('admin.ignore.store'));
-    const destroyUrlTemplate = @json(route('admin.ignore.destroyFolder', ['id' => '__ID__']));
+    const browseUrl = @json(route('admin.ignore.browse', [], false));
+    const storeUrl = @json(route('admin.ignore.store', [], false));
+    const destroyUrlTemplate = @json(route('admin.ignore.destroyFolder', ['id' => '__ID__'], false));
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
     const i18n = {

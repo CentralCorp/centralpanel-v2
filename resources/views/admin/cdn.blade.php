@@ -162,15 +162,15 @@
                                     </td>
                                     <td class="text-end text-nowrap">
                                         <button type="button" class="btn btn-sm btn-primary btn-cdn-sync"
-                                                data-prepare="{{ route('admin.cdn.prepare', $inst->id) }}"
-                                                data-upload="{{ route('admin.cdn.upload-batch', $inst->id) }}"
+                                                data-prepare="{{ route('admin.cdn.prepare', $inst->id, false) }}"
+                                                data-upload="{{ route('admin.cdn.upload-batch', $inst->id, false) }}"
                                                 data-name="{{ $inst->name }}"
                                                 {{ !$cfg->isConfigured() ? 'disabled' : '' }}>
                                             <i class="bi bi-cloud-upload"></i> {{ __('messages.cdn.sync_btn') }}
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-danger btn-cdn-prune"
-                                                data-prune="{{ route('admin.cdn.prune', $inst->id) }}"
-                                                data-prepare="{{ route('admin.cdn.prepare', $inst->id) }}"
+                                                data-prune="{{ route('admin.cdn.prune', $inst->id, false) }}"
+                                                data-prepare="{{ route('admin.cdn.prepare', $inst->id, false) }}"
                                                 data-name="{{ $inst->name }}"
                                                 {{ !$cfg->isConfigured() || $sum['orphans'] === 0 ? 'disabled' : '' }}>
                                             <i class="bi bi-trash"></i>
@@ -215,7 +215,7 @@
         testBtn.addEventListener('click', async () => {
             testBtn.disabled = true;
             try {
-                const res = await fetch(@json(route('admin.cdn.test')), {
+                const res = await fetch(@json(route('admin.cdn.test', [], false)), {
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
                 });

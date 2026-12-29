@@ -292,7 +292,7 @@ document.addEventListener('DOMContentLoaded', function() {
             refreshUsersBtn.disabled = true;
             refreshUsersBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> {{ __('messages.common.loading') }}';
 
-            fetch('{{ route('admin.whitelist.fetchUsers') }}')
+            fetch('{{ route('admin.whitelist.fetchUsers', [], false) }}')
                 .then(res => res.json())
                 .then(users => {
                     usersCache = { data: users, timestamp: Date.now() };
@@ -357,7 +357,7 @@ document.addEventListener('DOMContentLoaded', function() {
             refreshRolesBtn.disabled = true;
             refreshRolesBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> {{ __('messages.common.loading') }}';
 
-            fetch('{{ route('admin.whitelist.fetchRoles') }}')
+            fetch('{{ route('admin.whitelist.fetchRoles', [], false) }}')
                 .then(res => res.json())
                 .then(roles => {
                     rolesCache = { data: roles, timestamp: Date.now() };

@@ -29,10 +29,10 @@
         'lucideIconsUrl' => asset('assets/launcher-preview/assets/js/utils/lucide-icons.js') . '?v=' . rawurlencode($previewVer),
         'i18n' => is_array($studioI18n) ? $studioI18n : [],
         'urls' => [
-            'save' => route('admin.ui-builder.save'),
-            'reset' => route('admin.ui-builder.reset'),
-            'export' => route('admin.ui-builder.export'),
-            'import' => route('admin.ui-builder.import'),
+            'save' => route('admin.ui-builder.save', [], false),
+            'reset' => route('admin.ui-builder.reset', [], false),
+            'export' => route('admin.ui-builder.export', [], false),
+            'import' => route('admin.ui-builder.import', [], false),
         ],
     ];
 @endphp
