@@ -32,14 +32,22 @@
                 </div>
             </div>
 
-            {{-- Manual Minecraft Usernames --}}
+            {{-- Manual Minecraft Usernames & Roles --}}
             <div class="panel-muted-surface p-3 mb-4">
-                <h2 class="panel-section-title"><i class="bi bi-person-plus"></i>{{ __('messages.whitelist.manual_users_section') }}</h2>
-                <div class="mb-2">
-                    <label for="manual_users" class="form-label">{{ __('messages.whitelist.manual_users_label') }}</label>
-                    <textarea class="form-control" id="manual_users" name="manual_users" rows="2"
-                              placeholder="{{ __('messages.whitelist.manual_users_placeholder') }}"></textarea>
-                    <div class="form-text">{{ __('messages.whitelist.manual_users_hint') }}</div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h2 class="panel-section-title"><i class="bi bi-person-plus"></i>{{ __('messages.whitelist.manual_users_section') }}</h2>
+                        <label for="manual_users" class="form-label">{{ __('messages.whitelist.manual_users_label') }}</label>
+                        <textarea class="form-control" id="manual_users" name="manual_users" rows="2"
+                                  placeholder="{{ __('messages.whitelist.manual_users_placeholder') }}"></textarea>
+                        <div class="form-text">{{ __('messages.whitelist.manual_users_hint') }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <h2 class="panel-section-title"><i class="bi bi-shield-plus"></i>{{ __('messages.whitelist.manual_roles_section') }}</h2>
+                        <label for="manual_roles" class="form-label">{{ __('messages.whitelist.manual_roles_label') }}</label>
+                        <textarea class="form-control" id="manual_roles" name="manual_roles" rows="2"
+                                  placeholder="{{ __('messages.whitelist.manual_roles_placeholder') }}"></textarea>
+                    </div>
                 </div>
             </div>
 

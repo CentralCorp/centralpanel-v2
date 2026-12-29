@@ -107,18 +107,23 @@
                         </select>
                     </div>
 
-                    <div class="form-check form-switch mb-2">
+                    <div class="form-check form-switch mb-3">
                         <input type="hidden" name="auto_connect" value="0">
                         <input type="checkbox" class="form-check-input" id="auto_connect" name="auto_connect" value="1"
                                {{ old('auto_connect', $instance->auto_connect ?? false) ? 'checked' : '' }}>
                         <label class="form-check-label" for="auto_connect">{{ __('messages.instances.auto_connect') }}</label>
                     </div>
 
-                    <div class="form-check form-switch">
-                        <input type="hidden" name="whitelist_activate" value="0">
-                        <input type="checkbox" class="form-check-input" id="whitelist_activate" name="whitelist_activate" value="1"
-                               {{ old('whitelist_activate', $instance->whitelist_activate ?? false) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="whitelist_activate">{{ __('messages.instances.whitelist_activate') }}</label>
+                    <div class="mb-0">
+                        <label for="auth_guard_mode" class="form-label">{{ __('messages.auth_guard.instance_mode_label') }}</label>
+                        <select class="form-select" id="auth_guard_mode" name="auth_guard_mode">
+                            @foreach(['inherit', 'strict', 'permissive', 'off'] as $modeOption)
+                                <option value="{{ $modeOption }}" {{ old('auth_guard_mode', $instance->auth_guard_mode ?? 'inherit') === $modeOption ? 'selected' : '' }}>
+                                    {{ __('messages.auth_guard.mode_' . $modeOption) }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">{{ __('messages.auth_guard.instance_mode_hint') }}</div>
                     </div>
                 </div>
             </div>

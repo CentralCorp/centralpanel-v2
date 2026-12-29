@@ -820,8 +820,8 @@
         }
     });
 
-    // Delegated click handlers
-    document.getElementById('curseforge-manager').addEventListener('click', async (e) => {
+    // Delegated click handlers (use document so clicks inside #cfVersionModal also work)
+    document.addEventListener('click', async (e) => {
         const installModBtn = e.target.closest('.cf-install-mod-btn');
         if (installModBtn) {
             installModBtn.disabled = true;

@@ -17,16 +17,18 @@ class AdminSecurityController extends Controller
         $activeInstance = ActiveInstance::current();
         $availableRoles = $this->collectAvailableRoleNames();
         $panelBypassRoles = PanelRole::where('bypass_maintenance', true)->pluck('name')->all();
+        $hasAzuriomApi = $this->hasAzuriomApi();
 
-        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles'));
+        return view('admin.security', compact('securityOptions', 'activeInstance', 'availableRoles', 'panelBypassRoles', 'hasAzuriomApi'));
     }
 
     public function instanceMaintenance()
     {
         $activeInstance = ActiveInstance::current();
         $availableRoles = $this->collectAvailableRoleNames();
+        $hasAzuriomApi = $this->hasAzuriomApi();
 
-        return view('admin.instances.maintenance', compact('activeInstance', 'availableRoles'));
+        return view('admin.instances.maintenance', compact('activeInstance', 'availableRoles', 'hasAzuriomApi'));
     }
 
     public function update(Request $request)
@@ -137,5 +139,15 @@ class AdminSecurityController extends Controller
         }
 
         return array_values(array_unique($names));
+    }
+
+    private function hasAzuriomApi(): bool
+    {
+        try {
+            new AzuriomApi();
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

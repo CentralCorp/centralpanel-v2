@@ -89,6 +89,7 @@
 
             <div class="mb-4">
                 <label for="maintenance_bypass_users_text" class="form-label">{{ __('messages.security.bypass_users_label') }}</label>
+                @include('admin.partials.azuriom-api-user-picker', ['inputId' => 'maintenance_bypass_users_text', 'hasAzuriomApi' => $hasAzuriomApi ?? false])
                 <input type="text" class="form-control" id="maintenance_bypass_users_text" name="maintenance_bypass_users_text"
                        value="{{ old('maintenance_bypass_users_text', $globalBypassUsers) }}"
                        placeholder="{{ __('messages.security.bypass_users_placeholder') }}">

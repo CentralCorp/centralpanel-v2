@@ -147,6 +147,7 @@ class AdminWhitelistController extends Controller
             'whitelist' => 'required|boolean',
             'scope' => 'nullable|in:instance,global',
             'manual_users' => 'nullable|string|max:2000',
+            'manual_roles' => 'nullable|string|max:2000',
             'whitelist_users' => 'nullable|array',
             'whitelist_users.*' => 'string|max:255',
             'panel_roles' => 'nullable|array',
@@ -181,7 +182,8 @@ class AdminWhitelistController extends Controller
             }
         }
 
-        $allRoles = array_merge($validated['azuriom_roles'] ?? [], $validated['panel_roles'] ?? []);
+        $manualRoleEntries = preg_split('/[\r\n,]+/', (string) ($validated['manual_roles'] ?? '')) ?: [];
+        $allRoles = array_merge($validated['azuriom_roles'] ?? [], $validated['panel_roles'] ?? [], $manualRoleEntries);
         foreach ($allRoles as $role) {
             $role = trim((string) $role);
             if ($role !== '') {

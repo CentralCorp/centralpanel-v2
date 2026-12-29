@@ -73,22 +73,11 @@
 
             <div class="mb-4">
                 <label for="instance_bypass_users_text" class="form-label">{{ __('messages.security.bypass_users_label') }}</label>
+                @include('admin.partials.azuriom-api-user-picker', ['inputId' => 'instance_bypass_users_text', 'hasAzuriomApi' => $hasAzuriomApi ?? false])
                 <input type="text" class="form-control" id="instance_bypass_users_text" name="instance_bypass_users_text"
                        value="{{ old('instance_bypass_users_text', $instanceBypassUsers) }}"
                        placeholder="{{ __('messages.security.bypass_users_placeholder') }}">
                 <div class="form-text">{{ __('messages.security.bypass_users_hint') }}</div>
-            </div>
-
-            <div class="mb-4">
-                <label for="auth_guard_mode" class="form-label">{{ __('messages.auth_guard.instance_mode_label') }}</label>
-                <select class="form-select" id="auth_guard_mode" name="auth_guard_mode">
-                    @foreach(['inherit', 'strict', 'permissive', 'off'] as $modeOption)
-                        <option value="{{ $modeOption }}" {{ old('auth_guard_mode', $activeInstance->auth_guard_mode ?? 'inherit') === $modeOption ? 'selected' : '' }}>
-                            {{ __('messages.auth_guard.mode_' . $modeOption) }}
-                        </option>
-                    @endforeach
-                </select>
-                <div class="form-text">{{ __('messages.auth_guard.instance_mode_hint') }}</div>
             </div>
 
             <button type="submit" class="btn btn-primary btn-icon">
