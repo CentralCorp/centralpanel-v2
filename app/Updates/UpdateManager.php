@@ -58,7 +58,7 @@ class UpdateManager
         $this->files = $files;
         $this->currentVersion = PanelVersion::normalize($currentVersion);
         $this->repository = $repository ?: config('updates.repository', 'CentralCorp/centralpanel-v2');
-        $this->assetPattern = $assetPattern ?: config('updates.asset_pattern', '/centralpanel.*\.zip$/i');
+        $this->assetPattern = $assetPattern ?: config('updates.asset_pattern', '/(?:centralpanel|panel-v).*\.zip$/i');
         $this->apiUrl = "https://api.github.com/repos/{$this->repository}/releases/latest";
     }
 
