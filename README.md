@@ -2,88 +2,84 @@
   <img src="https://centralcorp.github.io/img/panel.png" alt="CentralCorp Minecraft Launcher Panel logo" width="720">
 </p>
 
-# CentralCorp Panel
+# CentralCorp Panel v2
 
-CentralCorp Panel is the self-hosted web administration panel for CentralCorp Minecraft Launcher. It manages launcher configuration, Azuriom integration, Minecraft versions and loaders, game files, optional mods, access controls and interface settings from a Laravel application.
+**CentralCorp Panel v2** is the free, self-hosted **Laravel 11** web administration panel for **[CentralCorp Launcher](https://github.com/CentralCorp/CentralCorp-Launcher)**. Manage multiple Minecraft instances, loaders, mods, CurseForge modpacks, Cloudflare R2 CDN sync, UI Studio themes, player authentication, Auth-Guard security, RBAC/2FA, and anonymized crash logs from one clean web interface.
 
-[![Latest release](https://img.shields.io/github/v/release/CentralCorp/centralpanel-v2?label=release)](https://github.com/CentralCorp/centralpanel-v2/releases/latest)
-[![CentralCorp CI](https://github.com/CentralCorp/centralpanel-v2/actions/workflows/tests.yml/badge.svg)](https://github.com/CentralCorp/centralpanel-v2/actions/workflows/tests.yml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-3451b2.svg)](LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-centralcorp.github.io-0ea5e9.svg)](https://centralcorp.github.io/)
+<p align="center">
+  <a href="https://github.com/CentralCorp/centralpanel-v2/releases"><img src="https://img.shields.io/github/v/release/CentralCorp/centralpanel-v2?include_prereleases&label=release" alt="Latest release"></a>
+  <a href="https://github.com/CentralCorp/centralpanel-v2/actions"><img src="https://img.shields.io/github/actions/workflow/status/CentralCorp/centralpanel-v2/tests.yml?branch=v2-opti&label=CI" alt="CI status"></a>
+  <a href="https://centralcorp.github.io/en/"><img src="https://img.shields.io/badge/docs-centralcorp.github.io-0ea5e9.svg" alt="Documentation"></a>
+  <a href="https://discord.gg/VCmNXHvf77"><img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2.svg?logo=discord&logoColor=white" alt="Discord"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-3451b2.svg" alt="License"></a>
+</p>
 
-**[Documentation](https://centralcorp.github.io/)** · **[Launcher](https://github.com/CentralCorp/CentralCorp-Launcher)** · **[Installer](https://github.com/CentralCorp/Installer)** · **[Panel guide](https://centralcorp.github.io/en/minecraft-launcher-panel)**
+<p align="center">
+  <strong><a href="https://centralcorp.github.io/en/">Documentation</a></strong> ·
+  <strong><a href="https://centralcorp.github.io/en/install/step3">Installation Guide</a></strong> ·
+  <strong><a href="https://centralcorp.github.io/en/minecraft-launcher-panel">Panel vs Azuriom Plugin</a></strong> ·
+  <strong><a href="https://discord.gg/VCmNXHvf77">Discord Support</a></strong>
+</p>
 
-## 🖥️ Minecraft Launcher Panel
+![CentralCorp Panel v2 dashboard](https://centralcorp.github.io/img/v2/en/panel-dashboard.webp)
 
-The panel stores launcher settings in its database and provides public endpoints consumed by CentralCorp Launcher. Administrators use authenticated web routes, while the launcher retrieves its configuration, file manifest and optional mod metadata.
+---
 
-This separation makes CentralCorp a self-hosted **Minecraft Launcher Panel**: the player uses the desktop launcher, and the server team manages it through the web panel.
+## Features
 
-![CentralCorp Minecraft Launcher Panel configuration dashboard](https://centralcorp.github.io/img/config.png)
+- **Multi-Instance Management** — Create isolated Minecraft instances with custom icons, banners, linked servers, auto-connect, and per-instance **Auth-Guard** overrides.
+- **Full Mod Loader Support** — Configure **Vanilla**, **Forge**, **Fabric**, **LegacyFabric** (MC ≤ `1.13.2`), **NeoForge**, and **Quilt**, plus RAM limits, embedded Java, strict file verification, and JVM/game arguments.
+- **Azuriom, Microsoft & Hybrid Auth** — Supports **Microsoft** standalone (with built-in players, roles, currency, bans & external Bearer API), **Azuriom** (via [API-Extender](https://market.azuriom.com/resources/167)), or **Hybrid** mode.
+- **Built-in File Manager & `Ignore` Explorer** — Upload mods/configs directly inside the panel (no external plugin needed) and toggle ignored paths with a visual file browser.
+- **CurseForge Manager** — Search and install individual mods (with exact version selection) or large 400+ modpacks via chunked installs, Murmur2 fingerprint reconciliation, and one-click updates.
+- **Cloudflare R2 CDN** — Differential parallel uploads and real-time orphan purge to offload player downloads to R2's free egress tier.
+- **UI Studio 1:1** — Canva-style visual editor with live launcher preview (`980×552`, `1280×720`, `1920×1080`), Lucide icons, Google Fonts, hover/active styling, static pages, 5-language overrides, and JSON preset import/export.
+- **Whitelist & Maintenance (Global + Per-Instance)** — Select **registered Microsoft players**, Azuriom users, panel/Azuriom roles, or add manual entries for both instance and global rules.
+- **Cryptographic Security ([Auth-Guard](https://github.com/CentralCorp/centralcorp-auth-guard))** — Ed25519 signing keys, rotation with grace periods, scoped server tokens (`cc_ag_...`), minimum launcher version enforcement, build manifests, and Hybrid username collision blocking (default mode: **`strict`**).
+- **Panel RBAC, 2FA & Audit Logs** — Granular roles/permissions, mandatory or optional TOTP 2FA (Google/Microsoft Authenticator + recovery codes), and admin audit logs with click-to-reveal IPs and auto-purge retention.
+- **Anonymized Player Crash Logs** — Receives redacted launcher/game logs tagged with unique support IDs (`CC-XXXX-XXXX`) for instant Discord troubleshooting.
+- **Discord Rich Presence & Built-in News** — Global and per-instance RPC settings with `{instance}` placeholders, plus integrated launcher news management.
+- **SQLite or MySQL / MariaDB** — Ready out of the box with **SQLite** (MySQL/MariaDB recommended for long-term production deployments).
+- **5 Languages** — Full localization across **English**, **French**, **Spanish**, **German**, and **Russian**.
 
-## ✨ Features
+## Preview
 
-- Azuriom URL and API-key configuration;
-- synchronization of Azuriom servers, roles and users;
-- default Minecraft server and server icon management;
-- Minecraft version and Forge, Fabric, LegacyFabric, NeoForge or Quilt loader configuration;
-- file manager and SHA-1 file manifest for launcher synchronization;
-- ignored folders for file verification;
-- optional mod names, descriptions, recommendations and images;
-- launcher maintenance mode and user/role access lists;
-- game directory, embedded Java, memory and verification settings;
-- launcher accent color, alerts, video, splash text and role backgrounds;
-- Discord Rich Presence configuration;
-- settings import/export, administrator accounts and release-based panel updates.
-
-## 🖼️ Preview
-
-| File management | Guided panel setup |
+| UI Studio (1:1 Live Preview) | Auth-Guard Security |
 | --- | --- |
-| ![File manager in CentralCorp Minecraft Launcher Panel](https://centralcorp.github.io/img/fileman.png) | ![CentralCorp Panel guided installation screen](https://centralcorp.github.io/img/admincr.png) |
+| ![UI Studio](https://centralcorp.github.io/img/v2/en/panel-ui-studio.webp) | ![Auth-Guard](https://centralcorp.github.io/img/v2/en/panel-auth-guard.webp) |
 
-## Launcher management
+| Whitelist & Microsoft Players | CurseForge Manager | Cloudflare R2 CDN |
+| --- | --- | --- |
+| ![Whitelist](https://centralcorp.github.io/img/v2/en/panel-whitelist.webp) | ![CurseForge](https://centralcorp.github.io/img/v2/en/panel-curseforge.webp) | ![Cloudflare R2](https://centralcorp.github.io/img/v2/en/panel-cdn.webp) |
 
-CentralCorp Launcher reads the panel configuration from `/utils/api`, distributed files from `/data`, and optional mod information from `/utils/mods`. The panel's administrative interface controls the values returned by those endpoints.
+## Installation & Documentation
 
-See the [panel configuration guide](https://centralcorp.github.io/en/install/step4) for the documented file layout and launcher test flow.
+The easiest way to deploy CentralCorp Panel v2 is with **[CentralCorp Installer](https://github.com/CentralCorp/Installer/releases/latest)** on any PHP 8.2+ web host:
 
-## Azuriom integration
+- **[Step-by-Step Panel Installation](https://centralcorp.github.io/en/install/step3)** — Installer wizard, SQLite/MySQL setup, admin account, and optional Azuriom plugins (**[API-Extender](https://market.azuriom.com/resources/167)**, **[Skin API](https://market.azuriom.com/resources/18)**, **[Skin3D Viewer](https://market.azuriom.com/resources/148)**).
+- **[Full Feature Guides](https://centralcorp.github.io/en/install/step4)** — Instances, Loaders, Ignore, Whitelist, Maintenance, UI Studio, CurseForge, R2 CDN, and Auth-Guard.
+- **[Discord Community & Support](https://discord.gg/VCmNXHvf77)** — get help and stay updated.
 
-The standalone panel requires a configured Azuriom website URL and API key. It uses the API-extender endpoints to retrieve server, role and user data. Launcher authentication also relies on Azuriom.
-
-The launcher is intended for Azuriom-connected offline-mode Minecraft server infrastructure; Microsoft online-mode servers are not supported.
-
-## Forge and Fabric
-
-Administrators select a Minecraft version and a supported loader in the panel. The current configuration lists Forge, Fabric, LegacyFabric, NeoForge and Quilt; the launcher receives the saved values through the public configuration endpoint.
-
-## Files and optional mods
-
-The file manager maintains launcher data and generates the SHA-1 manifest used for verification. Optional mod records provide names, descriptions, images and recommendation status so players can choose supported optional content in the launcher.
-
-## Installation
-
-CentralCorp Panel requires PHP 8.2 or newer, a supported database, the PHP extensions checked by the installer, writable storage and a correctly configured web server.
-
-The recommended deployment path uses [CentralCorp Installer](https://github.com/CentralCorp/Installer/releases/latest). Follow the [panel installation guide](https://centralcorp.github.io/en/install/step3) for hosting and database steps.
-
-For repository development, inspect `composer.json` and `package.json` before running the Laravel and Vite workflows. Frontend assets are built with:
+### Local Development & Tests
 
 ```bash
-npm install
-npm run build
+composer install
+npm install && npm run build
+php artisan test
 ```
 
-PHP dependencies and application tests use Composer and Artisan.
+## CentralCorp Ecosystem
 
-## CentralCorp ecosystem
-
-- [Website and documentation](https://github.com/CentralCorp/centralcorp.github.io) — product pages and installation guides
-- [CentralCorp Launcher](https://github.com/CentralCorp/CentralCorp-Launcher) — customizable player application
-- [CentralCorp Panel](https://github.com/CentralCorp/centralpanel-v2) — this self-hosted administration panel
-- [CentralCorp Installer](https://github.com/CentralCorp/Installer) — hosting checks and panel deployment
+| Project | Description |
+| --- | --- |
+| **[CentralCorp Launcher](https://github.com/CentralCorp/CentralCorp-Launcher)** | Desktop player application (Tauri v2 + Rust) |
+| **[minecraft-rust-core](https://github.com/CentralCorp/minecraft-rust-core)** | Async Rust launch, download, loader & auth engine |
+| **[CentralCorp Panel v2](https://github.com/CentralCorp/centralpanel-v2)** | This free self-hosted Laravel 11 web panel |
+| **[Azuriom Panel Plugin](https://market.azuriom.com/resources/163)** | Native Azuriom 1.1+ plugin *(available on Azuriom Market)* |
+| **[CentralCorp Auth-Guard](https://github.com/CentralCorp/centralcorp-auth-guard)** | Anti-bypass mods & plugins (`1.7.10`–`26.x`) |
+| **[CentralCorp Installer](https://github.com/CentralCorp/Installer)** | Automated Vue.js + PHP web panel installer |
+| **[Documentation](https://centralcorp.github.io/en/)** | Multilingual guides & tutorials (EN/FR/ES/DE/RU) |
 
 ## License
 
-CentralCorp Panel v2 is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (source-available, non-commercial use only). You may use, modify, and self-host it for non-commercial purposes while preserving notices. Using this source code to produce a product or service for sale requires explicit written permission from CentralCorp.
+CentralCorp Panel v2 is distributed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (source-available, non-commercial use only). Commercial use or redistribution for sale requires explicit written permission from CentralCorp.
