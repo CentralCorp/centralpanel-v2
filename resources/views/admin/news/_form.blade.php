@@ -119,8 +119,22 @@
 document.addEventListener('DOMContentLoaded', function () {
     const textarea = document.getElementById('newsContent');
     const preview = document.getElementById('newsPreview');
+    function sanitizePreviewHtml(raw) {
+        const doc = new DOMParser().parseFromString(String(raw || ''), 'text/html');
+        doc.querySelectorAll('script, style, iframe, object, embed, svg, math, form, input, button, textarea, link, meta, base').forEach(el => el.remove());
+        doc.querySelectorAll('*').forEach(el => {
+            for (const attr of Array.from(el.attributes)) {
+                const name = attr.name.toLowerCase();
+                const val = attr.value.trim().toLowerCase();
+                if (name.startsWith('on') || ((name === 'href' || name === 'src') && !val.startsWith('https://') && !val.startsWith('http://') && !val.startsWith('/'))) {
+                    el.removeAttribute(attr.name);
+                }
+            }
+        });
+        return doc.body.innerHTML;
+    }
     function updatePreview() {
-        preview.innerHTML = textarea.value || '<span class="text-muted">—</span>';
+        preview.innerHTML = textarea.value ? sanitizePreviewHtml(textarea.value) : '<span class="text-muted">—</span>';
     }
     textarea.addEventListener('input', updatePreview);
     updatePreview();

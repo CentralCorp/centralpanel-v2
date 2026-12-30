@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DotenvEditor;
 use App\Support\LauncherCache;
 use App\Support\PanelOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 
 class AdminConfigController extends Controller
 {
@@ -28,7 +28,7 @@ class AdminConfigController extends Controller
             'auth_mode' => 'nullable|in:azuriom,microsoft,both',
             'microsoft_client_id' => 'nullable|string|max:255',
             'news_source' => 'nullable|in:panel,azuriom,both',
-            'azuriom_url' => ($requiresAzuriom ? 'required' : 'nullable') . '|url|max:255',
+            'azuriom_url' => [$requiresAzuriom ? 'required' : 'nullable', 'url', 'regex:/^https?:\/\//i', 'max:255'],
             'azuriom_api_key' => ($requiresAzuriom ? 'required' : 'nullable') . '|string|max:255',
         ]);
 
@@ -41,29 +41,14 @@ class AdminConfigController extends Controller
         ])->save();
 
         if ($validated['app_name'] !== config('app.name')) {
-            $this->updateEnvValue('APP_NAME', '"' . str_replace('"', '\"', $validated['app_name']) . '"');
+            DotenvEditor::updateFile(base_path('.env'), [
+                'APP_NAME' => $validated['app_name'],
+            ]);
             Artisan::call('config:clear');
         }
 
         LauncherCache::flushMetadata();
 
         return redirect()->route('admin.config')->with('success', __('messages.flash.config_updated'));
-    }
-
-    private function updateEnvValue(string $key, string $value): void
-    {
-        $envPath = base_path('.env');
-        if (!File::exists($envPath)) {
-            return;
-        }
-
-        $envContent = File::get($envPath);
-        $line = "{$key}={$value}";
-
-        $envContent = preg_match("/^{$key}=.*/m", $envContent)
-            ? preg_replace("/^{$key}=.*/m", $line, $envContent)
-            : rtrim($envContent) . PHP_EOL . $line . PHP_EOL;
-
-        File::put($envPath, $envContent);
     }
 }

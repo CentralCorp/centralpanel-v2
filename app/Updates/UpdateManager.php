@@ -120,9 +120,20 @@ class UpdateManager
             $this->files->delete($filePath);
         }
 
+        $downloadUrl = (string) ($info['url'] ?? '');
+        $urlParts = parse_url($downloadUrl);
+        $urlHost = strtolower((string) ($urlParts['host'] ?? ''));
+        if (
+            !is_array($urlParts)
+            || strtolower((string) ($urlParts['scheme'] ?? '')) !== 'https'
+            || !in_array($urlHost, ['github.com', 'objects.githubusercontent.com', 'api.github.com'], true)
+        ) {
+            throw new RuntimeException('Untrusted update download URL.');
+        }
+
         $response = Http::withHeaders([
             'User-Agent' => 'CentralPanel-UpdateManager',
-        ])->timeout(120)->withOptions(['sink' => $filePath])->get($info['url']);
+        ])->timeout(120)->withOptions(['sink' => $filePath])->get($downloadUrl);
 
         if (!$response->successful()) {
             $this->files->delete($filePath);
@@ -132,9 +143,14 @@ class UpdateManager
         $expectedHash = $info['hash'] ?? $this->downloadHash($info['hash_url'] ?? null);
         $actualHash = hash_file('sha256', $filePath);
 
-        if ($expectedHash && (!is_string($actualHash) || !hash_equals(strtolower($expectedHash), strtolower($actualHash)))) {
+        if (
+            !is_string($expectedHash)
+            || !preg_match('/^[0-9a-f]{64}$/i', $expectedHash)
+            || !is_string($actualHash)
+            || !hash_equals(strtolower($expectedHash), strtolower($actualHash))
+        ) {
             $this->files->delete($filePath);
-            throw new RuntimeException('Downloaded update hash mismatch.');
+            throw new RuntimeException('Downloaded update hash missing or mismatch.');
         }
 
         return $filePath;
@@ -238,6 +254,16 @@ class UpdateManager
             return null;
         }
 
+        $urlParts = parse_url($hashUrl);
+        $urlHost = strtolower((string) ($urlParts['host'] ?? ''));
+        if (
+            !is_array($urlParts)
+            || strtolower((string) ($urlParts['scheme'] ?? '')) !== 'https'
+            || !in_array($urlHost, ['github.com', 'objects.githubusercontent.com', 'api.github.com'], true)
+        ) {
+            return null;
+        }
+
         $response = Http::withHeaders([
             'User-Agent' => 'CentralPanel-UpdateManager',
         ])->timeout(20)->get($hashUrl);
@@ -264,6 +290,19 @@ class UpdateManager
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', $zip->getNameIndex($i));
             $this->validateEntryPath($name);
+            $stat = $zip->statIndex($i);
+            $opsys = 0;
+            $attr = 0;
+            if ($zip->getExternalAttributesIndex($i, $opsys, $attr) && $opsys === ZipArchive::OPSYS_UNIX) {
+                $mode = ($attr >> 16) & 0170000;
+                if ($mode === 0120000) {
+                    $zip->close();
+                    throw new RuntimeException("Invalid update ZIP: symbolic link entry rejected ({$name}).");
+                }
+            } elseif (is_array($stat) && isset($stat['external_attributes']) && (($stat['external_attributes'] >> 16) & 0170000) === 0120000) {
+                $zip->close();
+                throw new RuntimeException("Invalid update ZIP: symbolic link entry rejected ({$name}).");
+            }
             $entries[] = $name;
         }
         $zip->close();

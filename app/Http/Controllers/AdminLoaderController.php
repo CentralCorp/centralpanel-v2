@@ -105,11 +105,11 @@ class AdminLoaderController extends Controller
     public function getForgeBuilds(Request $request)
     {
         $validated = $request->validate([
-            'mc_version' => 'required|string|max:50',
+            'mc_version' => ['required', 'string', 'max:50', 'regex:/^[0-9]+(\.[0-9]+){1,2}(-[A-Za-z0-9.]+)?$/'],
         ]);
 
         $mcVersion = $validated['mc_version'];
-        $url = "https://files.minecraftforge.net/net/minecraftforge/forge/index_{$mcVersion}.html";
+        $url = 'https://files.minecraftforge.net/net/minecraftforge/forge/index_' . rawurlencode($mcVersion) . '.html';
 
         $builds = Cache::remember("forge_builds:{$mcVersion}", now()->addHours(6), function () use ($url) {
             $response = Http::timeout(10)->get($url);

@@ -68,6 +68,10 @@ class AdminPanelRoleController extends Controller
 
     public function update(Request $request, PanelAdminRole $role)
     {
+        if ($role->is_system && !$request->user()?->isAdmin()) {
+            abort(403, __('messages.rbac.forbidden'));
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:100|unique:panel_admin_roles,name,' . $role->id,
             'description' => 'nullable|string|max:255',

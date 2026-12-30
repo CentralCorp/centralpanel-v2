@@ -124,9 +124,21 @@ class Instance extends Model
      */
     public function resolvedDataDir(): string
     {
-        $dir = trim((string) ($this->custom_data_dir ?: ('instances/' . $this->slug)), '/\\');
+        $raw = str_replace('\\', '/', (string) ($this->custom_data_dir ?: ('instances/' . $this->slug)));
+        $raw = trim($raw, '/');
 
-        return $dir !== '' ? str_replace('\\', '/', $dir) : ('instances/' . $this->slug);
+        if ($raw === '' || str_contains($raw, "\0") || str_contains($raw, ':')) {
+            return 'instances/' . $this->slug;
+        }
+
+        $parts = explode('/', $raw);
+        foreach ($parts as $part) {
+            if ($part === '..' || $part === '.') {
+                return 'instances/' . $this->slug;
+            }
+        }
+
+        return implode('/', array_filter($parts, static fn (string $p): bool => $p !== ''));
     }
 
     public function resolvedStoragePath(): string

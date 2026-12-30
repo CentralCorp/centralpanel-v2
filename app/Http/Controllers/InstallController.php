@@ -204,7 +204,7 @@ class InstallController extends Controller
                 // Créer le fichier
                 touch($databasePath);
                 // Définir les permissions appropriées
-                chmod($databasePath, 0666);
+                chmod($databasePath, 0640);
             } catch (Exception $e) {
                 throw new Exception(__('messages.install.sqlite_create_error', ['error' => $e->getMessage()]));
             }

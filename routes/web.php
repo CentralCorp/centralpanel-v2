@@ -53,9 +53,9 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
     // User self-service Profile & 2FA setup (accessible to every authenticated panel user)
     Route::get('/profile', [ProfileController::class, 'show'])->name('admin.profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('admin.profile.update');
-    Route::post('/profile/2fa/enable', [ProfileController::class, 'enableTwoFactor'])->name('admin.profile.2fa.enable');
-    Route::post('/profile/2fa/recovery', [ProfileController::class, 'regenerateRecoveryCodes'])->name('admin.profile.2fa.recovery');
-    Route::post('/profile/2fa/disable', [ProfileController::class, 'disableTwoFactor'])->name('admin.profile.2fa.disable');
+    Route::post('/profile/2fa/enable', [ProfileController::class, 'enableTwoFactor'])->middleware('throttle:10,1')->name('admin.profile.2fa.enable');
+    Route::post('/profile/2fa/recovery', [ProfileController::class, 'regenerateRecoveryCodes'])->middleware('throttle:10,1')->name('admin.profile.2fa.recovery');
+    Route::post('/profile/2fa/disable', [ProfileController::class, 'disableTwoFactor'])->middleware('throttle:10,1')->name('admin.profile.2fa.disable');
 
     // Panel RBAC Roles
     Route::middleware('perm:panel_roles.manage')->group(function () {
@@ -76,10 +76,10 @@ Route::prefix('admin')->middleware(['auth', '2fa', 'audit.admin'])->group(functi
     // Player Crash / Support Logs (anonymized)
     Route::middleware('perm:player_logs.view')->prefix('player-logs')->name('admin.player-logs')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'index']);
-        Route::post('/prune', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'prune'])->name('.prune');
+        Route::post('/prune', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'prune'])->middleware('perm:users.manage')->name('.prune');
         Route::get('/{log}', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'show'])->name('.show')->whereNumber('log');
         Route::get('/{log}/download', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'download'])->name('.download')->whereNumber('log');
-        Route::delete('/{log}', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'destroy'])->name('.destroy')->whereNumber('log');
+        Route::delete('/{log}', [\App\Http\Controllers\Admin\AdminPlayerLogController::class, 'destroy'])->middleware('perm:users.manage')->name('.destroy')->whereNumber('log');
     });
 
     // Cloudflare R2 CDN

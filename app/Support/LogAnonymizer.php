@@ -18,11 +18,14 @@ class LogAnonymizer
         $content = (string) preg_replace('/(Authorization\s*:\s*(?:Bearer|Basic|Token)\s+)[^\s\r\n"]+/i', '$1***', $content);
         $content = (string) preg_replace('/((?:x-api-key|api[-_]?key)\s*[:=]\s*["\']?)[^\s\r\n"\',}]+/i', '$1***', $content);
 
-        // 2. JWT tokens
+        // 2. JWT & Auth-Guard tokens / API keys
         $content = (string) preg_replace('/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/', '***', $content);
+        $content = (string) preg_replace('/\bccag1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/', '***', $content);
+        $content = (string) preg_replace('/\b(?:cc_ag|ccag_srv|cc_pat)_[A-Za-z0-9_-]{8,}\b/i', '***', $content);
+        $content = (string) preg_replace('/\$2[aby]\$\d{2}\$[A-Za-z0-9.\/]{20,}/', '***', $content);
 
         // 3. CLI flags & key=value credentials
-        $content = (string) preg_replace('/(--(?:accessToken|refreshToken|clientToken|userProperties|xuid|uuid|username|sessionId|session|password|token)\s+)(?:"[^"]*"|\S+)/i', '$1***', $content);
+        $content = (string) preg_replace('/(--(?:accessToken|refreshToken|clientToken|clientId|userProperties|xuid|uuid|username|sessionId|session|password|token)\s+)(?:"[^"]*"|\S+)/i', '$1***', $content);
         $content = (string) preg_replace('/\b(access_?token|refresh_?token|id_?token|client_?secret|auth_?token|session_?id|password|passwd|secret)\s*[:=]\s*(?:"[^"]*"|\'[^\']*\'|[^\s\r\n&,;}\]]+)/i', '$1=***', $content);
 
         // 4. JSON sensitive fields
@@ -45,7 +48,7 @@ class LogAnonymizer
         $content = (string) preg_replace('/([A-Za-z]:\\\\Users\\\\)[^\\\\\/\r\n"\']+/', '$1***', $content);
         $content = (string) preg_replace('/(\/(?:home|Users)\/)[^\/\s\r\n"\']+/', '$1***', $content);
 
-        // 9. Public/LAN IPv4 addresses (excluding 0.0.0.0 and 127.0.0.1)
+        // 9. Public/LAN IPv4 & IPv6 addresses (excluding loopback/unspecified)
         $content = (string) preg_replace_callback(
             '/(?<![\d.])((?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/',
             static function (array $m): string {
@@ -58,6 +61,8 @@ class LogAnonymizer
             },
             $content
         );
+        $content = (string) preg_replace('/\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/i', '***', $content);
+        $content = (string) preg_replace('/\b(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4}\b/i', '***', $content);
 
         return $content;
     }

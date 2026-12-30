@@ -63,7 +63,7 @@ class AdminSecurityController extends Controller
                 'maintenance_bypass_users' => $bypassUsers,
             ];
 
-            if (!empty($validated['auth_guard_mode'])) {
+            if (!empty($validated['auth_guard_mode']) && (!$request->user() || $request->user()->hasPermission('auth_guard.manage'))) {
                 $updateData['auth_guard_mode'] = $validated['auth_guard_mode'];
             }
 

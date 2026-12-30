@@ -55,7 +55,7 @@ class AdminBgController extends Controller
         if ($source === 'panel') {
             $validated = $request->validate([
                 'panel_role_id' => 'required|integer|exists:panel_roles,id',
-                'bg_image' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
+                'bg_image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
             ]);
 
             $panelRole = PanelRole::findOrFail($validated['panel_role_id']);
@@ -76,7 +76,7 @@ class AdminBgController extends Controller
 
         $request->validate([
             'role_id' => 'required',
-            'bg_image' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:4096',
+            'bg_image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096',
         ]);
 
         $role = collect($this->azuriomApi->getRoles())->firstWhere('id', $request->role_id);

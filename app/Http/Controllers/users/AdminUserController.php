@@ -10,6 +10,7 @@ use App\Support\PanelPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AdminUserController extends Controller
 {
@@ -40,6 +41,10 @@ class AdminUserController extends Controller
         ]);
 
         $role = PanelAdminRole::query()->findOrFail($validated['panel_role_id']);
+
+        if ($role->isAdminRole() && !$request->user()?->isAdmin()) {
+            abort(403, __('messages.rbac.forbidden'));
+        }
 
         $user = User::query()->create([
             'name' => $validated['name'],
@@ -77,13 +82,17 @@ class AdminUserController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $id,
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => 'nullable|string|min:8|confirmed',
             'panel_role_id' => 'required|exists:panel_admin_roles,id',
             'two_factor_required' => 'nullable|boolean',
         ]);
 
         $role = PanelAdminRole::query()->findOrFail($validated['panel_role_id']);
+
+        if (($user->isAdmin() || $role->isAdminRole()) && !$request->user()?->isAdmin()) {
+            abort(403, __('messages.rbac.forbidden'));
+        }
 
         // Prevent demoting the last admin user
         if ($user->isAdmin() && !$role->isAdminRole() && $this->countAdmins() <= 1) {
@@ -134,9 +143,14 @@ class AdminUserController extends Controller
         return redirect()->route('admin.users')->with('success', __('messages.flash.user_updated'));
     }
 
-    public function resetTwoFactor($id)
+    public function resetTwoFactor(Request $request, $id)
     {
         $user = User::query()->findOrFail($id);
+
+        if ($user->isAdmin() && !$request->user()?->isAdmin()) {
+            abort(403, __('messages.rbac.forbidden'));
+        }
+
         $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
@@ -156,9 +170,13 @@ class AdminUserController extends Controller
         return redirect()->route('admin.users.edit', $user->id)->with('success', __('messages.two_factor.admin_reset_success'));
     }
 
-    public function delete($id)
+    public function delete(Request $request, $id)
     {
         $user = User::query()->findOrFail($id);
+
+        if ($user->isAdmin() && !$request->user()?->isAdmin()) {
+            abort(403, __('messages.rbac.forbidden'));
+        }
 
         if ((int) Auth::id() === (int) $user->id) {
             return redirect()->route('admin.users')->with('error', __('messages.rbac.cannot_delete_self'));

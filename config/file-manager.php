@@ -75,14 +75,20 @@ return [
      *
      * null - no restrictions
      */
-    'maxUploadFileSize' => null,
+    'maxUploadFileSize' => 102400,
 
     /**
      * File upload - Allow these file types
      *
      * [] - no restrictions
      */
-    'allowFileTypes'    => [],
+    'allowFileTypes'    => [
+        'jar', 'zip', 'tar', 'gz', 'bz2', 'xz', '7z',
+        'json', 'json5', 'jsonc', 'toml', 'cfg', 'conf', 'properties', 'ini',
+        'txt', 'md', 'mcmeta', 'lang', 'yml', 'yaml', 'snbt', 'nbt', 'dat',
+        'zs', 'kubejs', 'log', 'csv', 'tsv', 'xml', 'fsh', 'vsh', 'glsl', 'mcfunction',
+        'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'ogg', 'wav', 'mp3', 'ttf', 'otf', 'woff2',
+    ],
 
     /**
      * Show / Hide system files and folders
@@ -95,7 +101,7 @@ return [
      * Add your middleware name to array -> ['web', 'auth', 'admin']
      * !!!! RESTRICT ACCESS FOR NON ADMIN USERS !!!!
      */
-    'middleware'        => ['web', 'auth'],
+    'middleware'        => ['web', 'auth', '2fa', 'audit.admin', 'perm:file_manager.manage'],
 
     /***************************************************************************
      * ACL mechanism ON/OFF

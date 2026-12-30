@@ -34,6 +34,11 @@ class OptionsGeneral extends Model
         'audit_log_last_pruned_at',
     ];
 
+    protected $hidden = [
+        'azuriom_api_key',
+        'curseforge_api_key',
+    ];
+
     protected $casts = [
         'mods_enabled' => 'boolean',
         'file_verification' => 'boolean',

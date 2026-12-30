@@ -44,8 +44,12 @@ class R2S3Client
             throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_https') : 'Endpoint must use HTTPS.');
         }
 
-        $host = strtolower((string) ($parts['host'] ?? ''));
-        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_host') : 'Endpoint credentials are not allowed.');
+        }
+
+        $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+        if ($host === '' || $host === 'localhost' || str_ends_with($host, '.localhost') || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
             throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_host') : 'Endpoint host is not allowed.');
         }
 
@@ -53,6 +57,33 @@ class R2S3Client
             $public = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
             if ($public === false) {
                 throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_private_ip') : 'Endpoint private or reserved IP addresses are not allowed.');
+            }
+            return;
+        }
+
+        if (self::$fakeTransport === null) {
+            $ips = [];
+            $v4 = @gethostbynamel($host);
+            if (is_array($v4)) {
+                $ips = array_merge($ips, $v4);
+            }
+            if (function_exists('dns_get_record')) {
+                $v6 = @dns_get_record($host, DNS_AAAA);
+                if (is_array($v6)) {
+                    foreach ($v6 as $rec) {
+                        if (!empty($rec['ipv6'])) {
+                            $ips[] = $rec['ipv6'];
+                        }
+                    }
+                }
+            }
+            if ($ips === []) {
+                throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_host') : 'Endpoint host could not be resolved.');
+            }
+            foreach ($ips as $ip) {
+                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                    throw new RuntimeException(function_exists('__') ? __('messages.cdn.err_endpoint_private_ip') : 'Endpoint private or reserved IP addresses are not allowed.');
+                }
             }
         }
     }

@@ -55,7 +55,7 @@ class SettingsExportController extends Controller
             'version' => '2.0',
             'export_date' => now()->format('Y-m-d H:i:s'),
             'data' => [
-                'options_general' => OptionsGeneral::all(),
+                'options_general' => OptionsGeneral::all()->map->makeHidden(['azuriom_api_key', 'curseforge_api_key']),
                 'options_ui' => OptionsUI::all(),
                 'options_server' => OptionsServer::all(),
                 'options_rpc' => OptionsRPC::all(),
