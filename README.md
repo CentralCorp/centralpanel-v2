@@ -82,4 +82,8 @@ php artisan test
 
 ## License
 
-CentralCorp Panel v2 is distributed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** (source-available, non-commercial use only). Commercial use or redistribution for sale requires explicit written permission from CentralCorp.
+CentralCorp Panel v2 is distributed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)** with a separate **[Game Server Additional Permission](ADDITIONAL-PERMISSIONS.md)** granted by CentralCorp:
+
+- ✅ Allowed: operating a free-to-access Minecraft / game server, even with a store, paid ranks, cosmetics, or donations.
+- ✅ Allowed: distributing the compiled launcher free of charge to players of that server.
+- ❌ Forbidden: selling, reselling, renting, directly monetizing, or offering as a paid SaaS the software or any fork/derivative version.
